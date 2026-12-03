@@ -52,6 +52,7 @@ npm test
 
 ```
 index.html        página y controles táctiles
+cover.jpg         ilustración de la portada
 style.css
 js/main.js        canvas, bucle y entrada (teclado, ratón, táctil)
 js/game.js        estado del juego, reglas, enemigos y cámara

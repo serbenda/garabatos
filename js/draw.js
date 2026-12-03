@@ -4,7 +4,6 @@ const H = 540;
 export const FONT = '"Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", "Comic Neue", cursive';
 const PEN = '#2b2f5c';
 const INK = '#5b3fa8';
-const INK_LIGHT = '#c7b3f5';
 const GOLD = '#e0b43a';
 
 const THEMES = {
@@ -527,18 +526,19 @@ export function inkDrop(ctx, d, time) {
   star(ctx, d.x + 10, y - 12, 3 + Math.sin(time * 5) * 1.5, GOLD);
 }
 
-// Magic ink: a violet ribbon with a light core and twinkling glitter.
+// Magic ink: a golden ribbon traced by the wand, with a dark edge, a light core and twinkling glitter.
 function magicInk(ctx, points, time, width = 4) {
-  line(ctx, points, INK, width + 3, 0.18);
-  line(ctx, points, INK, width);
-  line(ctx, points.map((p) => ({ x: p.x - 0.6, y: p.y - 0.8 })), INK_LIGHT, width * 0.3, 0.9);
+  line(ctx, points, '#f5c84c', width + 8, 0.16);
+  line(ctx, points, '#8a5a10', width + 2);
+  line(ctx, points, '#f2b93b', width);
+  line(ctx, points.map((p) => ({ x: p.x - 0.5, y: p.y - 0.8 })), '#fff1bf', width * 0.35, 0.95);
   let acc = 0;
   for (let i = 1; i < points.length; i++) {
     acc += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
-    if (acc > 38) {
+    if (acc > 34) {
       acc = 0;
       const tw = Math.sin(time * 4 + i * 1.7);
-      if (tw > 0) star(ctx, points[i].x, points[i].y - 3, 1.5 + tw * 2.5, '#fff3c4');
+      if (tw > 0) star(ctx, points[i].x, points[i].y - 4, 1.5 + tw * 2.8, i % 3 ? '#fff6d0' : '#c9a8ff');
     }
   }
 }
@@ -583,7 +583,7 @@ export function stroke(ctx, s, time = 0) {
 
 export function liveStroke(ctx, points, time) {
   ctx.save();
-  ctx.shadowColor = '#c9a8ff';
+  ctx.shadowColor = '#ffd36b';
   ctx.shadowBlur = 14;
   magicInk(ctx, points, time);
   ctx.restore();
@@ -599,110 +599,159 @@ function garabato(ctx, cx, feet, f, phase, moving, airborne, time) {
   const swing = moving ? Math.sin(phase) * 6 : airborne ? 4 : 0;
   const bob = moving ? -Math.abs(Math.sin(phase)) * 2 : 0;
   const y = feet - 46 + bob;
+  const CLOAK = '#34479a';
+  const CLOAK_DARK = '#232f6e';
+  const HAIR = '#8a4b24';
 
-  // Scarf trailing behind.
-  const wave = Math.sin(time * 9) * 3;
-  ctx.fillStyle = '#f08a4b';
+  // Cloak flowing behind.
+  const wave = Math.sin(time * 7) * 2;
+  ctx.fillStyle = CLOAK_DARK;
   ctx.beginPath();
-  ctx.moveTo(cx - 5, y + 21);
-  ctx.quadraticCurveTo(cx - f * 14, y + 20 + wave, cx - f * 22, y + 26 - wave);
-  ctx.lineTo(cx - f * 20, y + 31 - wave);
-  ctx.quadraticCurveTo(cx - f * 12, y + 26, cx + 3, y + 25);
+  ctx.moveTo(cx - f * 2, y + 20);
+  ctx.quadraticCurveTo(cx - f * 16, y + 28 + wave, cx - f * 17 - swing * 0.4, feet - 6 - wave);
+  ctx.lineTo(cx - f * 4, feet - 8);
   ctx.closePath();
   ctx.fill();
 
   // Boots.
-  ctx.fillStyle = '#5a3d2b';
+  ctx.fillStyle = '#5a3420';
   for (const s of [-1, 1]) {
     ctx.beginPath();
-    ctx.ellipse(cx + s * 4 + swing * s, feet - 3, 5, 3.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + s * 4 + swing * s + f * 1.5, feet - 3, 5.5, 3.5, 0, 0, Math.PI * 2);
     ctx.fill();
   }
-  // Robe with stars.
+  // Tunic and cloak front with gold trim.
+  ctx.fillStyle = '#d9c39a';
+  ctx.fillRect(cx - 5, y + 22, 10, 18);
   const robe = ctx.createLinearGradient(0, y + 20, 0, feet);
-  robe.addColorStop(0, '#7b56d6');
-  robe.addColorStop(1, '#4b3196');
+  robe.addColorStop(0, '#4560bd');
+  robe.addColorStop(1, CLOAK);
   ctx.fillStyle = robe;
   ctx.beginPath();
-  ctx.moveTo(cx - 6, y + 21);
-  ctx.lineTo(cx + 6, y + 21);
-  ctx.quadraticCurveTo(cx + 12, y + 34, cx + 11 + swing * 0.3, feet - 4);
-  ctx.lineTo(cx - 11 + swing * 0.3, feet - 4);
-  ctx.quadraticCurveTo(cx - 12, y + 34, cx - 6, y + 21);
+  ctx.moveTo(cx - 7, y + 20);
+  ctx.lineTo(cx + 7, y + 20);
+  ctx.quadraticCurveTo(cx + 13, y + 33, cx + 11 + swing * 0.3, feet - 5);
+  ctx.lineTo(cx + f * 3, feet - 7);
+  ctx.lineTo(cx - 11 + swing * 0.3, feet - 5);
+  ctx.quadraticCurveTo(cx - 13, y + 33, cx - 7, y + 20);
   ctx.closePath();
   ctx.fill();
-  ctx.strokeStyle = PEN;
-  ctx.lineWidth = 1.6;
-  ctx.stroke();
-  star(ctx, cx - 3, y + 33, 2.6, GOLD);
-  star(ctx, cx + 4, y + 38, 2, GOLD);
-
-  // Arm with the glowing quill.
-  const hand = { x: cx + f * 12, y: y + 28 };
-  line(ctx, [{ x: cx + f * 3, y: y + 24 }, hand], '#4b3196', 4);
-  ctx.save();
-  ctx.translate(hand.x, hand.y);
-  ctx.rotate(f * 0.5);
-  ctx.fillStyle = '#fff7e0';
-  ctx.beginPath();
-  ctx.ellipse(0, -11, 3.8, 11, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = PEN;
-  ctx.lineWidth = 1.1;
-  ctx.stroke();
-  line(ctx, [{ x: 0, y: 0 }, { x: 0, y: -20 }], PEN, 0.8);
-  ctx.restore();
-  glow(ctx, hand.x + f * 6, hand.y - 18, 10, 'rgba(255, 230, 150, 1)', 0.7);
-  star(ctx, hand.x + f * 6, hand.y - 18, 2.5 + Math.sin(time * 8), GOLD);
-
-  // Head.
-  const hy = y + 12;
-  ctx.fillStyle = '#ffe6d2';
-  ctx.beginPath();
-  ctx.arc(cx, hy, 10, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = PEN;
+  ctx.strokeStyle = GOLD;
   ctx.lineWidth = 1.8;
   ctx.stroke();
-  ctx.fillStyle = 'rgba(240, 120, 130, 0.45)';
+  star(ctx, cx - f * 5, y + 35, 2.4, GOLD);
+  // Brooch.
+  ctx.fillStyle = GOLD;
   ctx.beginPath();
-  ctx.arc(cx + f * 5, hy + 4, 2.8, 0, Math.PI * 2);
+  ctx.arc(cx + f * 2, y + 22, 2.6, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = PEN;
-  ctx.beginPath();
-  ctx.ellipse(cx + f * 4, hy, 1.6, 2.2, 0, 0, Math.PI * 2);
-  ctx.ellipse(cx - f * 1.5, hy, 1.4, 2, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(cx + f * 2, hy + 4, 2.4, 0.2, Math.PI - 0.2);
-  ctx.strokeStyle = PEN;
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
 
-  // Hat: wide brim and a floppy tip.
-  const hatG = ctx.createLinearGradient(cx, y - 22, cx, y + 6);
-  hatG.addColorStop(0, '#6c48cf');
-  hatG.addColorStop(1, '#3f2a85');
+  // Arm raised with the wand and its golden trail.
+  const hand = { x: cx + f * 12, y: y + 22 };
+  line(ctx, [{ x: cx + f * 3, y: y + 25 }, hand], CLOAK, 4.5);
+  ctx.fillStyle = '#ffd9bf';
+  ctx.beginPath();
+  ctx.arc(hand.x, hand.y, 2.6, 0, Math.PI * 2);
+  ctx.fill();
+  const tip = { x: hand.x + f * 9, y: hand.y - 14 };
+  line(ctx, [hand, tip], '#6b4226', 2.6);
+  ctx.globalAlpha = 0.8;
+  ctx.strokeStyle = '#f2c14e';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  for (let i = 0; i <= 12; i++) {
+    const t = i / 12;
+    const x = tip.x - f * t * 22;
+    const yy = tip.y - 4 + Math.sin(t * 6 + time * 6) * 5 * t;
+    if (i === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+  }
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  glow(ctx, tip.x, tip.y, 14, 'rgba(255, 225, 140, 1)', 0.9);
+  star(ctx, tip.x, tip.y, 3.5 + Math.sin(time * 9), '#fff3c4');
+
+  // Head with brown hair and freckles.
+  const hy = y + 12;
+  ctx.fillStyle = HAIR;
+  ctx.beginPath();
+  ctx.arc(cx - f * 1.5, hy - 1, 11, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ffd9bf';
+  ctx.beginPath();
+  ctx.arc(cx + f * 1, hy + 1, 9.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = PEN;
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  // Fringe.
+  ctx.fillStyle = HAIR;
+  ctx.beginPath();
+  ctx.moveTo(cx - 9, hy - 3);
+  ctx.quadraticCurveTo(cx + f * 2, hy - 11, cx + f * 10, hy - 4);
+  ctx.lineTo(cx + f * 5, hy - 5);
+  ctx.lineTo(cx + f * 3, hy - 2);
+  ctx.lineTo(cx, hy - 5);
+  ctx.closePath();
+  ctx.fill();
+  // Ear.
+  ctx.fillStyle = '#f7c9ab';
+  ctx.beginPath();
+  ctx.ellipse(cx - f * 7, hy + 2, 2.2, 3, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Eye with a shine, cheek, freckles and a happy open mouth.
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.ellipse(cx + f * 5, hy, 2.6, 3.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#2a1d14';
+  ctx.beginPath();
+  ctx.ellipse(cx + f * 5.6, hy + 0.4, 1.7, 2.3, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(cx + f * 5, hy - 0.6, 0.7, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(240, 120, 110, 0.4)';
+  ctx.beginPath();
+  ctx.arc(cx + f * 2.5, hy + 5, 2.8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#c47a52';
+  for (const [dx, dy] of [[0.5, 3.4], [2.6, 2.6], [4.2, 3.6]]) {
+    ctx.beginPath();
+    ctx.arc(cx + f * dx, hy + dy, 0.55, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#8c2f2f';
+  ctx.beginPath();
+  ctx.ellipse(cx + f * 6.5, hy + 5.5, 2.2, 1.6, 0, 0, Math.PI);
+  ctx.fill();
+
+  // Big starry hat with a curled tip.
+  const hatG = ctx.createLinearGradient(cx, y - 26, cx, y + 4);
+  hatG.addColorStop(0, '#4c5cc0');
+  hatG.addColorStop(1, '#2c3678');
   ctx.fillStyle = hatG;
   ctx.beginPath();
-  ctx.moveTo(cx - 9, y + 5);
-  ctx.quadraticCurveTo(cx - f * 2, y - 12, cx - f * 8, y - 20);
-  ctx.quadraticCurveTo(cx - f * 15, y - 22, cx - f * 16, y - 15);
-  ctx.quadraticCurveTo(cx - f * 9, y - 16, cx - f * 4 + f * 2, y - 8);
-  ctx.lineTo(cx + 10, y + 5);
+  ctx.moveTo(cx - 10, y + 3);
+  ctx.quadraticCurveTo(cx - f * 3, y - 12, cx - f * 8, y - 20);
+  ctx.quadraticCurveTo(cx - f * 13, y - 28, cx - f * 18, y - 24);
+  ctx.quadraticCurveTo(cx - f * 20, y - 19, cx - f * 16, y - 18);
+  ctx.quadraticCurveTo(cx - f * 13, y - 19, cx - f * 13, y - 21);
+  ctx.quadraticCurveTo(cx - f * 4, y - 14, cx + f * 1, y - 6);
+  ctx.lineTo(cx + 11, y + 3);
   ctx.closePath();
   ctx.fill();
   ctx.strokeStyle = PEN;
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 1.3;
   ctx.stroke();
-  ctx.fillStyle = '#3f2a85';
+  ctx.fillStyle = '#2c3678';
   ctx.beginPath();
-  ctx.ellipse(cx, y + 5, 15, 3.6, 0, 0, Math.PI * 2);
+  ctx.ellipse(cx, y + 3, 17, 4, f * -0.08, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = GOLD;
-  ctx.fillRect(cx - 8, y + 1, 17, 2.5);
-  star(ctx, cx - f * 1, y - 5, 3.6, '#ffe17a');
+  star(ctx, cx - f * 2, y - 4, 3.4, GOLD);
+  star(ctx, cx + f * 4, y - 9 + 6, 2, GOLD);
+  star(ctx, cx - f * 7, y - 15, 2.2, GOLD);
 }
 
 export function player(ctx, pl, time) {
@@ -1001,47 +1050,64 @@ export function pageTurn(ctx, viewW, p) {
   if (e >= 1) text(ctx, 'Pasando página…', viewW / 2, H / 2, 34, '#3a2a6b');
 }
 
+// Cover illustration for the title screen.
+const cover = typeof Image === 'undefined' ? null : new Image();
+if (cover) cover.src = 'cover.jpg';
+
 export function titleScreen(ctx, viewW, time) {
-  background(ctx, 'forest', time * 40, viewW, 7, time);
-  hills(ctx, time * 40, viewW, 1, 470, 8, '#e6d3a8', 0.9);
-  line(ctx, Array.from({ length: Math.ceil(viewW / 20) + 2 }, (_, i) => ({
-    x: i * 20, y: 470 + Math.sin((i * 20 + time * 40) * 0.0042) * 8 + Math.sin((i * 20 + time * 40) * 0.011 + 1) * 3.2,
-  })), PEN, 3);
+  if (cover && cover.complete && cover.naturalWidth) {
+    const zoom = 1.03 + Math.sin(time * 0.25) * 0.02;
+    const s = Math.max(viewW / cover.naturalWidth, H / cover.naturalHeight) * zoom;
+    const w = cover.naturalWidth * s, h = cover.naturalHeight * s;
+    ctx.drawImage(cover, (viewW - w) / 2, (H - h) / 2, w, h);
+  } else {
+    background(ctx, 'forest', time * 40, viewW, 7, time);
+  }
+  const top = ctx.createLinearGradient(0, 0, 0, 170);
+  top.addColorStop(0, 'rgba(25, 18, 50, 0.55)');
+  top.addColorStop(1, 'rgba(25, 18, 50, 0)');
+  ctx.fillStyle = top;
+  ctx.fillRect(0, 0, viewW, 170);
+  const bottom = ctx.createLinearGradient(0, H - 190, 0, H);
+  bottom.addColorStop(0, 'rgba(25, 18, 50, 0)');
+  bottom.addColorStop(1, 'rgba(25, 18, 50, 0.8)');
+  ctx.fillStyle = bottom;
+  ctx.fillRect(0, H - 190, viewW, 190);
+
+  // Floating sparkles.
+  for (let i = 0; i < 18; i++) {
+    const x = (hash(i) * viewW + time * 12 * (0.5 + hash(i + 3))) % viewW;
+    const y = H - ((time * 22 * (0.5 + hash(i + 7)) + hash(i + 11) * H) % H);
+    const tw = 0.5 + Math.sin(time * 3 + i) * 0.5;
+    star(ctx, x, y, 1.5 + tw * 3, i % 3 ? '#fff1bf' : '#d8c2ff');
+  }
 
   const word = 'Garabatos';
-  ctx.font = `84px ${FONT}`;
+  const size = Math.min(84, viewW / 7);
+  ctx.font = `${size}px ${FONT}`;
   const total = ctx.measureText(word).width;
   let x = viewW / 2 - total / 2;
-  const colors = ['#5b3fa8', '#e0703a', '#3f8a5a', '#d6455d', '#3a6fc4'];
+  const colors = ['#f2c14e', '#ffd9a0', '#f2c14e', '#e6d3ff', '#f2c14e', '#ffd9a0', '#f2c14e', '#e6d3ff', '#f2c14e'];
   for (let i = 0; i < word.length; i++) {
     const w = ctx.measureText(word[i]).width;
     ctx.save();
-    ctx.translate(x + w / 2, 120 + Math.sin(time * 2 + i * 0.8) * 6);
-    ctx.rotate(Math.sin(i * 1.7) * 0.12);
-    text(ctx, word[i], 0, 0, 84, colors[i % colors.length], 'center', '#fffaf0');
+    ctx.translate(x + w / 2, 66 + Math.sin(time * 2 + i * 0.8) * 5);
+    ctx.rotate(Math.sin(i * 1.7) * 0.1);
+    ctx.shadowColor = 'rgba(255, 210, 120, 0.9)';
+    ctx.shadowBlur = 16;
+    text(ctx, word[i], 0, 0, size, colors[i], 'center', '#2b1d4f');
     ctx.restore();
     x += w;
   }
-  text(ctx, 'El Borrón se está comiendo el libro de cuentos.', viewW / 2, 192, 22, '#4a3a78', 'center', 'rgba(255,250,240,0.85)');
-  text(ctx, '¡Dibuja con tu pluma mágica para salvarlo!', viewW / 2, 222, 22, '#4a3a78', 'center', 'rgba(255,250,240,0.85)');
-
-  ctx.save();
-  ctx.translate(viewW / 2, 470);
-  ctx.scale(1.8, 1.8);
-  garabato(ctx, 0, 0, 1, time * 10, true, false, time);
-  ctx.restore();
+  text(ctx, 'El Borrón se está comiendo el libro de cuentos. ¡Dibuja con tu varita para salvarlo!',
+    viewW / 2, 126, viewW < 760 ? 14 : 19, '#fff6e0', 'center', 'rgba(25,18,50,0.8)');
 
   const small = viewW < 760;
-  ctx.fillStyle = 'rgba(253, 248, 236, 0.85)';
-  const bw = Math.min(viewW - 30, 760);
-  roundRect(ctx, viewW / 2 - bw / 2, 250, bw, 70, 14);
-  ctx.fill();
-  text(ctx, 'Raya → puente de tinta   ·   Zigzag → seta saltarina   ·   Círculo → burbuja', viewW / 2, 272, small ? 13 : 18, PEN);
-  text(ctx, '← → andar · ↑ saltar · ratón o dedo: dibujar · Z deshacer · P pausa', viewW / 2, 300, small ? 13 : 16, '#6a5a8c');
+  text(ctx, 'Raya → puente   ·   Zigzag → seta saltarina   ·   Círculo → burbuja', viewW / 2, H - 92, small ? 14 : 19, '#fff6e0', 'center', 'rgba(25,18,50,0.8)');
+  text(ctx, '← → andar · ↑ saltar · ratón o dedo: dibujar · Z deshacer · P pausa', viewW / 2, H - 64, small ? 12 : 15, '#e6dcff', 'center', 'rgba(25,18,50,0.8)');
   if (Math.sin(time * 4) > -0.3) {
-    text(ctx, 'Pulsa Enter o toca la pantalla para empezar', viewW / 2, 510, 24, '#3a2a6b', 'center', '#fffaf0');
+    text(ctx, 'Pulsa Enter o toca la pantalla para empezar', viewW / 2, H - 28, small ? 18 : 24, '#f2c14e', 'center', '#2b1d4f');
   }
-  paperFinish(ctx, viewW);
 }
 
 export function endScreen(ctx, viewW, time, kind) {
