@@ -52,15 +52,32 @@ npm test
 
 ```
 index.html        página y controles táctiles
+cover.jpg         ilustración de la portada
 style.css
 js/main.js        canvas, bucle y entrada (teclado, ratón, táctil)
 js/game.js        estado del juego, reglas, enemigos y cámara
 js/physics.js     gravedad y colisiones con trazos (suelos de un solo sentido y paredes)
 js/geometry.js    reconoce si un trazo es raya, zigzag o círculo
 js/levels.js      las tres páginas
-js/draw.js        todo el dibujo: acuarela, tinta y personajes
+js/assets.js      carga las ilustraciones de assets/manifest.json
+js/backdrop.js    escenarios pintados por capas (se pintan una vez y se desplazan)
+js/draw.js        suelo, personajes, magia, carteles y pantallas
 tests/            tests con node:test
+tools/            prepare_assets.py para convertir imágenes generadas en recursos del juego
+assets/           ilustraciones del juego (ver docs/ARTE.md)
 ```
+
+## Arte pintado
+
+El juego usa ilustraciones si están en `assets/` (fondos, personajes, enemigos, objetos y texturas). Si falta alguna, esa parte se dibuja con código. Qué imágenes generar y con qué prompts: [docs/ARTE.md](docs/ARTE.md).
+
+Para añadir una imagen generada (quita el fondo verde o magenta, recorta, optimiza y la registra en `assets/manifest.json`):
+
+```bash
+python3 tools/prepare_assets.py ruta/a/la/imagen.png garabato-quieto
+```
+
+Necesita Python 3 con Pillow y NumPy.
 
 ## Publicarlo
 

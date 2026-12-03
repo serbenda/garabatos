@@ -2,6 +2,7 @@ import { classifyStroke, toSegments, bbox, pathLength, pointInPolygon, rectsOver
 import { stepBody } from './physics.js';
 import { LEVELS } from './levels.js';
 import * as draw from './draw.js';
+import * as fx from './fx.js';
 
 export const WORLD_H = 540;
 const DT = 1 / 120;
@@ -15,6 +16,12 @@ const DROP_INK = 25;
 const CAPTURE_REFUND = 10;
 const START_LIVES = 3;
 const SLOW_MOTION = 0.35;
+const SHOT_GRAVITY = 320;
+const DEATH_BY = {
+  tinterito: '¡Ay! Un Tinterito te ha manchado',
+  polilla: '¡Ay! La polilla te ha pillado',
+  borron: '¡Ay! El Borrón te ha atrapado',
+};
 
 export function createGame() {
   return {
@@ -41,6 +48,7 @@ function makeLevel(def) {
     ink: INK_MAX,
     drops: def.drops.map((d) => ({ x: d.x, y: d.y, taken: false })),
     enemies: def.enemies.map((e) => makeEnemy(e)),
+    shots: [],
     player: {
       x: def.start.x, y: def.start.y, w: 22, h: 46, vx: 0, vy: 0,
       onGround: false, jumping: false, facing: 1, coyote: 0, jumpBuffer: 0, runPhase: 0,
@@ -53,6 +61,7 @@ function makeEnemy(e) {
   return {
     ...e, w: size[0], h: size[1], baseX: e.x, baseY: e.y,
     vx: 0, vy: 0, dir: -1, onGround: false, state: 'alive', t: Math.random() * 10,
+    mode: 'patrol', anim: 'walk', animT: 0, cooldown: 1 + Math.random(),
   };
 }
 
@@ -103,6 +112,7 @@ export function extendStroke(game, worldPoint, pointerId) {
   }
   game.level.ink -= cost;
   d.points.push(worldPoint);
+  if (Math.random() < 0.35) mote(game, worldPoint.x, worldPoint.y, Math.random() < 0.7 ? '#ffe08a' : '#d6b8ff');
 }
 
 export function endStroke(game, pointerId) {
@@ -200,7 +210,11 @@ function stepPlaying(game, dt) {
   if (pl.vy >= 0) pl.jumping = false;
   if (pl.jumping && !input.jump && pl.vy < -300) pl.vy = -300;
 
+  const wasGround = pl.onGround;
+  const fallSpeed = pl.vy;
   stepBody(pl, dt, level.segments);
+  if (!wasGround && pl.onGround && fallSpeed > 380) dust(game, pl.x + pl.w / 2, pl.y + pl.h);
+  if (pl.vx !== 0 && Math.random() < dt * 18) mote(game, pl.x + pl.w / 2 + pl.facing * 22, pl.y - 4);
   if (pl.x < 0) pl.x = 0;
   if (pl.x + pl.w > level.def.width) pl.x = level.def.width - pl.w;
   pl.runPhase = pl.onGround && pl.vx !== 0 ? pl.runPhase + dt * 12 : pl.runPhase;
@@ -234,9 +248,9 @@ function stepPlaying(game, dt) {
 
   // Hazards.
   for (const th of level.def.thorns) {
-    if (rectsOverlap(pl, { x: th.x1, y: th.y - 14, w: th.x2 - th.x1, h: 60 })) return die(game);
+    if (rectsOverlap(pl, { x: th.x1, y: th.y - 14, w: th.x2 - th.x1, h: 60 })) return die(game, '¡Ay! Las zarzas pinchan');
   }
-  if (pl.y > WORLD_H + 80) return die(game);
+  if (pl.y > WORLD_H + 80) return die(game, 'Te has caído de la página');
 
   // Portal.
   const po = level.def.portal;
@@ -249,8 +263,11 @@ function stepPlaying(game, dt) {
 function updateEnemies(game, dt) {
   const level = game.level;
   const pl = level.player;
+  const pcx = pl.x + pl.w / 2, pcy = pl.y + pl.h / 2;
   for (const e of level.enemies) {
     e.t += dt;
+    e.animT += dt;
+    e.cooldown = Math.max(0, e.cooldown - dt);
     if (e.state === 'bubble') {
       e.y -= 70 * dt;
       e.x += Math.sin(e.t * 3) * 20 * dt;
@@ -258,18 +275,12 @@ function updateEnemies(game, dt) {
     }
     if (e.state === 'squashed') continue;
 
-    if (e.kind === 'polilla') {
-      e.x = e.baseX + Math.sin(e.t * 0.9) * e.range;
-      e.y = e.baseY + Math.sin(e.t * 2.6) * 22;
-    } else {
-      const speed = e.kind === 'borron' ? 45 : 70;
-      e.vx = e.dir * speed;
-      stepBody(e, dt, level.segments);
-      if (e.hitWall) e.dir = -e.dir;
-      else if (e.x < e.minX) e.dir = 1;
-      else if (e.x + e.w > e.maxX) e.dir = -1;
-      if (e.y > WORLD_H + 100) e.state = 'gone';
-    }
+    const ecx = e.x + e.w / 2, ecy = e.y + e.h / 2;
+    const dx = pcx - ecx, dy = pcy - ecy;
+    if (e.kind === 'polilla') updateMoth(e, dt, dx, dy, pcx, pcy);
+    else if (e.kind === 'tinterito') updateHopper(e, dt, dx, dy, level);
+    else updateBlot(game, e, dt, dx, dy, level);
+    if (e.y > WORLD_H + 100) e.state = 'gone';
 
     const hit = { x: e.x + 4, y: e.y + 4, w: e.w - 8, h: e.h - 4 };
     if (!rectsOverlap(pl, hit)) continue;
@@ -280,15 +291,162 @@ function updateEnemies(game, dt) {
       pl.vy = -STOMP_BOUNCE;
       splat(game, e.x + e.w / 2, e.y + e.h);
     } else {
-      die(game);
+      die(game, DEATH_BY[e.kind]);
       return;
     }
   }
   level.enemies = level.enemies.filter((e) =>
     e.state !== 'gone' && !(e.state === 'bubble' && e.y < -150) && !(e.state === 'squashed' && e.t > 0.6));
+  updateShots(game, dt);
 }
 
-function die(game) {
+function setAnim(e, anim) {
+  if (e.anim !== anim) { e.anim = anim; e.animT = 0; }
+}
+
+// Tinterito: patrols, and when it sees you it crouches and hops at you.
+function updateHopper(e, dt, dx, dy, level) {
+  if (e.mode === 'crouch') {
+    e.vx = 0;
+    if (e.animT > 0.3) {
+      e.mode = 'hop';
+      e.vy = -560;
+      e.vx = e.dir * 190;
+      e.onGround = false;
+      setAnim(e, 'jump');
+    }
+  } else if (e.mode === 'hop') {
+    if (e.onGround && e.vy >= 0) {
+      e.mode = 'patrol';
+      e.cooldown = 1.4 + Math.random() * 0.6;
+      setAnim(e, 'land');
+    }
+  } else {
+    e.vx = e.dir * 70;
+    if (e.anim === 'land' && e.animT > 0.25) setAnim(e, 'walk');
+    if (e.cooldown <= 0 && e.onGround && Math.abs(dx) < 230 && Math.abs(dy) < 110) {
+      e.dir = dx > 0 ? 1 : -1;
+      e.mode = 'crouch';
+      setAnim(e, 'crouch');
+    }
+  }
+  const keep = e.vx;
+  stepBody(e, dt, level.segments);
+  if (e.mode === 'hop' && !e.onGround) e.vx = keep;
+  if (e.mode !== 'patrol') return;
+  if (e.hitWall) e.dir = -e.dir;
+  else if (e.x < e.minX) e.dir = 1;
+  else if (e.x + e.w > e.maxX) e.dir = -1;
+}
+
+// Moth: flies in waves; when you pass underneath it dives at you, then flies back.
+function updateMoth(e, dt, dx, dy, pcx, pcy) {
+  const pathX = e.baseX + Math.sin(e.t * 0.9) * e.range;
+  const pathY = e.baseY + Math.sin(e.t * 2.6) * 22;
+  if (e.mode === 'dive') {
+    const tx = e.targetX - (e.x + e.w / 2), ty = e.targetY - (e.y + e.h / 2);
+    const d = Math.hypot(tx, ty);
+    if (d < 12 || e.animT > 1.1) {
+      e.mode = 'return';
+      setAnim(e, 'fly');
+    } else {
+      e.x += (tx / d) * 330 * dt;
+      e.y += (ty / d) * 330 * dt;
+    }
+    e.dir = tx > 0 ? 1 : -1;
+  } else if (e.mode === 'return') {
+    const tx = pathX - e.x, ty = pathY - e.y;
+    const d = Math.hypot(tx, ty);
+    if (d < 6) {
+      e.mode = 'patrol';
+      e.cooldown = 2.4;
+    } else {
+      e.x += (tx / d) * Math.min(d, 160 * dt);
+      e.y += (ty / d) * Math.min(d, 160 * dt);
+    }
+    e.dir = tx > 0 ? 1 : -1;
+  } else {
+    e.dir = pathX > e.x ? 1 : -1;
+    e.x = pathX;
+    e.y = pathY;
+    setAnim(e, 'fly');
+    if (e.cooldown <= 0 && Math.abs(dx) < 70 && dy > 50 && dy < 300) {
+      e.mode = 'dive';
+      e.targetX = pcx;
+      e.targetY = pcy;
+      setAnim(e, 'dive');
+    }
+  }
+}
+
+// Blot: walks slowly and spits balls of ink at you. A drawn line in the way stops them.
+function updateBlot(game, e, dt, dx, dy, level) {
+  if (e.mode === 'spit') {
+    e.vx = 0;
+    if (!e.fired && e.animT > 0.3) {
+      e.fired = true;
+      // Aim an arc at where the player is now.
+      const x = e.x + e.w / 2 + e.dir * e.w * 0.45, y = e.y + e.h * 0.45;
+      const pl = level.player;
+      const tx = pl.x + pl.w / 2 - x, ty = pl.y + pl.h / 2 - y;
+      const vx = Math.sign(tx || e.dir) * 280;
+      const T = Math.max(0.3, Math.abs(tx) / 280);
+      const vy = Math.max(-420, Math.min(80, (ty - 0.5 * SHOT_GRAVITY * T * T) / T));
+      level.shots.push({ x, y, vx, vy, life: 4, r: 9 });
+    }
+    if (e.animT > 0.6) {
+      e.mode = 'patrol';
+      e.cooldown = 2 + Math.random();
+      setAnim(e, 'walk');
+    }
+  } else {
+    e.vx = e.dir * 45;
+    if (e.cooldown <= 0 && Math.abs(dx) < 520 && Math.abs(dy) < 200) {
+      e.dir = dx > 0 ? 1 : -1;
+      e.mode = 'spit';
+      e.fired = false;
+      setAnim(e, 'spit');
+    }
+  }
+  stepBody(e, dt, level.segments);
+  if (e.mode !== 'patrol') return;
+  if (e.hitWall) e.dir = -e.dir;
+  else if (e.x < e.minX) e.dir = 1;
+  else if (e.x + e.w > e.maxX) e.dir = -1;
+}
+
+function distToSegment(px, py, s) {
+  const vx = s.x2 - s.x1, vy = s.y2 - s.y1;
+  const len2 = vx * vx + vy * vy || 1;
+  const t = Math.max(0, Math.min(1, ((px - s.x1) * vx + (py - s.y1) * vy) / len2));
+  return Math.hypot(px - (s.x1 + vx * t), py - (s.y1 + vy * t));
+}
+
+function updateShots(game, dt) {
+  const level = game.level;
+  const pl = level.player;
+  for (const s of level.shots) {
+    s.vy += SHOT_GRAVITY * dt;
+    s.x += s.vx * dt;
+    s.y += s.vy * dt;
+    s.life -= dt;
+    const blocked = level.segments.some((seg) => distToSegment(s.x, s.y, seg) < s.r);
+    if (blocked) {
+      s.life = 0;
+      splat(game, s.x, s.y);
+      continue;
+    }
+    if (rectsOverlap(pl, { x: s.x - s.r, y: s.y - s.r, w: s.r * 2, h: s.r * 2 })) {
+      s.life = 0;
+      die(game, '¡Ay! Te ha manchado la tinta del Borrón');
+      return;
+    }
+  }
+  level.shots = level.shots.filter((s) => s.life > 0 && s.y < WORLD_H + 60);
+}
+
+function die(game, message) {
+  game.deathMessage = message;
   const pl = game.level.player;
   splat(game, pl.x + pl.w / 2, pl.y + pl.h / 2);
   game.drawing = null;
@@ -313,11 +471,25 @@ function splat(game, x, y) {
   }
 }
 
+function dust(game, x, y) {
+  for (let i = 0; i < 10; i++) {
+    const dir = i % 2 ? 1 : -1;
+    game.particles.push({ x: x + dir * Math.random() * 8, y, vx: dir * (40 + Math.random() * 90), vy: -20 - Math.random() * 40,
+      g: 0, drag: 4, life: 0.5, max: 0.5, color: 'rgba(230, 215, 190, 1)', kind: 'dust' });
+  }
+}
+
+function mote(game, x, y, color = '#ffe08a') {
+  game.particles.push({ x, y, vx: (Math.random() - 0.5) * 40, vy: -20 - Math.random() * 40,
+    g: -10, drag: 1, life: 0.9, max: 0.9, color, kind: 'mote' });
+}
+
 function updateParticles(game, dt) {
   for (const p of game.particles) {
     p.x += p.vx * dt;
     p.y += p.vy * dt;
-    p.vy += 500 * dt;
+    p.vy += (p.g ?? 500) * dt;
+    if (p.drag) { p.vx *= 1 - p.drag * dt; p.vy *= 1 - p.drag * dt; }
     p.life -= dt;
   }
   game.particles = game.particles.filter((p) => p.life > 0);
@@ -336,7 +508,7 @@ export function render(ctx, game, viewW) {
   game.camX += (target - game.camX) * 0.12;
   if (level.def.width <= viewW) game.camX = 0;
 
-  draw.background(ctx, level.def.theme, game.camX, viewW, game.levelIndex, game.time);
+  draw.background(ctx, level.def.theme, game.camX, viewW, game.levelIndex, game.time, level.def.width);
   ctx.save();
   ctx.translate(-game.camX, 0);
   draw.hints(ctx, level.def.hints);
@@ -347,17 +519,52 @@ export function render(ctx, game, viewW) {
   for (const s of level.strokes) draw.stroke(ctx, s, game.time);
   if (game.drawing) draw.liveStroke(ctx, game.drawing.points, game.time);
   for (const e of level.enemies) draw.enemy(ctx, e, game.time);
+  for (const s of level.shots) draw.inkShot(ctx, s, game.time);
   if (game.state !== 'dead') draw.player(ctx, pl, game.time);
   for (const p of game.particles) draw.particle(ctx, p);
   ctx.restore();
+  draw.foreground(ctx, level.def.theme, game.camX, viewW, game.levelIndex, level.def.width);
+
+  const theme = level.def.theme;
+  const lights = sceneLights(game, viewW);
+  if (theme === 'lair') fx.lighting(ctx, viewW, 0.5, '#0c0620', lights);
+  else fx.lighting(ctx, viewW, 0, '#000', lights);
+  fx.grade(ctx, theme, viewW);
+  fx.bloom(ctx, { forest: 0.3, clouds: 0.18, lair: 0.7 }[theme]);
   draw.finish(ctx, viewW);
   if (game.drawing) draw.spellTint(ctx, viewW);
 
   draw.hud(ctx, viewW, level.ink / INK_MAX, game.lives, level.def);
   if (game.stateTime < 2.2 && game.state === 'playing') draw.pageTitle(ctx, viewW, level.def, game.stateTime);
-  if (game.state === 'dead') draw.banner(ctx, viewW, '¡Ay! El Borrón te ha manchado', game.stateTime);
+  if (game.state === 'dead') draw.banner(ctx, viewW, game.deathMessage, game.stateTime);
   if (game.state === 'paused') draw.banner(ctx, viewW, 'Pausa — pulsa P para seguir', 1);
   if (game.state === 'pageTurn') draw.pageTurn(ctx, viewW, game.stateTime / 1.4);
+}
+
+// Light sources in screen space: the wand, magic strokes, ink drops, the portal and moths.
+function sceneLights(game, viewW) {
+  const level = game.level;
+  const cam = game.camX;
+  const lights = [];
+  const add = (x, y, r, color) => {
+    if (x - cam > -r && x - cam < viewW + r) lights.push({ x: x - cam, y, r, color });
+  };
+  const pl = level.player;
+  if (game.state !== 'dead') {
+    add(pl.x + pl.w / 2 + pl.facing * 16, pl.y + 2, 170, 'rgba(255, 210, 120, 0.35)');
+  }
+  const po = level.def.portal;
+  add(po.x, po.y - 50, 230, 'rgba(190, 140, 255, 0.4)');
+  for (const d of level.drops) if (!d.taken) add(d.x, d.y, 80, 'rgba(160, 110, 255, 0.3)');
+  for (const s of level.strokes) {
+    for (let i = 0; i < s.points.length; i += 6) add(s.points[i].x, s.points[i].y, 70, 'rgba(255, 200, 90, 0.18)');
+  }
+  if (game.drawing) {
+    const tip = game.drawing.points[game.drawing.points.length - 1];
+    add(tip.x, tip.y, 120, 'rgba(255, 220, 140, 0.45)');
+  }
+  for (const e of level.enemies) if (e.kind === 'polilla') add(e.x + e.w / 2, e.y + e.h / 2, 70, 'rgba(200, 150, 255, 0.25)');
+  return lights;
 }
 
 export function togglePause(game) {
