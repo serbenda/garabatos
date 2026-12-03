@@ -87,7 +87,8 @@ export const LEVELS = [
     portal: p(3920, 380),
     hints: [
       { x: 100, y: 300, text: 'Cuidado con las zarzas' },
-      { x: 2230, y: 300, text: 'Al Borrón no se le puede pisar…' },
+      { x: 2230, y: 250, text: 'Al Borrón no se le puede pisar…' },
+      { x: 2230, y: 300, text: 'Para su tinta con una raya' },
     ],
   },
 ];

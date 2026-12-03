@@ -1039,6 +1039,39 @@ export function enemy(ctx, e, time) {
   enemyBody(ctx, e, time);
 }
 
+// Optional pose sheets (docs/ARTE.md). `ref` is the pose drawn at the base size.
+const POSES = {
+  tinterito: { ref: 'tinterito-atacar' },
+  polilla: { ref: 'polilla-arriba' },
+  borron: { ref: 'borron-andar-1' },
+};
+
+function poseName(e, time) {
+  if (e.kind === 'tinterito') {
+    if (e.anim === 'crouch') return 'tinterito-preparar';
+    if (e.anim === 'jump') return e.vy < 0 ? 'tinterito-saltar' : 'tinterito-atacar';
+    if (e.anim === 'land' && e.animT < 0.25) return 'tinterito-aterrizar';
+    return null;
+  }
+  if (e.kind === 'polilla') {
+    if (e.anim === 'dive') return 'polilla-picado';
+    return Math.floor(time * 12) % 2 ? 'polilla-abajo' : 'polilla-arriba';
+  }
+  if (e.state === 'bubble') return 'borron-herido';
+  if (e.anim === 'spit') return 'borron-escupir';
+  return Math.floor(e.t / 0.35) % 2 ? 'borron-andar-2' : 'borron-andar-1';
+}
+
+// Returns the image to draw and its height: a pose when there is one, otherwise the base picture.
+function enemyFrame(e, time) {
+  const pose = poseName(e, time);
+  const frame = pose && img(pose);
+  const ref = img(POSES[e.kind].ref);
+  if (frame && ref) return { im: frame, h: enemyHeight(e) * (frame.height / ref.height), pose: true };
+  const base = img(e.kind);
+  return base ? { im: base, h: enemyHeight(e), pose: false } : null;
+}
+
 function enemyImage(e) {
   return img(e.kind);
 }
@@ -1047,18 +1080,53 @@ function enemyHeight(e) {
   return e.kind === 'borron' ? e.h * 1.55 : e.kind === 'polilla' ? e.h * 2.3 : e.h * 1.9;
 }
 
+export function inkShot(ctx, s, time) {
+  glow(ctx, s.x, s.y, s.r * 3, 'rgba(150, 80, 220, 1)', 0.5);
+  const painted = img('bola-tinta');
+  if (painted) {
+    sprite(ctx, painted, s.x, s.y + s.r * 1.4, s.r * 2.8, s.vx < 0, 1, 1, Math.atan2(s.vy, s.vx) * 0.3);
+    return;
+  }
+  ctx.fillStyle = '#1a1030';
+  ctx.beginPath();
+  ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+  ctx.fill();
+  for (let k = 1; k <= 3; k++) {
+    ctx.globalAlpha = 0.5 / k;
+    ctx.beginPath();
+    ctx.arc(s.x - s.vx * 0.02 * k, s.y - s.vy * 0.02 * k, s.r * (1 - k * 0.2), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = 'rgba(220, 190, 255, 0.7)';
+  ctx.beginPath();
+  ctx.arc(s.x - s.r * 0.35, s.y - s.r * 0.35, s.r * 0.25, 0, Math.PI * 2);
+  ctx.fill();
+}
+
 function enemyBody(ctx, e, time) {
   const cx = e.x + e.w / 2;
-  const painted = enemyImage(e);
-  if (painted) {
-    const h = enemyHeight(e);
+  const f = enemyFrame(e, time);
+  if (f) {
+    const { im, h } = f;
     if (e.kind === 'polilla') {
-      const flap = 0.85 + Math.abs(Math.sin(time * 14)) * 0.15;
+      const flap = f.pose ? 1 : 0.85 + Math.abs(Math.sin(time * 14)) * 0.15;
+      const tilt = e.anim === 'dive' && !f.pose ? e.dir * 0.6 : 0;
       glow(ctx, cx, e.y + e.h / 2, 34, 'rgba(200, 170, 255, 1)', 0.35);
-      sprite(ctx, painted, cx, e.y + e.h / 2 + h / 2, h, Math.cos(e.t * 0.9) < 0, 1, flap);
+      sprite(ctx, im, cx, e.y + e.h / 2 + h / 2, h, e.dir < 0, 1, flap, tilt);
     } else {
-      const wob = Math.sin(time * (e.kind === 'borron' ? 3 : 7) + e.baseX) * 0.04;
-      sprite(ctx, painted, cx, e.y + e.h + 2, h, e.dir < 0, 1 + wob, 1 - wob);
+      // Without pose pictures, squash and stretch the base picture to act out each move.
+      let sx = 1, sy = 1;
+      if (!f.pose) {
+        if (e.anim === 'crouch' || e.anim === 'spit') { sx = 1.15; sy = 0.82; }
+        else if (e.anim === 'jump') { sx = 0.85; sy = 1.2; }
+        else if (e.anim === 'land' && e.animT < 0.2) { sx = 1.25; sy = 0.75; }
+        else {
+          const wob = Math.sin(time * (e.kind === 'borron' ? 3 : 7) + e.baseX) * 0.04;
+          sx = 1 + wob; sy = 1 - wob;
+        }
+      }
+      sprite(ctx, im, cx, e.y + e.h + 2, h, e.dir < 0, sx, sy);
     }
     return;
   }

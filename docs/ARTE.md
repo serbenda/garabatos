@@ -43,3 +43,17 @@ El juego carga estas imágenes si existen. Si falta alguna, usa el dibujo por c�
 | `cartel` | A blank horizontal wooden signboard with two nails, no text, front view. Solid pure green background. |
 | `cerca-bosque` | Foreground bushes, ferns and flowers along the bottom edge, wide horizontal strip, side-scrolling game foreground layer. Solid pure magenta background. |
 | `cerca-guarida` | Foreground dark thorny brambles and glowing mushrooms along the bottom edge, wide horizontal strip. Solid pure green background. |
+
+## Poses de los enemigos (para que se muevan de verdad)
+
+Genera cada hoja con la hoja de enemigos como referencia y pásala con `--sheet` en este orden:
+
+| Hoja | Nombres, de izquierda a derecha |
+|---|---|
+| Tinterito | `tinterito-preparar,tinterito-saltar,tinterito-aterrizar,tinterito-atacar` |
+| Polilla | `polilla-arriba,polilla-abajo,polilla-picado` |
+| Borrón | `borron-andar-1,borron-andar-2,borron-escupir,borron-herido,bola-tinta` |
+
+```bash
+python3 tools/prepare_assets.py hoja-tinterito.png --sheet tinterito-preparar,tinterito-saltar,tinterito-aterrizar,tinterito-atacar
+```
