@@ -3,6 +3,7 @@ import { stepBody } from './physics.js';
 import { LEVELS } from './levels.js';
 import * as draw from './draw.js';
 import * as fx from './fx.js';
+import * as finale from './finale.js';
 
 export const WORLD_H = 540;
 const DT = 1 / 120;
@@ -25,7 +26,8 @@ const DEATH_BY = {
 
 export function createGame() {
   return {
-    state: 'title',      // title | playing | dead | pageTurn | gameover | win | paused
+    state: 'title',      // title | story | playing | dead | pageTurn | gameover | paused |
+                         // redraw | ending | credits | keepsake
     levelIndex: 0,
     lives: START_LIVES,
     time: 0,
@@ -35,6 +37,11 @@ export function createGame() {
     input: { left: false, right: false, jump: false, jumpPressed: false },
     drawing: null,       // stroke being drawn: { points, pointerId }
     particles: [],
+    sfx: () => {},       // sound hook, set by main.js
+    album: [],           // the player's drawings, for the keepsake page
+    face: null,          // the face the player drew for the Blot
+    redraw: null,
+    storyIndex: 0,
   };
 }
 
@@ -49,9 +56,10 @@ function makeLevel(def) {
     drops: def.drops.map((d) => ({ x: d.x, y: d.y, taken: false })),
     enemies: def.enemies.map((e) => makeEnemy(e)),
     shots: [],
+    finale: def.finale ? { phase: 'fight', blocked: 0, t: 0 } : null,
     player: {
       x: def.start.x, y: def.start.y, w: 22, h: 46, vx: 0, vy: 0,
-      onGround: false, jumping: false, facing: 1, coyote: 0, jumpBuffer: 0, runPhase: 0,
+      onGround: false, jumping: false, facing: 1, coyote: 0, jumpBuffer: 0, runPhase: 0, knock: 0, knockVx: 0,
     },
   };
 }
@@ -81,7 +89,43 @@ function setState(game, state) {
 
 export function startGame(game) {
   game.lives = START_LIVES;
+  game.album = [];
+  game.face = null;
+  if (finale.hasStory()) {
+    game.storyIndex = 0;
+    setState(game, 'story');
+    return;
+  }
   startLevel(game, 0);
+}
+
+// Advances the wordless story; the last panel starts the first page.
+export function nextStoryPanel(game) {
+  if (game.state !== 'story') return;
+  game.storyIndex += 1;
+  game.stateTime = 0;
+  if (game.storyIndex >= finale.storyPanels().length) startLevel(game, 0);
+}
+
+// The player pressed "done" on the Blot's new face.
+export function finishFace(game) {
+  if (game.state !== 'redraw') return false;
+  if (!finale.faceDone(game)) return false;
+  game.sfx('portal');
+  setState(game, 'ending');
+  return true;
+}
+
+export function clearFace(game) {
+  finale.faceClear(game);
+}
+
+export function skipCredits(game) {
+  if (game.state === 'credits' && game.stateTime > 1.5) setState(game, 'keepsake');
+}
+
+export function keepsakeImage(game, name) {
+  return finale.makeKeepsake(game, name);
 }
 
 function rebuildSegments(level) {
@@ -93,6 +137,11 @@ function rebuildSegments(level) {
 // ---------- drawing ----------
 
 export function beginStroke(game, worldPoint, pointerId) {
+  if (game.state === 'redraw') {
+    game.drawing = { points: [], pointerId, face: true };
+    finale.faceBegin(game, { x: worldPoint.x - game.camX, y: worldPoint.y });
+    return;
+  }
   if (game.state !== 'playing' || game.level.ink <= 0) return;
   game.drawing = { points: [worldPoint], pointerId };
 }
@@ -100,6 +149,10 @@ export function beginStroke(game, worldPoint, pointerId) {
 export function extendStroke(game, worldPoint, pointerId) {
   const d = game.drawing;
   if (!d || d.pointerId !== pointerId) return;
+  if (d.face) {
+    finale.faceExtend(game, { x: worldPoint.x - game.camX, y: worldPoint.y });
+    return;
+  }
   const last = d.points[d.points.length - 1];
   const len = dist(last, worldPoint);
   if (len < 2) return;
@@ -119,6 +172,10 @@ export function endStroke(game, pointerId) {
   const d = game.drawing;
   if (!d || d.pointerId !== pointerId) return;
   game.drawing = null;
+  if (d.face) {
+    finale.faceEnd(game);
+    return;
+  }
   const level = game.level;
   const points = resample(d.points, 6);
   let kind = classifyStroke(points);
@@ -130,13 +187,14 @@ export function endStroke(game, pointerId) {
     const c = points.reduce((acc, p) => ({ x: acc.x + p.x / points.length, y: acc.y + p.y / points.length }), { x: 0, y: 0 });
     const radius = points.reduce((acc, p) => acc + dist(p, c), 0) / points.length;
     const caught = level.enemies.filter((e) => {
-      if (e.state !== 'alive') return false;
+      if (e.state !== 'alive' || e.boss) return false;
       const center = { x: e.x + e.w / 2, y: e.y + e.h / 2 };
       return pointInPolygon(center, points) || dist(center, c) <= radius + Math.max(e.w, e.h) * 0.5;
     });
     if (caught.length > 0) {
       for (const e of caught) {
         e.state = 'bubble';
+        game.sfx('capture');
         e.t = 0;
         sparkle(game, e.x + e.w / 2, e.y + e.h / 2, '#c9a227', 18);
       }
@@ -146,9 +204,19 @@ export function endStroke(game, pointerId) {
     kind = 'line';
   }
   const box = bbox(points);
+  remember(game, points, box);
   level.strokes.push({ kind, points, segs: kind === 'line' ? toSegments(points) : [], box, squash: 0, cost });
   if (kind === 'spring') sparkle(game, (box.minX + box.maxX) / 2, box.minY, '#8a5cd6', 10);
   rebuildSegments(level);
+  game.sfx(kind === 'spring' ? 'springMade' : 'lineMade');
+}
+
+// Keeps a normalised copy of each drawing for the keepsake page.
+function remember(game, points, box) {
+  const s = Math.max(box.w, box.h, 1);
+  const ox = (s - box.w) / 2, oy = (s - box.h) / 2;
+  game.album.push(resample(points, 10).map((p) => [(p.x - box.minX + ox) / s, (p.y - box.minY + oy) / s]));
+  if (game.album.length > 40) game.album.shift();
 }
 
 export function undoStroke(game) {
@@ -181,6 +249,15 @@ export function update(game, frameDt) {
   } else if (game.state === 'pageTurn' && game.stateTime > 1.4) {
     if (game.levelIndex + 1 < LEVELS.length) startLevel(game, game.levelIndex + 1);
     else setState(game, 'win');
+  } else if (game.state === 'blank' && game.stateTime > 1.6) {
+    finale.startRedraw(game);
+    setState(game, 'redraw');
+  } else if (game.state === 'ending' && game.stateTime > 3.6) {
+    setState(game, 'credits');
+  } else if (game.state === 'credits' && game.stateTime > 10) {
+    setState(game, 'keepsake');
+  } else if (game.state === 'story' && game.stateTime > 6) {
+    nextStoryPanel(game);
   }
   updateParticles(game, frameDt);
 }
@@ -194,6 +271,10 @@ function stepPlaying(game, dt) {
   const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   pl.vx = dir * RUN_SPEED;
   if (dir !== 0) pl.facing = dir;
+  if (pl.knock > 0) {
+    pl.knock -= dt;
+    pl.vx = pl.knockVx;
+  }
 
   // Jump with coyote time and input buffer.
   pl.coyote = pl.onGround ? 0.1 : Math.max(0, pl.coyote - dt);
@@ -201,6 +282,7 @@ function stepPlaying(game, dt) {
   else pl.jumpBuffer = Math.max(0, pl.jumpBuffer - dt);
   if (pl.jumpBuffer > 0 && pl.coyote > 0) {
     pl.vy = -JUMP_SPEED;
+    game.sfx('jump');
     pl.jumping = true;
     pl.onGround = false;
     pl.coyote = 0;
@@ -214,6 +296,7 @@ function stepPlaying(game, dt) {
   const fallSpeed = pl.vy;
   stepBody(pl, dt, level.segments);
   if (!wasGround && pl.onGround && fallSpeed > 380) dust(game, pl.x + pl.w / 2, pl.y + pl.h);
+  if (!wasGround && pl.onGround && fallSpeed > 380) game.sfx('land');
   if (pl.vx !== 0 && Math.random() < dt * 18) mote(game, pl.x + pl.w / 2 + pl.facing * 22, pl.y - 4);
   if (pl.x < 0) pl.x = 0;
   if (pl.x + pl.w > level.def.width) pl.x = level.def.width - pl.w;
@@ -227,6 +310,7 @@ function stepPlaying(game, dt) {
     const zone = { x: b.minX - 6, y: b.minY - 10, w: b.w + 12, h: b.h + 10 };
     if (pl.vy >= 0 && rectsOverlap(pl, zone)) {
       pl.vy = -SPRING_SPEED;
+      game.sfx('spring');
       pl.jumping = false;
       pl.onGround = false;
       s.squash = 0.25;
@@ -240,6 +324,7 @@ function stepPlaying(game, dt) {
     if (rectsOverlap(pl, { x: d.x - 12, y: d.y - 16, w: 24, h: 30 })) {
       d.taken = true;
       level.ink = Math.min(INK_MAX, level.ink + DROP_INK);
+      game.sfx('drop');
       sparkle(game, d.x, d.y, '#6b46c1', 12);
     }
   }
@@ -252,11 +337,14 @@ function stepPlaying(game, dt) {
   }
   if (pl.y > WORLD_H + 80) return die(game, 'Te has caído de la página');
 
+  if (level.finale) updateFinale(game, dt);
+
   // Portal.
   const po = level.def.portal;
-  if (rectsOverlap(pl, { x: po.x - 22, y: po.y - 90, w: 44, h: 90 })) {
+  if (po && rectsOverlap(pl, { x: po.x - 22, y: po.y - 90, w: 44, h: 90 })) {
     sparkle(game, po.x, po.y - 45, '#c9a227', 30);
     setState(game, 'pageTurn');
+    game.sfx('portal');
   }
 }
 
@@ -277,16 +365,21 @@ function updateEnemies(game, dt) {
 
     const ecx = e.x + e.w / 2, ecy = e.y + e.h / 2;
     const dx = pcx - ecx, dy = pcy - ecy;
-    if (e.kind === 'polilla') updateMoth(e, dt, dx, dy, pcx, pcy);
-    else if (e.kind === 'tinterito') updateHopper(e, dt, dx, dy, level);
+    if (e.kind === 'polilla') updateMoth(game, e, dt, dx, dy, pcx, pcy);
+    else if (e.kind === 'tinterito') updateHopper(game, e, dt, dx, dy, level);
     else updateBlot(game, e, dt, dx, dy, level);
     if (e.y > WORLD_H + 100) e.state = 'gone';
 
     const hit = { x: e.x + 4, y: e.y + 4, w: e.w - 8, h: e.h - 4 };
     if (!rectsOverlap(pl, hit)) continue;
     const stompable = e.kind !== 'borron';
+    if (e.boss) {
+      knockBack(game, pl.x + pl.w / 2 < e.x + e.w / 2 ? -1 : 1);
+      continue;
+    }
     if (stompable && pl.vy > 40 && pl.y + pl.h - e.y < 20) {
       e.state = 'squashed';
+      game.sfx('stomp');
       e.t = 0;
       pl.vy = -STOMP_BOUNCE;
       splat(game, e.x + e.w / 2, e.y + e.h);
@@ -305,12 +398,13 @@ function setAnim(e, anim) {
 }
 
 // Tinterito: patrols, and when it sees you it crouches and hops at you.
-function updateHopper(e, dt, dx, dy, level) {
+function updateHopper(game, e, dt, dx, dy, level) {
   if (e.mode === 'crouch') {
     e.vx = 0;
     if (e.animT > 0.3) {
       e.mode = 'hop';
       e.vy = -560;
+      game.sfx('hop');
       e.vx = e.dir * 190;
       e.onGround = false;
       setAnim(e, 'jump');
@@ -340,7 +434,7 @@ function updateHopper(e, dt, dx, dy, level) {
 }
 
 // Moth: flies in waves; when you pass underneath it dives at you, then flies back.
-function updateMoth(e, dt, dx, dy, pcx, pcy) {
+function updateMoth(game, e, dt, dx, dy, pcx, pcy) {
   const pathX = e.baseX + Math.sin(e.t * 0.9) * e.range;
   const pathY = e.baseY + Math.sin(e.t * 2.6) * 22;
   if (e.mode === 'dive') {
@@ -372,6 +466,7 @@ function updateMoth(e, dt, dx, dy, pcx, pcy) {
     setAnim(e, 'fly');
     if (e.cooldown <= 0 && Math.abs(dx) < 70 && dy > 50 && dy < 300) {
       e.mode = 'dive';
+      game.sfx('dive');
       e.targetX = pcx;
       e.targetY = pcy;
       setAnim(e, 'dive');
@@ -381,6 +476,11 @@ function updateMoth(e, dt, dx, dy, pcx, pcy) {
 
 // Blot: walks slowly and spits balls of ink at you. A drawn line in the way stops them.
 function updateBlot(game, e, dt, dx, dy, level) {
+  if (e.mode === 'tired') {
+    e.vx = 0;
+    stepBody(e, dt, level.segments);
+    return;
+  }
   if (e.mode === 'spit') {
     e.vx = 0;
     if (!e.fired && e.animT > 0.3) {
@@ -393,10 +493,11 @@ function updateBlot(game, e, dt, dx, dy, level) {
       const T = Math.max(0.3, Math.abs(tx) / 280);
       const vy = Math.max(-420, Math.min(80, (ty - 0.5 * SHOT_GRAVITY * T * T) / T));
       level.shots.push({ x, y, vx, vy, life: 4, r: 9 });
+      game.sfx('spit');
     }
     if (e.animT > 0.6) {
       e.mode = 'patrol';
-      e.cooldown = 2 + Math.random();
+      e.cooldown = e.boss ? 1.4 : 2 + Math.random();
       setAnim(e, 'walk');
     }
   } else {
@@ -430,14 +531,23 @@ function updateShots(game, dt) {
     s.x += s.vx * dt;
     s.y += s.vy * dt;
     s.life -= dt;
-    const blocked = level.segments.some((seg) => distToSegment(s.x, s.y, seg) < s.r);
+    const byDrawing = level.strokes.some((st) => st.kind === 'line' && st.segs.some((seg) => distToSegment(s.x, s.y, seg) < s.r));
+    if (byDrawing && level.finale) level.finale.blocked += 1;
+    const blocked = byDrawing || level.terrainSegs.some((seg) => distToSegment(s.x, s.y, seg) < s.r);
     if (blocked) {
       s.life = 0;
       splat(game, s.x, s.y);
+      game.sfx('blocked');
       continue;
     }
     if (rectsOverlap(pl, { x: s.x - s.r, y: s.y - s.r, w: s.r * 2, h: s.r * 2 })) {
       s.life = 0;
+      if (level.finale) {
+        // In the last page nothing is lost: the ink just pushes you back.
+        splat(game, s.x, s.y);
+        knockBack(game, s.vx > 0 ? 1 : -1);
+        continue;
+      }
       die(game, '¡Ay! Te ha manchado la tinta del Borrón');
       return;
     }
@@ -445,7 +555,36 @@ function updateShots(game, dt) {
   level.shots = level.shots.filter((s) => s.life > 0 && s.y < WORLD_H + 60);
 }
 
+function knockBack(game, dir) {
+  const pl = game.level.player;
+  if (pl.knock > 0) return;
+  pl.knock = 0.35;
+  pl.knockVx = dir * 320;
+  pl.vy = -320;
+  pl.onGround = false;
+  game.sfx('land');
+}
+
+// Last page: block three ink balls with your own lines and the Blot gives up.
+function updateFinale(game, dt) {
+  const f = game.level.finale;
+  f.t += dt;
+  const boss = game.level.enemies.find((e) => e.boss);
+  if (f.phase === 'fight' && f.blocked >= 3 && boss) {
+    f.phase = 'tired';
+    f.t = 0;
+    boss.mode = 'tired';
+    setAnim(boss, 'hurt');
+    game.level.shots = [];
+    game.sfx('die');
+  } else if (f.phase === 'tired' && f.t > 2.4) {
+    f.phase = 'done';
+    setState(game, 'blank');
+  }
+}
+
 function die(game, message) {
+  game.sfx('die');
   game.deathMessage = message;
   const pl = game.level.player;
   splat(game, pl.x + pl.w / 2, pl.y + pl.h / 2);
@@ -498,7 +637,24 @@ function updateParticles(game, dt) {
 // ---------- camera and render ----------
 
 export function render(ctx, game, viewW) {
-  if (game.state === 'title') return draw.titleScreen(ctx, viewW, game.time);
+  if (game.state === 'title') {
+    draw.titleScreen(ctx, viewW, game.time);
+    // Your friend from last time waits for you on the cover.
+    const face = finale.savedFace();
+    if (face) finale.friendBlot(ctx, viewW - 120, WORLD_H - 92 - Math.abs(Math.sin(game.time * 3)) * 6, 120, true, face);
+    return;
+  }
+  if (game.state === 'story') return finale.renderStory(ctx, game, viewW);
+  if (game.state === 'redraw') return finale.renderRedraw(ctx, game, viewW);
+  if (game.state === 'ending') return finale.renderEnding(ctx, game, viewW);
+  if (game.state === 'credits' || game.state === 'keepsake') {
+    finale.renderCredits(ctx, game, viewW, draw.background);
+    if (game.state === 'keepsake') {
+      ctx.fillStyle = 'rgba(20, 12, 35, 0.55)';
+      ctx.fillRect(0, 0, viewW, WORLD_H);
+    }
+    return;
+  }
   if (game.state === 'gameover') return draw.endScreen(ctx, viewW, game.time, 'gameover');
   if (game.state === 'win') return draw.endScreen(ctx, viewW, game.time, 'win');
 
@@ -514,7 +670,7 @@ export function render(ctx, game, viewW) {
   draw.hints(ctx, level.def.hints);
   for (const t of level.def.terrain) draw.terrain(ctx, t, level.def.theme);
   for (const th of level.def.thorns) draw.thorns(ctx, th);
-  draw.portal(ctx, level.def.portal, game.time);
+  if (level.def.portal) draw.portal(ctx, level.def.portal, game.time);
   for (const d of level.drops) if (!d.taken) draw.inkDrop(ctx, d, game.time);
   for (const s of level.strokes) draw.stroke(ctx, s, game.time);
   if (game.drawing) draw.liveStroke(ctx, game.drawing.points, game.time);
@@ -539,6 +695,11 @@ export function render(ctx, game, viewW) {
   if (game.state === 'dead') draw.banner(ctx, viewW, game.deathMessage, game.stateTime);
   if (game.state === 'paused') draw.banner(ctx, viewW, 'Pausa — pulsa P para seguir', 1);
   if (game.state === 'pageTurn') draw.pageTurn(ctx, viewW, game.stateTime / 1.4);
+  if (game.state === 'blank') {
+    // The page goes blank around the Blot.
+    ctx.fillStyle = `rgba(251, 246, 234, ${Math.min(1, game.stateTime / 1.4)})`;
+    ctx.fillRect(0, 0, viewW, WORLD_H);
+  }
 }
 
 // Light sources in screen space: the wand, magic strokes, ink drops, the portal and moths.
@@ -554,12 +715,12 @@ function sceneLights(game, viewW) {
     add(pl.x + pl.w / 2 + pl.facing * 16, pl.y + 2, 170, 'rgba(255, 210, 120, 0.35)');
   }
   const po = level.def.portal;
-  add(po.x, po.y - 50, 230, 'rgba(190, 140, 255, 0.4)');
+  if (po) add(po.x, po.y - 50, 230, 'rgba(190, 140, 255, 0.4)');
   for (const d of level.drops) if (!d.taken) add(d.x, d.y, 80, 'rgba(160, 110, 255, 0.3)');
   for (const s of level.strokes) {
     for (let i = 0; i < s.points.length; i += 6) add(s.points[i].x, s.points[i].y, 70, 'rgba(255, 200, 90, 0.18)');
   }
-  if (game.drawing) {
+  if (game.drawing && game.drawing.points.length) {
     const tip = game.drawing.points[game.drawing.points.length - 1];
     add(tip.x, tip.y, 120, 'rgba(255, 220, 140, 0.45)');
   }

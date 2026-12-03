@@ -91,4 +91,25 @@ export const LEVELS = [
       { x: 2230, y: 300, text: 'Para su tinta con una raya' },
     ],
   },
+  {
+    name: 'Última página',
+    title: 'El Borrón',
+    theme: 'lair',
+    width: 1500,
+    finale: true,
+    start: p(80, 380),
+    terrain: [
+      { style: 'ground', points: [p(-60, 440), p(400, 436), p(900, 440), p(1560, 440)] },
+    ],
+    thorns: [],
+    drops: [p(300, 390), p(600, 390), p(450, 300)],
+    enemies: [
+      { kind: 'borron', boss: true, x: 1150, y: 340, minX: 1000, maxX: 1420 },
+    ],
+    portal: null,
+    hints: [
+      { x: 100, y: 250, text: 'Para su tinta con rayas' },
+      { x: 100, y: 300, text: 'Aquí no se pierde: ¡inténtalo!' },
+    ],
+  },
 ];

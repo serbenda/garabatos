@@ -1057,7 +1057,7 @@ function poseName(e, time) {
     if (e.anim === 'dive') return 'polilla-picado';
     return Math.floor(time * 12) % 2 ? 'polilla-abajo' : 'polilla-arriba';
   }
-  if (e.state === 'bubble') return 'borron-herido';
+  if (e.state === 'bubble' || e.anim === 'hurt') return 'borron-herido';
   if (e.anim === 'spit') return 'borron-escupir';
   return Math.floor(e.t / 0.35) % 2 ? 'borron-andar-2' : 'borron-andar-1';
 }
@@ -1486,3 +1486,6 @@ export function endScreen(ctx, viewW, time, kind) {
   }
   paperFinish(ctx, viewW);
 }
+
+// Shared with the finale.
+export { sprite, star, glow, text, roundRect, paperFinish };

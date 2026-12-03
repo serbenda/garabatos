@@ -1,13 +1,16 @@
 import {
   WORLD_H, createGame, startGame, update, render,
   beginStroke, extendStroke, endStroke, undoStroke, togglePause, restartPage,
+  nextStoryPanel, finishFace, clearFace, skipCredits, keepsakeImage,
 } from './game.js';
 import { loadAssets } from './assets.js';
+import * as audio from './audio.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const game = createGame();
 loadAssets();
+game.sfx = audio.play;
 // Expose the game state only when asked (?debug), for automated checks.
 if (new URLSearchParams(window.location.search).has('debug')) window.__garabatos = game;
 
@@ -32,8 +35,13 @@ function toWorld(e) {
 }
 
 function startOrContinue() {
+  audio.initAudio();
+  if (game.state === 'story') { nextStoryPanel(game); return true; }
+  if (game.state === 'credits') { skipCredits(game); return true; }
+  if (game.state === 'ending' || game.state === 'keepsake' || game.state === 'blank') return true;
   if (game.state === 'title' || game.state === 'gameover' || game.state === 'win') {
     startGame(game);
+    audio.play('start');
     return true;
   }
   return false;
@@ -48,6 +56,7 @@ const KEYS = {
 };
 
 window.addEventListener('keydown', (e) => {
+  if (e.target instanceof HTMLInputElement) return;
   const action = KEYS[e.code];
   if (action) {
     e.preventDefault();
@@ -59,6 +68,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyP' || e.code === 'Escape') togglePause(game);
   if (e.code === 'KeyZ' || e.code === 'Backspace') undoStroke(game);
   if (e.code === 'KeyR') restartPage(game);
+  if (e.code === 'KeyM') toggleSound();
 });
 
 window.addEventListener('keyup', (e) => {
@@ -80,13 +90,45 @@ canvas.addEventListener('pointerdown', (e) => {
   canvas.setPointerCapture(e.pointerId);
   beginStroke(game, toWorld(e), e.pointerId);
 });
+let lastMove = null;
 canvas.addEventListener('pointermove', (e) => {
   const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
   for (const ev of events) extendStroke(game, toWorld(ev), e.pointerId);
+  // The pencil scratch follows how fast you draw.
+  if (game.drawing && game.drawing.pointerId === e.pointerId) {
+    const now = performance.now();
+    if (lastMove) {
+      const dt = Math.max(1, now - lastMove.t);
+      const speed = Math.hypot(e.clientX - lastMove.x, e.clientY - lastMove.y) / dt;
+      audio.scratch(Math.min(1, speed / 1.5));
+    }
+    lastMove = { x: e.clientX, y: e.clientY, t: now };
+  }
 });
 for (const type of ['pointerup', 'pointercancel']) {
-  canvas.addEventListener(type, (e) => endStroke(game, e.pointerId));
+  canvas.addEventListener(type, (e) => {
+    endStroke(game, e.pointerId);
+    lastMove = null;
+    audio.scratch(0);
+  });
 }
+
+// ---------- sound button ----------
+
+const soundBtn = document.getElementById('btn-sound');
+function showSound() {
+  soundBtn.textContent = audio.isMuted() ? '🔇' : '🔊';
+  soundBtn.setAttribute('aria-label', audio.isMuted() ? 'Activar sonido' : 'Silenciar');
+}
+function toggleSound() {
+  audio.initAudio();
+  audio.setMuted(!audio.isMuted());
+  showSound();
+}
+soundBtn.addEventListener('click', toggleSound);
+showSound();
+window.addEventListener('keydown', () => audio.initAudio(), { once: true });
+window.addEventListener('pointerdown', () => audio.initAudio(), { once: true });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
 // ---------- touch buttons ----------
@@ -118,6 +160,47 @@ document.getElementById('btn-undo').addEventListener('pointerdown', (e) => {
   undoStroke(game);
 });
 
+// ---------- finale: new face and keepsake page ----------
+
+const finaleUi = document.getElementById('finale-ui');
+const keepsake = document.getElementById('keepsake');
+const keepsakeImg = document.getElementById('keepsake-img');
+const keepsakeName = document.getElementById('keepsake-name');
+const keepsakeSave = document.getElementById('keepsake-save');
+let shownState = null;
+
+function refreshKeepsake() {
+  const name = keepsakeName.value.trim().slice(0, 40);
+  const url = keepsakeImage(game, name);
+  keepsakeImg.src = url;
+  keepsakeSave.href = url;
+}
+
+// Shows the HTML parts that belong to the current state.
+function syncUi() {
+  if (game.state === shownState) return;
+  shownState = game.state;
+  document.body.dataset.state = game.state;
+  finaleUi.hidden = game.state !== 'redraw';
+  keepsake.hidden = game.state !== 'keepsake';
+  if (game.state === 'keepsake') refreshKeepsake();
+}
+
+document.getElementById('face-clear').addEventListener('click', () => clearFace(game));
+document.getElementById('face-done').addEventListener('click', () => finishFace(game));
+let nameTimer = null;
+keepsakeName.addEventListener('input', () => {
+  clearTimeout(nameTimer);
+  nameTimer = setTimeout(refreshKeepsake, 250);
+});
+document.getElementById('keepsake-print').addEventListener('click', () => {
+  try { window.print(); } catch { /* printing may be blocked where the page is embedded */ }
+});
+document.getElementById('keepsake-again').addEventListener('click', () => {
+  startGame(game);
+  audio.play('start');
+});
+
 // ---------- loop ----------
 
 let last = performance.now();
@@ -125,6 +208,14 @@ function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   update(game, dt);
+  const music = {
+    title: 'title', story: 'title', win: 'clouds', gameover: 'lair', blank: 'title', redraw: 'title',
+    ending: 'clouds', credits: 'forest', keepsake: 'clouds',
+  }[game.state] || game.level?.def.theme;
+  syncUi();
+  audio.setMusic(music);
+  audio.setCasting(Boolean(game.drawing));
+  if (!game.drawing && lastMove) { lastMove = null; audio.scratch(0); }
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   render(ctx, game, viewW);
   requestAnimationFrame(frame);

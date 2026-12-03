@@ -41,11 +41,16 @@ test('a steep segment stops the body like a wall', () => {
   assert.ok(b.x + b.w <= 302, `stopped at ${b.x + b.w}`);
 });
 
-test('every level has a start above ground and a portal inside the page', () => {
+test('every level starts on the ground and ends with a portal or the Blot', () => {
   for (const lvl of LEVELS) {
     const segs = lvl.terrain.flatMap((t) => toSegments(t.points));
     const b = run(body(lvl.start.x, lvl.start.y), segs, 1);
     assert.equal(b.onGround, true, `${lvl.name}: the player falls at the start`);
-    assert.ok(lvl.portal.x > 0 && lvl.portal.x < lvl.width, `${lvl.name}: portal outside the page`);
+    if (lvl.finale) {
+      assert.equal(lvl.portal, null, `${lvl.name}: the last page ends with the Blot, not a portal`);
+      assert.ok(lvl.enemies.some((e) => e.boss), `${lvl.name}: the last page needs the Blot`);
+    } else {
+      assert.ok(lvl.portal.x > 0 && lvl.portal.x < lvl.width, `${lvl.name}: portal outside the page`);
+    }
   }
 });
