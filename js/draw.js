@@ -1,3 +1,5 @@
+import { backdropLayers, SKIES } from './backdrop.js';
+
 // All the drawing. The look is an illustrated storybook: watercolour washes, pen outlines and magic ink.
 
 const H = 540;
@@ -6,17 +8,6 @@ const PEN = '#2b2f5c';
 const INK = '#5b3fa8';
 const GOLD = '#e0b43a';
 
-const THEMES = {
-  forest: {
-    sky: ['#fdf6e3', '#f4ead0'], earth: '#e6d3a8', band: '#8cbf73', hatch: 'rgba(120, 90, 50, 0.18)',
-  },
-  clouds: {
-    sky: ['#dfe9fb', '#fbe8ef'], earth: '#f5f7ff', band: '#a9c1ec', hatch: 'rgba(80, 100, 170, 0.14)',
-  },
-  lair: {
-    sky: ['#b9a7cf', '#ece2ea'], earth: '#8d7aa6', band: '#4b3a66', hatch: 'rgba(30, 20, 50, 0.25)',
-  },
-};
 
 // Deterministic noise so the scenery never flickers.
 function hash(n) {
@@ -43,32 +34,6 @@ function pen(ctx, points, color, width, closed = false) {
   const pts = closed ? points.concat([points[0]]) : points;
   line(ctx, pts, color, width);
   line(ctx, pts.map((p) => ({ x: p.x + 0.8, y: p.y + 0.6 })), color, width * 0.45, 0.35);
-}
-
-// Watercolour blob: two irregular layers plus a darker dried edge.
-function blob(ctx, cx, cy, rx, ry, color, seed, alpha = 0.5) {
-  for (let k = 0; k < 2; k++) {
-    ctx.beginPath();
-    const n = 16;
-    for (let i = 0; i <= n; i++) {
-      const a = (i / n) * Math.PI * 2;
-      const f = 1 + (hash(seed * 31 + (i % n) + k * 7) - 0.5) * 0.22;
-      const x = cx + Math.cos(a) * rx * f + k * 2;
-      const y = cy + Math.sin(a) * ry * f + k * 1.5;
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    ctx.closePath();
-    ctx.globalAlpha = alpha * (k ? 0.55 : 1);
-    ctx.fillStyle = color;
-    ctx.fill();
-    if (k === 0) {
-      ctx.globalAlpha = alpha * 0.5;
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
-    }
-  }
-  ctx.globalAlpha = 1;
 }
 
 function glow(ctx, x, y, r, color, alpha = 0.6) {
@@ -122,7 +87,7 @@ function paperGrain(ctx) {
     c.width = c.height = 220;
     const g = c.getContext('2d');
     for (let i = 0; i < 2600; i++) {
-      g.fillStyle = Math.random() < 0.5 ? 'rgba(90,70,40,0.05)' : 'rgba(255,255,255,0.08)';
+      g.fillStyle = 'rgba(90,70,40,0.05)';
       g.fillRect(Math.random() * 220, Math.random() * 220, 1 + Math.random() * 1.5, 1 + Math.random() * 1.5);
     }
     g.strokeStyle = 'rgba(90,70,40,0.05)';
@@ -150,166 +115,83 @@ function paperFinish(ctx, viewW) {
 
 // ---------- background ----------
 
-export function background(ctx, theme, camX, viewW, seed = 0, time = 0) {
-  const t = THEMES[theme];
-  const sky = ctx.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, t.sky[0]);
-  sky.addColorStop(1, t.sky[1]);
-  ctx.fillStyle = sky;
+export function background(ctx, theme, camX, viewW, seed = 0, time = 0, width = 4200) {
+  const sky = SKIES[theme];
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, sky[0]);
+  g.addColorStop(0.6, sky[1]);
+  g.addColorStop(1, sky[2]);
+  ctx.fillStyle = g;
   ctx.fillRect(0, 0, viewW, H);
 
-  if (theme === 'forest') forestBackdrop(ctx, camX, viewW, seed, time);
-  else if (theme === 'clouds') cloudBackdrop(ctx, camX, viewW, seed, time);
-  else lairBackdrop(ctx, camX, viewW, seed, time);
-}
-
-function layer(camX, factor, spacing, viewW, fn) {
-  const off = camX * factor;
-  const first = Math.floor(off / spacing) - 1;
-  const last = Math.ceil((off + viewW) / spacing) + 1;
-  for (let i = first; i <= last; i++) fn(i, i * spacing - off);
-}
-
-function hills(ctx, camX, viewW, factor, baseY, amp, color, alpha) {
-  const off = camX * factor;
-  ctx.beginPath();
-  ctx.moveTo(-10, H);
-  for (let x = -10; x <= viewW + 20; x += 16) {
-    const wx = x + off;
-    ctx.lineTo(x, baseY + Math.sin(wx * 0.0042) * amp + Math.sin(wx * 0.011 + 1) * amp * 0.4);
-  }
-  ctx.lineTo(viewW + 20, H);
-  ctx.closePath();
-  ctx.globalAlpha = alpha;
-  ctx.fillStyle = color;
-  ctx.fill();
-  ctx.globalAlpha = 1;
-}
-
-function forestBackdrop(ctx, camX, viewW, seed, time) {
-  // Warm sun.
-  glow(ctx, viewW * 0.78, 110, 120, 'rgba(255, 220, 150, 0.9)', 0.6);
-  hills(ctx, camX, viewW, 0.15, 330, 34, '#c9dcb4', 0.6);
-  hills(ctx, camX, viewW, 0.3, 380, 28, '#a9cc92', 0.55);
-  // Round storybook trees.
-  layer(camX, 0.5, 160, viewW, (i, x) => {
-    const r = hash(i + seed * 50);
-    const base = 470;
-    const h = 120 + r * 90;
-    const top = base - h;
-    line(ctx, [{ x, y: base }, { x: x + 2, y: top + 30 }], '#8a6a4a', 6, 0.55);
-    const greens = ['#6fa860', '#93c47d', '#4f8a52'];
-    for (let k = 0; k < 3; k++) {
-      const ox = (hash(i * 3 + k) - 0.5) * 40;
-      const oy = (hash(i * 5 + k) - 0.5) * 30;
-      blob(ctx, x + ox, top + 20 + oy, 34 + r * 12, 28 + r * 10, greens[k], i * 9 + k, 0.42);
+  // Light source.
+  if (theme === 'lair') {
+    glow(ctx, viewW - 150, 100, 160, 'rgba(220, 190, 255, 1)', 0.35);
+    ctx.fillStyle = '#f4ecff';
+    ctx.beginPath();
+    ctx.arc(viewW - 150, 100, 34, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = sky[0];
+    ctx.beginPath();
+    ctx.arc(viewW - 136, 90, 31, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    const sx = theme === 'forest' ? viewW * 0.76 : viewW * 0.62;
+    const sy = theme === 'forest' ? 110 : 300;
+    glow(ctx, sx, sy, 320, 'rgba(255, 236, 180, 1)', 0.7);
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(time * 0.03);
+    ctx.fillStyle = 'rgba(255, 245, 210, 0.07)';
+    for (let i = 0; i < 9; i++) {
+      ctx.rotate((Math.PI * 2) / 9);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(900, -40);
+      ctx.lineTo(900, 40);
+      ctx.closePath();
+      ctx.fill();
     }
-  });
-  // Fireflies.
-  for (let i = 0; i < 9; i++) {
-    const x = ((hash(i) * viewW * 1.4 - camX * 0.7) % (viewW + 40) + viewW + 40) % (viewW + 40) - 20;
-    const y = 180 + hash(i + 9) * 220 + Math.sin(time * 1.5 + i) * 14;
-    const a = 0.4 + Math.sin(time * 3 + i * 2) * 0.35;
-    glow(ctx, x, y, 12, 'rgba(255, 230, 120, 1)', Math.max(0, a));
+    ctx.restore();
+    glow(ctx, sx, sy, 60, 'rgba(255, 252, 235, 1)', 0.9);
   }
-}
 
-function cloudBackdrop(ctx, camX, viewW, seed, time) {
-  // Faraway fairy tower.
-  layer(camX, 0.12, 900, viewW, (i, x) => {
-    const r = hash(i + 3);
-    if (r < 0.35) return;
-    const y = 470;
-    ctx.globalAlpha = 0.5;
-    ctx.fillStyle = '#c9d4ef';
-    ctx.fillRect(x - 22, y - 260, 44, 260);
-    ctx.fillRect(x + 22, y - 170, 26, 170);
-    ctx.fillStyle = '#b6a3e0';
-    ctx.beginPath();
-    ctx.moveTo(x - 30, y - 260); ctx.lineTo(x, y - 340); ctx.lineTo(x + 30, y - 260); ctx.closePath();
-    ctx.moveTo(x + 18, y - 170); ctx.lineTo(x + 35, y - 215); ctx.lineTo(x + 52, y - 170); ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#ffe9a8';
-    for (let k = 0; k < 4; k++) ctx.fillRect(x - 5, y - 230 + k * 50, 10, 16);
-    ctx.globalAlpha = 1;
-  });
-  layer(camX, 0.3, 240, viewW, (i, x) => {
-    const r = hash(i + seed * 13);
-    const y = 90 + r * 200;
-    blob(ctx, x, y + 8, 70 + r * 30, 22, '#b7c7ea', i * 4, 0.35);
-    blob(ctx, x - 25, y, 40, 26, '#ffffff', i * 4 + 1, 0.8);
-    blob(ctx, x + 22, y - 8, 46, 32, '#ffffff', i * 4 + 2, 0.8);
-    blob(ctx, x + 60, y + 4, 34, 22, '#ffffff', i * 4 + 3, 0.8);
-  });
-  // Birds.
-  for (let i = 0; i < 4; i++) {
-    const x = ((i * 300 + time * 30 - camX * 0.4) % (viewW + 100) + viewW + 100) % (viewW + 100) - 50;
-    const y = 120 + i * 35 + Math.sin(time * 2 + i) * 6;
-    const f = Math.sin(time * 8 + i) * 4;
-    line(ctx, [{ x: x - 8, y: y - f }, { x, y }, { x: x + 8, y: y - f }], '#6b7aa8', 1.6, 0.7);
+  for (const l of backdropLayers(theme, width, seed)) {
+    const span = l.canvas.width - viewW;
+    let x = camX * l.factor;
+    if (span > 0 && x > span) x %= span;
+    ctx.drawImage(l.canvas, Math.max(0, x), 0, Math.min(viewW, l.canvas.width), H, 0, 0, Math.min(viewW, l.canvas.width), H);
   }
-}
 
-function lairBackdrop(ctx, camX, viewW, seed, time) {
-  glow(ctx, viewW - 140, 100, 90, 'rgba(255, 250, 230, 0.9)', 0.5);
-  ctx.fillStyle = '#f6f0e0';
-  ctx.beginPath();
-  ctx.arc(viewW - 140, 100, 30, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#b9a7cf';
-  ctx.beginPath();
-  ctx.arc(viewW - 128, 92, 28, 0, Math.PI * 2);
-  ctx.fill();
-  hills(ctx, camX, viewW, 0.2, 360, 40, '#9a86b5', 0.45);
-  // Ink drips from the top of the page.
-  layer(camX, 0.4, 130, viewW, (i, x) => {
-    const r = hash(i + seed * 7);
-    const len = 40 + r * 120;
-    ctx.globalAlpha = 0.55;
-    ctx.fillStyle = '#2a2140';
-    ctx.beginPath();
-    ctx.moveTo(x - 14, 0);
-    ctx.quadraticCurveTo(x - 5, len * 0.6, x, len);
-    ctx.quadraticCurveTo(x + 5, len * 0.6, x + 14, 0);
-    ctx.fill();
-    const drop = (time * 40 + r * 200) % 300;
-    ctx.beginPath();
-    ctx.arc(x, len + drop, 3.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = 1;
-  });
-  // Glowing mushrooms in the dark.
-  layer(camX, 0.55, 210, viewW, (i, x) => {
-    const r = hash(i + 77);
-    const y = 455;
-    const pulse = 0.5 + Math.sin(time * 2 + i) * 0.25;
-    glow(ctx, x, y - 20, 34, 'rgba(120, 240, 220, 1)', pulse * 0.6);
-    line(ctx, [{ x, y }, { x: x + 2, y: y - 18 - r * 10 }], '#d9f5ee', 4, 0.7);
-    ctx.fillStyle = 'rgba(110, 225, 210, 0.85)';
-    ctx.beginPath();
-    ctx.ellipse(x + 2, y - 18 - r * 10, 13, 8, 0, Math.PI, 0);
-    ctx.fill();
-  });
+  // Ambient particles.
+  const color = theme === 'forest' ? 'rgba(255, 228, 130, 1)' : theme === 'clouds' ? 'rgba(255, 255, 255, 1)' : 'rgba(190, 140, 255, 1)';
+  for (let i = 0; i < 14; i++) {
+    const span = viewW + 40;
+    const x = (((hash(i) * span * 3 - camX * 0.7 + Math.sin(time * 0.5 + i) * 30) % span) + span) % span - 20;
+    const y = 140 + hash(i + 9) * 300 + Math.sin(time * 1.3 + i) * 16;
+    const a = 0.35 + Math.sin(time * 2.5 + i * 2) * 0.3;
+    glow(ctx, x, y, 10, color, Math.max(0, a));
+  }
+  if (theme === 'lair') {
+    for (let i = 0; i < 4; i++) {
+      const x = ((time * 15 * (i + 1) + i * 400 - camX * 0.8) % (viewW + 600) + viewW + 600) % (viewW + 600) - 300;
+      ctx.globalAlpha = 0.12;
+      ctx.fillStyle = '#b48ad8';
+      ctx.beginPath();
+      ctx.ellipse(x, 430 + i * 20, 300, 40, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  }
 }
 
 // ---------- world ----------
 
-let hatchCache = {};
-function hatchPattern(ctx, color) {
-  if (!hatchCache[color]) {
-    const c = document.createElement('canvas');
-    c.width = c.height = 16;
-    const g = c.getContext('2d');
-    g.strokeStyle = color;
-    g.lineWidth = 1.1;
-    g.beginPath();
-    g.moveTo(0, 16);
-    g.lineTo(16, 0);
-    g.stroke();
-    hatchCache[color] = ctx.createPattern(c, 'repeat');
-  }
-  return hatchCache[color];
-}
+const GROUND = {
+  forest: { top: '#86cf58', topDark: '#3f8a35', blade: '#b9ef88', hi: '#e2ffb8', earth: ['#93603c', '#4a2c1e'], strata: 'rgba(40, 18, 8, 0.22)', stone: '#a7927f' },
+  clouds: { top: '#8fd88a', topDark: '#4a9a5a', blade: '#c4f5a6', hi: '#f0ffd8', earth: ['#a78a8e', '#5e4a66'], strata: 'rgba(40, 20, 50, 0.2)', stone: '#c4b2c4' },
+  lair: { top: '#6c5ab0', topDark: '#3a2a74', blade: '#93e9df', hi: '#c9fff7', earth: ['#3c2b5e', '#160f2a'], strata: 'rgba(0, 0, 0, 0.3)', stone: '#5c4b84' },
+};
 
 function groundPath(ctx, pts, down = H + 40) {
   ctx.beginPath();
@@ -319,53 +201,103 @@ function groundPath(ctx, pts, down = H + 40) {
   ctx.closePath();
 }
 
+function flatSpans(pts, fn) {
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    if (Math.abs(b.y - a.y) > Math.abs(b.x - a.x)) continue;
+    fn(a, b);
+  }
+}
+
 export function terrain(ctx, t, theme) {
   const pts = t.points;
-  const th = THEMES[theme];
-  if (t.style === 'ground') {
-    groundPath(ctx, pts);
-    ctx.fillStyle = th.earth;
-    ctx.fill();
-    ctx.fillStyle = hatchPattern(ctx, th.hatch);
-    ctx.fill();
-    // Soft coloured band under the edge.
-    line(ctx, pts.map((p) => ({ x: p.x, y: p.y + 7 })), th.band, 14, 0.5);
-    line(ctx, pts.map((p) => ({ x: p.x, y: p.y + 4 })), th.band, 6, 0.5);
-    pen(ctx, pts, PEN, 3.2);
-    groundDecor(ctx, pts, theme);
-  } else {
-    const x1 = pts[0].x, x2 = pts[pts.length - 1].x, y = pts[0].y;
-    const n = Math.max(2, Math.round((x2 - x1) / 42));
-    const step = (x2 - x1) / n;
-    // Fluffy body under the walkable top.
-    for (let i = 0; i < n; i++) {
-      const bx = x1 + step * (i + 0.5);
-      blob(ctx, bx + 4, y + 22, step * 0.75, 15, '#b7c7ea', Math.round(x1) + i, 0.45);
-      blob(ctx, bx, y + 12, step * 0.7, 16, '#ffffff', Math.round(x1) + i + 50, 0.95);
-    }
-    ctx.beginPath();
-    ctx.moveTo(x1, y);
-    for (let i = 0; i < n; i++) ctx.arc(x1 + step * (i + 0.5), y + 5, step / 2, Math.PI, 0, true);
-    ctx.closePath();
-    ctx.fillStyle = '#ffffff';
-    ctx.globalAlpha = 0.95;
-    ctx.fill();
-    ctx.globalAlpha = 1;
-    for (let i = 0; i < n; i++) {
-      ctx.beginPath();
-      ctx.arc(x1 + step * (i + 0.5), y + 9, step / 2.4, 0.2, Math.PI - 0.2);
-      ctx.strokeStyle = 'rgba(150, 170, 220, 0.6)';
-      ctx.lineWidth = 3;
-      ctx.stroke();
-    }
-    ctx.beginPath();
-    ctx.moveTo(x1, y);
-    for (let i = 0; i < n; i++) ctx.arc(x1 + step * (i + 0.5), y + 5, step / 2, Math.PI, 0, true);
-    ctx.strokeStyle = '#7d93c4';
-    ctx.lineWidth = 1.8;
-    ctx.stroke();
-    pen(ctx, pts, PEN, 3);
+  if (t.style === 'cloud') return cloudPlatform(ctx, pts);
+  const P = GROUND[theme];
+  const top = Math.min(...pts.map((p) => p.y));
+
+  // Earth with soft depth.
+  const eg = ctx.createLinearGradient(0, top, 0, H);
+  eg.addColorStop(0, P.earth[0]);
+  eg.addColorStop(1, P.earth[1]);
+  groundPath(ctx, pts);
+  ctx.fillStyle = eg;
+  ctx.fill();
+  ctx.save();
+  groundPath(ctx, pts);
+  ctx.clip();
+  for (let k = 1; k <= 3; k++) {
+    line(ctx, pts.map((p, i) => ({ x: p.x, y: p.y + 34 * k + Math.sin(i + k) * 6 })), P.strata, 3);
   }
+  flatSpans(pts, (a, b) => {
+    for (let x = a.x + 25; x < b.x; x += 46) {
+      const r = hash(Math.round(x) * 1.31);
+      if (r > 0.55) continue;
+      const y = a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x) + 30 + r * 120;
+      ctx.fillStyle = P.stone;
+      ctx.beginPath();
+      ctx.ellipse(x, y, 8 + r * 14, 5 + r * 6, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.25)';
+      ctx.beginPath();
+      ctx.ellipse(x - 3, y - 2, 4 + r * 5, 2, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+  ctx.restore();
+
+  // Grass cap with a drippy underside, blades and a sunlit rim.
+  line(ctx, pts.map((p) => ({ x: p.x, y: p.y + 8 })), P.topDark, 18);
+  flatSpans(pts, (a, b) => {
+    ctx.fillStyle = P.topDark;
+    for (let x = a.x + 6; x < b.x - 6; x += 14) {
+      const y = a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x);
+      const d = 4 + hash(x * 0.71) * 9;
+      ctx.beginPath();
+      ctx.ellipse(x, y + 16, 6, d, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+  line(ctx, pts.map((p) => ({ x: p.x, y: p.y + 3 })), P.top, 11);
+  flatSpans(pts, (a, b) => {
+    for (let x = a.x + 3; x < b.x - 2; x += 5) {
+      const y = a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x);
+      const r = hash(x * 0.53);
+      const h = 4 + r * 7;
+      ctx.fillStyle = r > 0.5 ? P.blade : P.top;
+      ctx.beginPath();
+      ctx.moveTo(x - 2.2, y + 1);
+      ctx.lineTo(x + (r - 0.5) * 4, y - h);
+      ctx.lineTo(x + 2.2, y + 1);
+      ctx.fill();
+    }
+  });
+  line(ctx, pts.map((p) => ({ x: p.x, y: p.y - 0.5 })), P.hi, 1.6, 0.6);
+  groundDecor(ctx, pts, theme);
+}
+
+function cloudPlatform(ctx, pts) {
+  const x1 = pts[0].x, x2 = pts[pts.length - 1].x, y = pts[0].y;
+  const n = Math.max(3, Math.round((x2 - x1) / 38));
+  const step = (x2 - x1) / n;
+  ctx.fillStyle = 'rgba(150, 120, 190, 0.25)';
+  ctx.beginPath();
+  ctx.ellipse((x1 + x2) / 2, y + 30, (x2 - x1) / 2, 12, 0, 0, Math.PI * 2);
+  ctx.fill();
+  for (let i = 0; i < n; i++) {
+    const cx = x1 + step * (i + 0.5);
+    const r = step * (0.62 + hash(cx) * 0.18);
+    const cy = y + r * 0.55;
+    const g = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.5, r * 0.1, cx, cy, r);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.65, '#f7f1fb');
+    g.addColorStop(1, '#d6cbea');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  line(ctx, [{ x: x1 + 6, y: y + 1 }, { x: x2 - 6, y: y + 1 }], '#ffffff', 4, 0.9);
+  line(ctx, [{ x: x1 + 10, y: y - 1 }, { x: x2 - 10, y: y - 1 }], '#ffd9e8', 1.5, 0.8);
 }
 
 function groundDecor(ctx, pts, theme) {
@@ -463,8 +395,40 @@ export function thorns(ctx, th) {
   }
 }
 
+// Hints are painted on little wooden signs.
 export function hints(ctx, list) {
-  for (const h of list) text(ctx, h.text, h.x, h.y, 19, '#5d4a86', 'left', 'rgba(255,250,240,0.7)');
+  for (const h of list) {
+    ctx.font = `18px ${FONT}`;
+    const w = ctx.measureText(h.text).width + 30;
+    const x = h.x - 15, y = h.y - 19, hh = 38;
+    ctx.fillStyle = 'rgba(30, 15, 5, 0.25)';
+    roundRect(ctx, x + 3, y + 4, w, hh, 7);
+    ctx.fill();
+    const g = ctx.createLinearGradient(0, y, 0, y + hh);
+    g.addColorStop(0, '#d39a5e');
+    g.addColorStop(1, '#94602f');
+    ctx.fillStyle = g;
+    roundRect(ctx, x, y, w, hh, 7);
+    ctx.fill();
+    ctx.strokeStyle = '#5a3519';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(90, 53, 25, 0.35)';
+    ctx.lineWidth = 1;
+    for (const k of [0.33, 0.66]) {
+      ctx.beginPath();
+      ctx.moveTo(x + 8, y + hh * k);
+      ctx.lineTo(x + w - 8, y + hh * k + 1);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#4a2c14';
+    for (const nx of [x + 7, x + w - 7]) {
+      ctx.beginPath();
+      ctx.arc(nx, y + 7, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    text(ctx, h.text, h.x, h.y, 18, '#fff4dc', 'left', '#5a3519');
+  }
 }
 
 export function portal(ctx, p, time) {

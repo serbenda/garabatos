@@ -336,7 +336,7 @@ export function render(ctx, game, viewW) {
   game.camX += (target - game.camX) * 0.12;
   if (level.def.width <= viewW) game.camX = 0;
 
-  draw.background(ctx, level.def.theme, game.camX, viewW, game.levelIndex, game.time);
+  draw.background(ctx, level.def.theme, game.camX, viewW, game.levelIndex, game.time, level.def.width);
   ctx.save();
   ctx.translate(-game.camX, 0);
   draw.hints(ctx, level.def.hints);

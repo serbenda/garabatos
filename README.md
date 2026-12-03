@@ -59,7 +59,8 @@ js/game.js        estado del juego, reglas, enemigos y cámara
 js/physics.js     gravedad y colisiones con trazos (suelos de un solo sentido y paredes)
 js/geometry.js    reconoce si un trazo es raya, zigzag o círculo
 js/levels.js      las tres páginas
-js/draw.js        todo el dibujo: acuarela, tinta y personajes
+js/backdrop.js    escenarios pintados por capas (se pintan una vez y se desplazan)
+js/draw.js        suelo, personajes, magia, carteles y pantallas
 tests/            tests con node:test
 ```
 
