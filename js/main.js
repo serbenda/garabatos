@@ -193,6 +193,24 @@ keepsakeName.addEventListener('input', () => {
   clearTimeout(nameTimer);
   nameTimer = setTimeout(refreshKeepsake, 250);
 });
+// Inside claude.ai pages cannot download by themselves: ask the viewer to save it there.
+keepsakeSave.addEventListener('click', async (e) => {
+  const host = window.claude;
+  if (!host || typeof host.use !== 'function') return; // normal browser: the link downloads
+  e.preventDefault();
+  const downloads = await host.use('downloads');
+  if (!downloads) return;
+  const b64 = keepsakeImg.src.split(',')[1] || '';
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  try {
+    await downloads.save({ filename: 'garabatos-el-borron-redibujado.png', data: bytes });
+  } catch {
+    // Declined or not available here: the image can still be kept with a long press.
+  }
+});
+
 document.getElementById('keepsake-print').addEventListener('click', () => {
   try { window.print(); } catch { /* printing may be blocked where the page is embedded */ }
 });
