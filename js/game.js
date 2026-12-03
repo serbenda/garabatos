@@ -1,0 +1,370 @@
+import { classifyStroke, toSegments, bbox, pathLength, pointInPolygon, rectsOverlap, resample, dist } from './geometry.js';
+import { stepBody } from './physics.js';
+import { LEVELS } from './levels.js';
+import * as draw from './draw.js';
+
+export const WORLD_H = 540;
+const DT = 1 / 120;
+const RUN_SPEED = 260;
+const JUMP_SPEED = 720;
+const SPRING_SPEED = 1150;
+const STOMP_BOUNCE = 480;
+const INK_MAX = 100;
+const INK_PER_PX = 0.09;
+const DROP_INK = 25;
+const CAPTURE_REFUND = 10;
+const START_LIVES = 3;
+const SLOW_MOTION = 0.35;
+
+export function createGame() {
+  return {
+    state: 'title',      // title | playing | dead | pageTurn | gameover | win | paused
+    levelIndex: 0,
+    lives: START_LIVES,
+    time: 0,
+    stateTime: 0,
+    camX: 0,
+    level: null,
+    input: { left: false, right: false, jump: false, jumpPressed: false },
+    drawing: null,       // stroke being drawn: { points, pointerId }
+    particles: [],
+  };
+}
+
+function makeLevel(def) {
+  const terrainSegs = def.terrain.flatMap((t) => toSegments(t.points));
+  return {
+    def,
+    terrainSegs,
+    strokes: [],
+    segments: terrainSegs,
+    ink: INK_MAX,
+    drops: def.drops.map((d) => ({ x: d.x, y: d.y, taken: false })),
+    enemies: def.enemies.map((e) => makeEnemy(e)),
+    player: {
+      x: def.start.x, y: def.start.y, w: 22, h: 46, vx: 0, vy: 0,
+      onGround: false, jumping: false, facing: 1, coyote: 0, jumpBuffer: 0, runPhase: 0,
+    },
+  };
+}
+
+function makeEnemy(e) {
+  const size = { tinterito: [30, 26], polilla: [34, 24], borron: [92, 80] }[e.kind];
+  return {
+    ...e, w: size[0], h: size[1], baseX: e.x, baseY: e.y,
+    vx: 0, vy: 0, dir: -1, onGround: false, state: 'alive', t: Math.random() * 10,
+  };
+}
+
+export function startLevel(game, index) {
+  game.levelIndex = index;
+  game.level = makeLevel(LEVELS[index]);
+  game.drawing = null;
+  game.particles = [];
+  game.camX = 0;
+  setState(game, 'playing');
+}
+
+function setState(game, state) {
+  game.state = state;
+  game.stateTime = 0;
+}
+
+export function startGame(game) {
+  game.lives = START_LIVES;
+  startLevel(game, 0);
+}
+
+function rebuildSegments(level) {
+  level.segments = level.terrainSegs.concat(
+    level.strokes.filter((s) => s.kind === 'line').flatMap((s) => s.segs),
+  );
+}
+
+// ---------- drawing ----------
+
+export function beginStroke(game, worldPoint, pointerId) {
+  if (game.state !== 'playing' || game.level.ink <= 0) return;
+  game.drawing = { points: [worldPoint], pointerId };
+}
+
+export function extendStroke(game, worldPoint, pointerId) {
+  const d = game.drawing;
+  if (!d || d.pointerId !== pointerId) return;
+  const last = d.points[d.points.length - 1];
+  const len = dist(last, worldPoint);
+  if (len < 2) return;
+  const cost = len * INK_PER_PX;
+  if (cost >= game.level.ink) {
+    game.level.ink = 0;
+    d.points.push(worldPoint);
+    endStroke(game, pointerId);
+    return;
+  }
+  game.level.ink -= cost;
+  d.points.push(worldPoint);
+}
+
+export function endStroke(game, pointerId) {
+  const d = game.drawing;
+  if (!d || d.pointerId !== pointerId) return;
+  game.drawing = null;
+  const level = game.level;
+  const points = resample(d.points, 6);
+  let kind = classifyStroke(points);
+  if (kind === 'none') return;
+
+  const cost = pathLength(points) * INK_PER_PX;
+  if (kind === 'loop') {
+    // Forgiving on purpose: enemies keep moving while you draw around them.
+    const c = points.reduce((acc, p) => ({ x: acc.x + p.x / points.length, y: acc.y + p.y / points.length }), { x: 0, y: 0 });
+    const radius = points.reduce((acc, p) => acc + dist(p, c), 0) / points.length;
+    const caught = level.enemies.filter((e) => {
+      if (e.state !== 'alive') return false;
+      const center = { x: e.x + e.w / 2, y: e.y + e.h / 2 };
+      return pointInPolygon(center, points) || dist(center, c) <= radius + Math.max(e.w, e.h) * 0.5;
+    });
+    if (caught.length > 0) {
+      for (const e of caught) {
+        e.state = 'bubble';
+        e.t = 0;
+        sparkle(game, e.x + e.w / 2, e.y + e.h / 2, '#c9a227', 18);
+      }
+      level.ink = Math.min(INK_MAX, level.ink + CAPTURE_REFUND * caught.length);
+      return;
+    }
+    kind = 'line';
+  }
+  const box = bbox(points);
+  level.strokes.push({ kind, points, segs: kind === 'line' ? toSegments(points) : [], box, squash: 0, cost });
+  if (kind === 'spring') sparkle(game, (box.minX + box.maxX) / 2, box.minY, '#8a5cd6', 10);
+  rebuildSegments(level);
+}
+
+export function undoStroke(game) {
+  if (game.state !== 'playing') return;
+  const level = game.level;
+  const s = level.strokes.pop();
+  if (!s) return;
+  level.ink = Math.min(INK_MAX, level.ink + s.cost * 0.5);
+  rebuildSegments(level);
+}
+
+// ---------- update ----------
+
+export function update(game, frameDt) {
+  game.time += frameDt;
+  game.stateTime += frameDt;
+  if (game.state === 'playing') {
+    // While the magic quill is drawing, time slows down so you can aim.
+    let t = Math.min(frameDt, 0.1) * (game.drawing ? SLOW_MOTION : 1);
+    while (t > 0) {
+      const dt = Math.min(DT, t);
+      stepPlaying(game, dt);
+      t -= dt;
+      if (game.state !== 'playing') break;
+    }
+  } else if (game.state === 'dead' && game.stateTime > 1.3) {
+    game.lives -= 1;
+    if (game.lives <= 0) setState(game, 'gameover');
+    else startLevel(game, game.levelIndex);
+  } else if (game.state === 'pageTurn' && game.stateTime > 1.4) {
+    if (game.levelIndex + 1 < LEVELS.length) startLevel(game, game.levelIndex + 1);
+    else setState(game, 'win');
+  }
+  updateParticles(game, frameDt);
+}
+
+function stepPlaying(game, dt) {
+  const level = game.level;
+  const pl = level.player;
+  const input = game.input;
+
+  // Horizontal control.
+  const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  pl.vx = dir * RUN_SPEED;
+  if (dir !== 0) pl.facing = dir;
+
+  // Jump with coyote time and input buffer.
+  pl.coyote = pl.onGround ? 0.1 : Math.max(0, pl.coyote - dt);
+  if (input.jumpPressed) { pl.jumpBuffer = 0.12; input.jumpPressed = false; }
+  else pl.jumpBuffer = Math.max(0, pl.jumpBuffer - dt);
+  if (pl.jumpBuffer > 0 && pl.coyote > 0) {
+    pl.vy = -JUMP_SPEED;
+    pl.jumping = true;
+    pl.onGround = false;
+    pl.coyote = 0;
+    pl.jumpBuffer = 0;
+  }
+  // Short hop when the jump button is released early (only for normal jumps, not springs).
+  if (pl.vy >= 0) pl.jumping = false;
+  if (pl.jumping && !input.jump && pl.vy < -300) pl.vy = -300;
+
+  stepBody(pl, dt, level.segments);
+  if (pl.x < 0) pl.x = 0;
+  if (pl.x + pl.w > level.def.width) pl.x = level.def.width - pl.w;
+  pl.runPhase = pl.onGround && pl.vx !== 0 ? pl.runPhase + dt * 12 : pl.runPhase;
+
+  // Mushroom springs.
+  for (const s of level.strokes) {
+    s.squash = Math.max(0, s.squash - dt);
+    if (s.kind !== 'spring') continue;
+    const b = s.box;
+    const zone = { x: b.minX - 6, y: b.minY - 10, w: b.w + 12, h: b.h + 10 };
+    if (pl.vy >= 0 && rectsOverlap(pl, zone)) {
+      pl.vy = -SPRING_SPEED;
+      pl.jumping = false;
+      pl.onGround = false;
+      s.squash = 0.25;
+      sparkle(game, pl.x + pl.w / 2, b.minY, '#8a5cd6', 8);
+    }
+  }
+
+  // Ink drops.
+  for (const d of level.drops) {
+    if (d.taken) continue;
+    if (rectsOverlap(pl, { x: d.x - 12, y: d.y - 16, w: 24, h: 30 })) {
+      d.taken = true;
+      level.ink = Math.min(INK_MAX, level.ink + DROP_INK);
+      sparkle(game, d.x, d.y, '#6b46c1', 12);
+    }
+  }
+
+  updateEnemies(game, dt);
+
+  // Hazards.
+  for (const th of level.def.thorns) {
+    if (rectsOverlap(pl, { x: th.x1, y: th.y - 14, w: th.x2 - th.x1, h: 60 })) return die(game);
+  }
+  if (pl.y > WORLD_H + 80) return die(game);
+
+  // Portal.
+  const po = level.def.portal;
+  if (rectsOverlap(pl, { x: po.x - 22, y: po.y - 90, w: 44, h: 90 })) {
+    sparkle(game, po.x, po.y - 45, '#c9a227', 30);
+    setState(game, 'pageTurn');
+  }
+}
+
+function updateEnemies(game, dt) {
+  const level = game.level;
+  const pl = level.player;
+  for (const e of level.enemies) {
+    e.t += dt;
+    if (e.state === 'bubble') {
+      e.y -= 70 * dt;
+      e.x += Math.sin(e.t * 3) * 20 * dt;
+      continue;
+    }
+    if (e.state === 'squashed') continue;
+
+    if (e.kind === 'polilla') {
+      e.x = e.baseX + Math.sin(e.t * 0.9) * e.range;
+      e.y = e.baseY + Math.sin(e.t * 2.6) * 22;
+    } else {
+      const speed = e.kind === 'borron' ? 45 : 70;
+      e.vx = e.dir * speed;
+      stepBody(e, dt, level.segments);
+      if (e.hitWall) e.dir = -e.dir;
+      else if (e.x < e.minX) e.dir = 1;
+      else if (e.x + e.w > e.maxX) e.dir = -1;
+      if (e.y > WORLD_H + 100) e.state = 'gone';
+    }
+
+    const hit = { x: e.x + 4, y: e.y + 4, w: e.w - 8, h: e.h - 4 };
+    if (!rectsOverlap(pl, hit)) continue;
+    const stompable = e.kind !== 'borron';
+    if (stompable && pl.vy > 40 && pl.y + pl.h - e.y < 20) {
+      e.state = 'squashed';
+      e.t = 0;
+      pl.vy = -STOMP_BOUNCE;
+      splat(game, e.x + e.w / 2, e.y + e.h);
+    } else {
+      die(game);
+      return;
+    }
+  }
+  level.enemies = level.enemies.filter((e) =>
+    e.state !== 'gone' && !(e.state === 'bubble' && e.y < -150) && !(e.state === 'squashed' && e.t > 0.6));
+}
+
+function die(game) {
+  const pl = game.level.player;
+  splat(game, pl.x + pl.w / 2, pl.y + pl.h / 2);
+  game.drawing = null;
+  setState(game, 'dead');
+}
+
+// ---------- particles ----------
+
+function sparkle(game, x, y, color, n) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const s = 60 + Math.random() * 160;
+    game.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 60, life: 0.7, max: 0.7, color, star: true });
+  }
+}
+
+function splat(game, x, y) {
+  for (let i = 0; i < 14; i++) {
+    const a = -Math.PI * Math.random();
+    const s = 80 + Math.random() * 180;
+    game.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.6, max: 0.6, color: '#1f2a52', star: false });
+  }
+}
+
+function updateParticles(game, dt) {
+  for (const p of game.particles) {
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vy += 500 * dt;
+    p.life -= dt;
+  }
+  game.particles = game.particles.filter((p) => p.life > 0);
+}
+
+// ---------- camera and render ----------
+
+export function render(ctx, game, viewW) {
+  if (game.state === 'title') return draw.titleScreen(ctx, viewW, game.time);
+  if (game.state === 'gameover') return draw.endScreen(ctx, viewW, game.time, 'gameover');
+  if (game.state === 'win') return draw.endScreen(ctx, viewW, game.time, 'win');
+
+  const level = game.level;
+  const pl = level.player;
+  const target = Math.max(0, Math.min(pl.x - viewW * 0.4, level.def.width - viewW));
+  game.camX += (target - game.camX) * 0.12;
+  if (level.def.width <= viewW) game.camX = 0;
+
+  draw.background(ctx, level.def.theme, game.camX, viewW, game.levelIndex, game.time);
+  ctx.save();
+  ctx.translate(-game.camX, 0);
+  draw.hints(ctx, level.def.hints);
+  for (const t of level.def.terrain) draw.terrain(ctx, t, level.def.theme);
+  for (const th of level.def.thorns) draw.thorns(ctx, th);
+  draw.portal(ctx, level.def.portal, game.time);
+  for (const d of level.drops) if (!d.taken) draw.inkDrop(ctx, d, game.time);
+  for (const s of level.strokes) draw.stroke(ctx, s, game.time);
+  if (game.drawing) draw.liveStroke(ctx, game.drawing.points, game.time);
+  for (const e of level.enemies) draw.enemy(ctx, e, game.time);
+  if (game.state !== 'dead') draw.player(ctx, pl, game.time);
+  for (const p of game.particles) draw.particle(ctx, p);
+  ctx.restore();
+  draw.finish(ctx, viewW);
+  if (game.drawing) draw.spellTint(ctx, viewW);
+
+  draw.hud(ctx, viewW, level.ink / INK_MAX, game.lives, level.def);
+  if (game.stateTime < 2.2 && game.state === 'playing') draw.pageTitle(ctx, viewW, level.def, game.stateTime);
+  if (game.state === 'dead') draw.banner(ctx, viewW, '¡Ay! El Borrón te ha manchado', game.stateTime);
+  if (game.state === 'paused') draw.banner(ctx, viewW, 'Pausa — pulsa P para seguir', 1);
+  if (game.state === 'pageTurn') draw.pageTurn(ctx, viewW, game.stateTime / 1.4);
+}
+
+export function togglePause(game) {
+  if (game.state === 'playing') setState(game, 'paused');
+  else if (game.state === 'paused') setState(game, 'playing');
+}
+
+export function restartPage(game) {
+  if (game.state === 'playing' || game.state === 'paused') startLevel(game, game.levelIndex);
+}
