@@ -1,4 +1,4 @@
-import { backdropLayers, SKIES } from './backdrop.js';
+import { backdropLayers, foregroundLayer, SKIES } from './backdrop.js';
 import { img } from './assets.js';
 
 // All the drawing. The look is an illustrated storybook: watercolour washes, pen outlines and magic ink.
@@ -80,6 +80,7 @@ function text(ctx, str, x, y, size, color, align = 'center', outline = null) {
 }
 
 const THEME_NAME = { forest: 'bosque', clouds: 'nubes', lair: 'guarida' };
+const FOG = { forest: 'rgba(60, 70, 40, 0.75)', clouds: 'rgba(250, 210, 230, 0.9)', lair: 'rgba(30, 15, 55, 0.85)' };
 
 // Draws an image anchored at its bottom centre, scaled to a height, optionally mirrored.
 function sprite(ctx, im, cx, bottom, h, flip = false, sx = 1, sy = 1, rot = 0) {
@@ -118,7 +119,7 @@ function paperGrain(ctx) {
     c.width = c.height = 220;
     const g = c.getContext('2d');
     for (let i = 0; i < 2600; i++) {
-      g.fillStyle = 'rgba(90,70,40,0.05)';
+      g.fillStyle = 'rgba(90,70,40,0.03)';
       g.fillRect(Math.random() * 220, Math.random() * 220, 1 + Math.random() * 1.5, 1 + Math.random() * 1.5);
     }
     g.strokeStyle = 'rgba(90,70,40,0.05)';
@@ -149,7 +150,14 @@ function paperFinish(ctx, viewW) {
 export function background(ctx, theme, camX, viewW, seed = 0, time = 0, width = 4200) {
   const painted = img(`fondo-${THEME_NAME[theme]}`);
   if (painted) {
-    tiled(ctx, painted, camX * 0.25, 0, H, viewW);
+    // The painting is shown a bit larger so its own ground falls off the bottom,
+    // and mist hides the rest: holes in the level must read as holes.
+    tiled(ctx, painted, camX * 0.25, -10, H * 1.25, viewW);
+    const fog = ctx.createLinearGradient(0, H * 0.6, 0, H);
+    fog.addColorStop(0, 'rgba(0,0,0,0)');
+    fog.addColorStop(1, FOG[theme]);
+    ctx.fillStyle = fog;
+    ctx.fillRect(0, H * 0.6, viewW, H * 0.4);
     const near = img(`cerca-${THEME_NAME[theme]}`);
     if (near) tiled(ctx, near, camX * 0.7, H - 170, 170, viewW);
     ambient(ctx, theme, camX, viewW, time);
@@ -251,9 +259,67 @@ function flatSpans(pts, fn) {
   }
 }
 
+// The bottom band of each painted background is the ground of that world.
+// It is cut out once and used to paint the level's ground, so both match.
+const STRIP_FROM = { forest: 0.76, clouds: 0.82, lair: 0.71 };
+const strips = {};
+function groundStrip(theme) {
+  if (strips[theme] !== undefined) return strips[theme];
+  const painted = img(`fondo-${THEME_NAME[theme]}`);
+  if (!painted) return null;
+  const y0 = Math.round(painted.height * STRIP_FROM[theme]);
+  const c = document.createElement('canvas');
+  c.width = painted.width;
+  c.height = painted.height - y0;
+  c.getContext('2d').drawImage(painted, 0, y0, c.width, c.height, 0, 0, c.width, c.height);
+  strips[theme] = { canvas: c, scale: (H * 1.25) / painted.height };
+  return strips[theme];
+}
+
+function paintedGround(ctx, pts, theme, strip) {
+  const top = Math.min(...pts.map((p) => p.y));
+  const stripH = strip.canvas.height * strip.scale;
+  const left = pts[0].x - 2, width = pts[pts.length - 1].x - pts[0].x + 4;
+  ctx.save();
+  groundPath(ctx, pts);
+  ctx.clip();
+  // Body: the same painting repeated and darkened, so cliffs and depth stay textured.
+  const body = ctx.createPattern(strip.canvas, 'repeat');
+  body.setTransform(new DOMMatrix().translate(0, top).scale(strip.scale));
+  ctx.fillStyle = body;
+  ctx.fillRect(left, top - 2, width, H - top + 44);
+  ctx.fillStyle = 'rgba(14, 8, 20, 0.8)';
+  ctx.fillRect(left, top - 2, width, H - top + 44);
+  // Walkable surface: the painted band, laid along every floor segment.
+  const band = ctx.createPattern(strip.canvas, 'repeat-x');
+  band.setTransform(new DOMMatrix().scale(strip.scale));
+  const step = 24;
+  flatSpans(pts, (a, b) => {
+    for (let x = a.x; x < b.x; x += step) {
+      const y = a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x);
+      const w = Math.min(step + 1, b.x - x + 1);
+      ctx.save();
+      ctx.translate(0, y - 6);
+      ctx.fillStyle = band;
+      ctx.fillRect(x, 0, w, stripH);
+      const fade = ctx.createLinearGradient(0, stripH * 0.55, 0, stripH);
+      fade.addColorStop(0, 'rgba(14, 8, 20, 0)');
+      fade.addColorStop(1, 'rgba(14, 8, 20, 0.8)');
+      ctx.fillStyle = fade;
+      ctx.fillRect(x, stripH * 0.55, w, stripH * 0.45 + 1);
+      ctx.restore();
+    }
+  });
+  ctx.restore();
+  // A soft rim of light along the walkable edge.
+  line(ctx, pts.map((p) => ({ x: p.x, y: p.y - 1 })), 'rgba(255, 240, 200, 0.5)', 2);
+}
+
 export function terrain(ctx, t, theme) {
   const pts = t.points;
   if (t.style === 'cloud') return cloudPlatform(ctx, pts);
+  const strip = groundStrip(theme);
+  if (strip) return paintedGround(ctx, pts, theme, strip);
   const P = GROUND[theme];
   const top = Math.min(...pts.map((p) => p.y));
 
@@ -646,164 +712,252 @@ export function liveStroke(ctx, points, time) {
 
 // ---------- characters ----------
 
-// Garabato, the apprentice wizard. Drawn around his feet so it can be scaled on the title screen.
-function garabato(ctx, cx, feet, f, phase, moving, airborne, time) {
-  const swing = moving ? Math.sin(phase) * 6 : airborne ? 4 : 0;
-  const bob = moving ? -Math.abs(Math.sin(phase)) * 2 : 0;
-  const y = feet - 46 + bob;
-  const CLOAK = '#34479a';
-  const CLOAK_DARK = '#232f6e';
-  const HAIR = '#8a4b24';
-
-  // Cloak flowing behind.
-  const wave = Math.sin(time * 7) * 2;
-  ctx.fillStyle = CLOAK_DARK;
+function star5(ctx, x, y, r, color) {
+  ctx.fillStyle = color;
   ctx.beginPath();
-  ctx.moveTo(cx - f * 2, y + 20);
-  ctx.quadraticCurveTo(cx - f * 16, y + 28 + wave, cx - f * 17 - swing * 0.4, feet - 6 - wave);
-  ctx.lineTo(cx - f * 4, feet - 8);
+  for (let i = 0; i < 10; i++) {
+    const rr = i % 2 ? r * 0.45 : r;
+    const a = (i * Math.PI) / 5 - Math.PI / 2;
+    ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
+// Garabato, the apprentice wizard, in the look of the cover: big head, bright eyes,
+// messy brown hair, starry hat with a curled tip, cloak with gold trim and a glowing wand.
+// Drawn around his feet so it can be scaled on the title screen.
+function garabato(ctx, cx, feet, f, phase, moving, airborne, time) {
+  const swing = moving ? Math.sin(phase) * 5 : airborne ? 3 : 0;
+  const bob = moving ? -Math.abs(Math.sin(phase)) * 2 : Math.sin(time * 3) * 0.6;
+  const OUT = '#1e1a3a';
+  const fy = feet + bob;
+
+  // Cloak behind, flowing.
+  const wave = Math.sin(time * 7 + phase) * 2;
+  const back = ctx.createLinearGradient(cx, fy - 32, cx - f * 18, fy);
+  back.addColorStop(0, '#2a3a8c');
+  back.addColorStop(1, '#16205a');
+  ctx.fillStyle = back;
+  ctx.beginPath();
+  ctx.moveTo(cx - f * 2, fy - 32);
+  ctx.quadraticCurveTo(cx - f * 18, fy - 22 + wave, cx - f * 19 - swing * 0.5, fy - 6 - wave);
+  ctx.lineTo(cx - f * 3, fy - 9);
   ctx.closePath();
   ctx.fill();
 
-  // Boots.
-  ctx.fillStyle = '#5a3420';
+  // Legs and boots.
   for (const s of [-1, 1]) {
+    const lx = cx + s * 4 + swing * s;
+    ctx.fillStyle = '#d8c39b';
+    ctx.fillRect(lx - 2.5, fy - 13, 5, 9);
+    const bg = ctx.createLinearGradient(0, fy - 7, 0, fy);
+    bg.addColorStop(0, '#7a4a2c');
+    bg.addColorStop(1, '#3e2414');
+    ctx.fillStyle = bg;
     ctx.beginPath();
-    ctx.ellipse(cx + s * 4 + swing * s + f * 1.5, feet - 3, 5.5, 3.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(lx + f * 1.5, fy - 3.5, 6, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.beginPath();
+    ctx.ellipse(lx + f * 2.5, fy - 5.5, 2.2, 1, 0, 0, Math.PI * 2);
     ctx.fill();
   }
-  // Tunic and cloak front with gold trim.
-  ctx.fillStyle = '#d9c39a';
-  ctx.fillRect(cx - 5, y + 22, 10, 18);
-  const robe = ctx.createLinearGradient(0, y + 20, 0, feet);
-  robe.addColorStop(0, '#4560bd');
-  robe.addColorStop(1, CLOAK);
-  ctx.fillStyle = robe;
+
+  // Cloak front with rim light and gold trim.
+  const cloak = ctx.createLinearGradient(cx - f * 12, 0, cx + f * 12, 0);
+  cloak.addColorStop(0, '#1f2d78');
+  cloak.addColorStop(0.6, '#3550b8');
+  cloak.addColorStop(1, '#6f8cf0');
+  ctx.fillStyle = cloak;
   ctx.beginPath();
-  ctx.moveTo(cx - 7, y + 20);
-  ctx.lineTo(cx + 7, y + 20);
-  ctx.quadraticCurveTo(cx + 13, y + 33, cx + 11 + swing * 0.3, feet - 5);
-  ctx.lineTo(cx + f * 3, feet - 7);
-  ctx.lineTo(cx - 11 + swing * 0.3, feet - 5);
-  ctx.quadraticCurveTo(cx - 13, y + 33, cx - 7, y + 20);
+  ctx.moveTo(cx - 8, fy - 33);
+  ctx.lineTo(cx + 8, fy - 33);
+  ctx.quadraticCurveTo(cx + 13, fy - 22, cx + 12 + swing * 0.3, fy - 10);
+  ctx.quadraticCurveTo(cx, fy - 7, cx - 12 + swing * 0.3, fy - 10);
+  ctx.quadraticCurveTo(cx - 13, fy - 22, cx - 8, fy - 33);
   ctx.closePath();
   ctx.fill();
-  ctx.strokeStyle = GOLD;
+  ctx.strokeStyle = '#f0c14a';
   ctx.lineWidth = 1.8;
   ctx.stroke();
-  star(ctx, cx - f * 5, y + 35, 2.4, GOLD);
-  // Brooch.
-  ctx.fillStyle = GOLD;
+  ctx.strokeStyle = OUT;
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+  star5(ctx, cx - f * 5, fy - 18, 2.6, '#f6cf5a');
+  star5(ctx, cx + f * 4, fy - 13, 1.8, '#f6cf5a');
+  // Belt and satchel strap.
+  ctx.strokeStyle = '#6b4226';
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.arc(cx + f * 2, y + 22, 2.6, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.moveTo(cx - f * 8, fy - 31);
+  ctx.lineTo(cx + f * 9, fy - 15);
+  ctx.stroke();
 
-  // Arm raised with the wand and its golden trail.
-  const hand = { x: cx + f * 12, y: y + 22 };
-  line(ctx, [{ x: cx + f * 3, y: y + 25 }, hand], CLOAK, 4.5);
-  ctx.fillStyle = '#ffd9bf';
+  // Arm raised with the wand.
+  const sh = { x: cx + f * 6, y: fy - 29 };
+  const hand = { x: cx + f * 15, y: fy - 37 - (moving ? Math.sin(phase) * 1.5 : 0) };
+  line(ctx, [sh, hand], '#2c3f9a', 5.5);
+  ctx.fillStyle = '#f0c14a';
   ctx.beginPath();
-  ctx.arc(hand.x, hand.y, 2.6, 0, Math.PI * 2);
+  ctx.arc(hand.x - f * 2.5, hand.y + 2.5, 2.8, 0, Math.PI * 2);
   ctx.fill();
-  const tip = { x: hand.x + f * 9, y: hand.y - 14 };
-  line(ctx, [hand, tip], '#6b4226', 2.6);
-  ctx.globalAlpha = 0.8;
-  ctx.strokeStyle = '#f2c14e';
+  ctx.fillStyle = '#ffd6bd';
+  ctx.beginPath();
+  ctx.arc(hand.x, hand.y, 3.2, 0, Math.PI * 2);
+  ctx.fill();
+  const tip = { x: hand.x + f * 10, y: hand.y - 13 };
+  line(ctx, [{ x: hand.x - f * 2, y: hand.y + 3 }, tip], '#5a361f', 2.8);
+  line(ctx, [{ x: hand.x - f * 1.5, y: hand.y + 2 }, tip], '#a8754a', 1, 0.8);
+  // Golden swirl from the wand tip.
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = 'rgba(255, 205, 100, 0.7)';
   ctx.lineWidth = 1.6;
   ctx.beginPath();
-  for (let i = 0; i <= 12; i++) {
-    const t = i / 12;
-    const x = tip.x - f * t * 22;
-    const yy = tip.y - 4 + Math.sin(t * 6 + time * 6) * 5 * t;
-    if (i === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+  for (let i = 0; i <= 20; i++) {
+    const t = i / 20;
+    const a = t * Math.PI * 3 + time * 5;
+    const x = tip.x - f * t * 26 + Math.cos(a) * 5 * t;
+    const y = tip.y - 3 + Math.sin(a) * 5 * t - t * 6;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
   }
   ctx.stroke();
-  ctx.globalAlpha = 1;
-  glow(ctx, tip.x, tip.y, 14, 'rgba(255, 225, 140, 1)', 0.9);
-  star(ctx, tip.x, tip.y, 3.5 + Math.sin(time * 9), '#fff3c4');
+  ctx.restore();
+  glow(ctx, tip.x, tip.y, 18, 'rgba(255, 228, 150, 1)', 0.95);
+  star(ctx, tip.x, tip.y, 4.5 + Math.sin(time * 9), '#fffbe8');
 
-  // Head with brown hair and freckles.
-  const hy = y + 12;
-  ctx.fillStyle = HAIR;
+  // Head: big, warm skin, lit from the top left.
+  const hx = cx + f * 1, hy = fy - 44;
+  const R = 12.5;
+  // Hair behind.
+  ctx.fillStyle = '#7a3f1c';
   ctx.beginPath();
-  ctx.arc(cx - f * 1.5, hy - 1, 11, 0, Math.PI * 2);
+  ctx.arc(hx - f * 2, hy - 1, R + 1.5, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#ffd9bf';
+  const skin = ctx.createRadialGradient(hx - 4, hy - 5, 2, hx, hy, R);
+  skin.addColorStop(0, '#ffe7d6');
+  skin.addColorStop(1, '#f3b896');
+  ctx.fillStyle = skin;
   ctx.beginPath();
-  ctx.arc(cx + f * 1, hy + 1, 9.5, 0, Math.PI * 2);
+  ctx.ellipse(hx + f * 1.5, hy + 1, R - 1, R, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = PEN;
-  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = OUT;
+  ctx.lineWidth = 1.1;
   ctx.stroke();
-  // Fringe.
-  ctx.fillStyle = HAIR;
+  // Ear.
+  ctx.fillStyle = '#f5bd9c';
   ctx.beginPath();
-  ctx.moveTo(cx - 9, hy - 3);
-  ctx.quadraticCurveTo(cx + f * 2, hy - 11, cx + f * 10, hy - 4);
-  ctx.lineTo(cx + f * 5, hy - 5);
-  ctx.lineTo(cx + f * 3, hy - 2);
-  ctx.lineTo(cx, hy - 5);
+  ctx.ellipse(hx - f * 9, hy + 2, 3, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  // Messy fringe.
+  const hair = ctx.createLinearGradient(0, hy - R, 0, hy);
+  hair.addColorStop(0, '#a35a2a');
+  hair.addColorStop(1, '#6e3716');
+  ctx.fillStyle = hair;
+  ctx.beginPath();
+  ctx.moveTo(hx - f * 12, hy + 2);
+  ctx.quadraticCurveTo(hx - f * 12, hy - 13, hx + f * 2, hy - 12);
+  ctx.quadraticCurveTo(hx + f * 13, hy - 11, hx + f * 12, hy - 3);
+  ctx.lineTo(hx + f * 7, hy - 6);
+  ctx.lineTo(hx + f * 5, hy - 2);
+  ctx.lineTo(hx + f * 1, hy - 6);
+  ctx.lineTo(hx - f * 2, hy - 2);
+  ctx.lineTo(hx - f * 5, hy - 5);
   ctx.closePath();
   ctx.fill();
-  // Ear.
-  ctx.fillStyle = '#f7c9ab';
-  ctx.beginPath();
-  ctx.ellipse(cx - f * 7, hy + 2, 2.2, 3, 0, 0, Math.PI * 2);
-  ctx.fill();
-  // Eye with a shine, cheek, freckles and a happy open mouth.
-  ctx.fillStyle = '#fff';
-  ctx.beginPath();
-  ctx.ellipse(cx + f * 5, hy, 2.6, 3.2, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#2a1d14';
-  ctx.beginPath();
-  ctx.ellipse(cx + f * 5.6, hy + 0.4, 1.7, 2.3, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#fff';
-  ctx.beginPath();
-  ctx.arc(cx + f * 5, hy - 0.6, 0.7, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = 'rgba(240, 120, 110, 0.4)';
-  ctx.beginPath();
-  ctx.arc(cx + f * 2.5, hy + 5, 2.8, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#c47a52';
-  for (const [dx, dy] of [[0.5, 3.4], [2.6, 2.6], [4.2, 3.6]]) {
+  // Eyes: big and shiny.
+  for (const [ex, er] of [[6, 1], [-0.5, 0.85]]) {
+    const x = hx + f * ex;
+    ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.arc(cx + f * dx, hy + dy, 0.55, 0, Math.PI * 2);
+    ctx.ellipse(x, hy + 1, 3.3 * er, 4.3 * er, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = OUT;
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+    ctx.fillStyle = '#4a2a14';
+    ctx.beginPath();
+    ctx.ellipse(x + f * 0.8, hy + 1.6, 2.3 * er, 3 * er, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#120a06';
+    ctx.beginPath();
+    ctx.arc(x + f * 0.9, hy + 1.8, 1.3 * er, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(x + f * 0.1, hy + 0.2, 1 * er, 0, Math.PI * 2);
+    ctx.arc(x + f * 1.7, hy + 3, 0.5 * er, 0, Math.PI * 2);
     ctx.fill();
   }
-  ctx.fillStyle = '#8c2f2f';
+  // Eyebrows.
+  line(ctx, [{ x: hx + f * 3.5, y: hy - 4.8 }, { x: hx + f * 8.5, y: hy - 5.4 }], '#6e3716', 1.4);
+  // Nose, blush, freckles and a big open smile.
+  ctx.fillStyle = '#eaa37f';
   ctx.beginPath();
-  ctx.ellipse(cx + f * 6.5, hy + 5.5, 2.2, 1.6, 0, 0, Math.PI);
+  ctx.ellipse(hx + f * 10, hy + 4, 2.2, 1.8, 0, 0, Math.PI * 2);
   ctx.fill();
-
-  // Big starry hat with a curled tip.
-  const hatG = ctx.createLinearGradient(cx, y - 26, cx, y + 4);
-  hatG.addColorStop(0, '#4c5cc0');
-  hatG.addColorStop(1, '#2c3678');
-  ctx.fillStyle = hatG;
+  ctx.fillStyle = 'rgba(240, 110, 100, 0.35)';
   ctx.beginPath();
-  ctx.moveTo(cx - 10, y + 3);
-  ctx.quadraticCurveTo(cx - f * 3, y - 12, cx - f * 8, y - 20);
-  ctx.quadraticCurveTo(cx - f * 13, y - 28, cx - f * 18, y - 24);
-  ctx.quadraticCurveTo(cx - f * 20, y - 19, cx - f * 16, y - 18);
-  ctx.quadraticCurveTo(cx - f * 13, y - 19, cx - f * 13, y - 21);
-  ctx.quadraticCurveTo(cx - f * 4, y - 14, cx + f * 1, y - 6);
-  ctx.lineTo(cx + 11, y + 3);
+  ctx.arc(hx + f * 3, hy + 6.5, 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#c77a52';
+  for (const [dx, dy] of [[1.5, 5], [3.5, 4.2], [5, 5.6], [2.5, 7]]) {
+    ctx.beginPath();
+    ctx.arc(hx + f * dx, hy + dy, 0.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#7a2222';
+  ctx.beginPath();
+  ctx.moveTo(hx + f * 3.5, hy + 7.5);
+  ctx.quadraticCurveTo(hx + f * 7, hy + 13, hx + f * 10, hy + 7.8);
   ctx.closePath();
   ctx.fill();
-  ctx.strokeStyle = PEN;
-  ctx.lineWidth = 1.3;
-  ctx.stroke();
-  ctx.fillStyle = '#2c3678';
+  ctx.fillStyle = '#f07d7d';
   ctx.beginPath();
-  ctx.ellipse(cx, y + 3, 17, 4, f * -0.08, 0, Math.PI * 2);
+  ctx.ellipse(hx + f * 7, hy + 10.2, 2, 1.2, 0, 0, Math.PI * 2);
   ctx.fill();
+
+  // Hat: big, starry, with a curled tip and a highlight.
+  const by = hy - 8;
+  const hat = ctx.createLinearGradient(hx - 10, by - 30, hx + 12, by);
+  hat.addColorStop(0, '#5468d8');
+  hat.addColorStop(0.5, '#33449e');
+  hat.addColorStop(1, '#1e2a6e');
+  ctx.fillStyle = hat;
+  ctx.beginPath();
+  ctx.moveTo(hx - 12, by);
+  ctx.quadraticCurveTo(hx - f * 4, by - 18, hx - f * 9, by - 27);
+  ctx.quadraticCurveTo(hx - f * 14, by - 35, hx - f * 21, by - 31);
+  ctx.quadraticCurveTo(hx - f * 25, by - 26, hx - f * 20, by - 23);
+  ctx.quadraticCurveTo(hx - f * 17, by - 22, hx - f * 17, by - 26);
+  ctx.quadraticCurveTo(hx - f * 6, by - 20, hx + f * 2, by - 10);
+  ctx.lineTo(hx + 13, by);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = OUT;
+  ctx.lineWidth = 1.1;
   ctx.stroke();
-  star(ctx, cx - f * 2, y - 4, 3.4, GOLD);
-  star(ctx, cx + f * 4, y - 9 + 6, 2, GOLD);
-  star(ctx, cx - f * 7, y - 15, 2.2, GOLD);
+  line(ctx, [{ x: hx + f * 3, y: by - 4 }, { x: hx - f * 3, y: by - 17 }], 'rgba(160, 180, 255, 0.6)', 1.5);
+  star5(ctx, hx - f * 1, by - 8, 3.6, '#f6cf5a');
+  star5(ctx, hx - f * 8, by - 20, 2.6, '#f6cf5a');
+  star5(ctx, hx + f * 6, by - 4, 2, '#f6cf5a');
+  // Brim.
+  const brim = ctx.createLinearGradient(0, by - 4, 0, by + 5);
+  brim.addColorStop(0, '#3d50b0');
+  brim.addColorStop(1, '#1a2460');
+  ctx.fillStyle = brim;
+  ctx.beginPath();
+  ctx.ellipse(hx + f * 1, by + 1, 19, 4.6, f * -0.06, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = OUT;
+  ctx.lineWidth = 1.1;
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(240, 193, 74, 0.9)';
+  ctx.beginPath();
+  ctx.ellipse(hx + f * 1, by - 1.2, 12.5, 2, f * -0.06, Math.PI, 0);
+  ctx.fill();
 }
 
 export function player(ctx, pl, time) {
@@ -826,8 +980,17 @@ export function player(ctx, pl, time) {
       ctx.ellipse(cx, feet, 15, 4, 0, 0, Math.PI * 2);
       ctx.fill();
     }
-    sprite(ctx, frame, cx, feet + 2 + bob, 78, pl.facing < 0, 1, breathe, lean);
+    // One scale for every pose, taken from the standing one, so poses keep their sizes.
+    const h = frame.height * (100 / idle.height);
+    const shift = frame === idle ? 0 : -pl.facing * h * 0.08;
+    sprite(ctx, frame, cx + shift, feet + 3 + bob, h, pl.facing < 0, 1, breathe, lean);
     return;
+  }
+  if (pl.onGround) {
+    ctx.fillStyle = 'rgba(20, 10, 30, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(pl.x + pl.w / 2, pl.y + pl.h, 14, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
   }
   garabato(ctx, pl.x + pl.w / 2, pl.y + pl.h, pl.facing, pl.runPhase,
     pl.onGround && pl.vx !== 0, !pl.onGround, time);
@@ -881,7 +1044,7 @@ function enemyImage(e) {
 }
 
 function enemyHeight(e) {
-  return e.kind === 'borron' ? e.h * 1.35 : e.kind === 'polilla' ? e.h * 1.9 : e.h * 1.6;
+  return e.kind === 'borron' ? e.h * 1.55 : e.kind === 'polilla' ? e.h * 2.3 : e.h * 1.9;
 }
 
 function enemyBody(ctx, e, time) {
@@ -1001,15 +1164,34 @@ function eye(ctx, x, y, r, look) {
 }
 
 export function particle(ctx, p) {
-  ctx.globalAlpha = Math.max(0, p.life / p.max);
-  if (p.star) star(ctx, p.x, p.y, 4.5, p.color);
-  else {
+  const life = Math.max(0, p.life / p.max);
+  if (p.kind === 'dust') {
+    ctx.globalAlpha = life * 0.45;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 3 + (1 - life) * 9, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (p.kind === 'mote') {
+    glow(ctx, p.x, p.y, 9, p.color, life * 0.8);
+    star(ctx, p.x, p.y, 1.5 + life * 2, '#fff6d8');
+  } else if (p.star) {
+    ctx.globalAlpha = life;
+    star(ctx, p.x, p.y, 4.5, p.color);
+  } else {
+    ctx.globalAlpha = life;
     ctx.fillStyle = p.color;
     ctx.beginPath();
     ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.globalAlpha = 1;
+}
+
+// Blurred plants and clouds in front of the action, for depth.
+export function foreground(ctx, theme, camX, viewW, seed, width) {
+  const layer = foregroundLayer(theme, width, seed);
+  const x = camX * layer.factor;
+  ctx.drawImage(layer.canvas, x, 0, Math.min(viewW, layer.canvas.width - x), H, 0, 0, Math.min(viewW, layer.canvas.width - x), H);
 }
 
 // ---------- HUD and screens ----------

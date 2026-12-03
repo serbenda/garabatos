@@ -67,6 +67,27 @@ function leafBall(g, x, y, r, light, mid, dark) {
   g.beginPath();
   g.arc(x, y, r, 0, Math.PI * 2);
   g.fill();
+  if (r < 14) return;
+  // Leaf texture: dark clumps underneath, sunlit leaves on the top left, a warm rim.
+  const n = Math.round(r * 0.9);
+  for (let i = 0; i < n; i++) {
+    const a = (i * 2.399) % (Math.PI * 2);
+    const d = r * (0.35 + ((i * 0.618) % 1) * 0.6);
+    const lx = x + Math.cos(a) * d, ly = y + Math.sin(a) * d;
+    const lit = Math.cos(a + 2.3) > 0.1;
+    g.globalAlpha = lit ? 0.55 : 0.35;
+    g.fillStyle = lit ? light : dark;
+    g.beginPath();
+    g.ellipse(lx, ly, r * 0.16, r * 0.1, a, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.globalAlpha = 0.5;
+  g.strokeStyle = 'rgba(255, 236, 170, 0.9)';
+  g.lineWidth = 2;
+  g.beginPath();
+  g.arc(x, y, r - 1.5, Math.PI * 1.05, Math.PI * 1.6);
+  g.stroke();
+  g.globalAlpha = 1;
 }
 
 function castle(g, x, base, s, body, roof, windows, rand) {
@@ -250,7 +271,7 @@ function cloudLayers(width, seed) {
   }
   g.globalAlpha = 1;
   // Haze so the far islands sit behind the walkable clouds.
-  g.fillStyle = 'rgba(245, 200, 225, 0.25)';
+  g.fillStyle = 'rgba(200, 150, 220, 0.18)';
   g.fillRect(0, 0, w, H);
   layers.push({ canvas: c, factor: f });
 
@@ -263,7 +284,7 @@ function cloudLayers(width, seed) {
       const gr = g.createRadialGradient(x - r * 0.2, y - r * 0.5, r * 0.1, x, y, r);
       gr.addColorStop(0, '#ffffff');
       gr.addColorStop(0.6, row ? '#f6e6f2' : '#fdf3f7');
-      gr.addColorStop(1, '#d9c8ec');
+      gr.addColorStop(1, '#a98fd0');
       g.fillStyle = gr;
       g.beginPath();
       g.arc(x, y, r, 0, Math.PI * 2);
@@ -339,18 +360,78 @@ function lairLayers(width, seed) {
   return layers;
 }
 
+// Depth of field: the farther a layer, the softer it is.
+function soften(layer) {
+  const px = 2.4 * Math.pow(1 - layer.factor, 1.5);
+  const c = makeCanvas(layer.canvas.width);
+  const g = c.getContext('2d');
+  g.filter = `blur(${px.toFixed(2)}px)`;
+  g.drawImage(layer.canvas, 0, 0);
+  return { canvas: c, factor: layer.factor };
+}
+
 const cache = new Map();
 export function backdropLayers(theme, width, seed) {
   const key = `${theme}:${width}:${seed}`;
   if (!cache.has(key)) {
     const make = theme === 'forest' ? forestLayers : theme === 'clouds' ? cloudLayers : lairLayers;
-    cache.set(key, make(width, seed));
+    cache.set(key, make(width, seed).map(soften));
   }
+  return cache.get(key);
+}
+
+// Out-of-focus plants (or clouds) at the bottom edge, in front of everything.
+function paintForeground(theme, width, seed) {
+  const factor = 1.25;
+  const rand = rng(seed * 101 + 5);
+  const w = width * factor + MAX_VIEW;
+  const c = makeCanvas(w);
+  const g = c.getContext('2d');
+  for (let x = 200 + rand() * 300; x < w; x += 450 + rand() * 650) {
+    if (theme === 'clouds') {
+      for (let k = 0; k < 4; k++) {
+        const r = 30 + rand() * 30;
+        g.fillStyle = 'rgba(255, 245, 250, 0.9)';
+        g.beginPath();
+        g.arc(x + k * 34, H + 10 - rand() * 18, r, 0, Math.PI * 2);
+        g.fill();
+      }
+      continue;
+    }
+    const dark = theme === 'lair' ? '#0b0616' : '#163020';
+    const mid = theme === 'lair' ? '#1c1230' : '#22472c';
+    for (let k = 0; k < 7; k++) {
+      const bx = x + (rand() - 0.5) * 120;
+      const h = 30 + rand() * 45;
+      const lean = (rand() - 0.5) * 30;
+      g.fillStyle = k % 2 ? dark : mid;
+      g.beginPath();
+      g.moveTo(bx - 9, H);
+      g.quadraticCurveTo(bx + lean * 0.3, H - h * 0.6, bx + lean, H - h);
+      g.quadraticCurveTo(bx + lean * 0.4 + 6, H - h * 0.5, bx + 9, H);
+      g.closePath();
+      g.fill();
+    }
+    g.fillStyle = dark;
+    g.beginPath();
+    g.ellipse(x, H + 6, 80 + rand() * 40, 22, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+  const out = makeCanvas(w);
+  const o = out.getContext('2d');
+  o.filter = 'blur(3px)';
+  o.drawImage(c, 0, 0);
+  return { canvas: out, factor };
+}
+
+export function foregroundLayer(theme, width, seed) {
+  const key = `fg:${theme}:${width}:${seed}`;
+  if (!cache.has(key)) cache.set(key, paintForeground(theme, width, seed));
   return cache.get(key);
 }
 
 export const SKIES = {
   forest: ['#8ec5e8', '#ffe6b0', '#ffd08a'],
-  clouds: ['#6d7fd4', '#f2a9c9', '#ffd59a'],
+  clouds: ['#2f3f9e', '#b07fd0', '#ffbf7a'],
   lair: ['#160f2e', '#3f2864', '#7a4f92'],
 };

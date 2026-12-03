@@ -2,6 +2,7 @@ import { classifyStroke, toSegments, bbox, pathLength, pointInPolygon, rectsOver
 import { stepBody } from './physics.js';
 import { LEVELS } from './levels.js';
 import * as draw from './draw.js';
+import * as fx from './fx.js';
 
 export const WORLD_H = 540;
 const DT = 1 / 120;
@@ -103,6 +104,7 @@ export function extendStroke(game, worldPoint, pointerId) {
   }
   game.level.ink -= cost;
   d.points.push(worldPoint);
+  if (Math.random() < 0.35) mote(game, worldPoint.x, worldPoint.y, Math.random() < 0.7 ? '#ffe08a' : '#d6b8ff');
 }
 
 export function endStroke(game, pointerId) {
@@ -200,7 +202,11 @@ function stepPlaying(game, dt) {
   if (pl.vy >= 0) pl.jumping = false;
   if (pl.jumping && !input.jump && pl.vy < -300) pl.vy = -300;
 
+  const wasGround = pl.onGround;
+  const fallSpeed = pl.vy;
   stepBody(pl, dt, level.segments);
+  if (!wasGround && pl.onGround && fallSpeed > 380) dust(game, pl.x + pl.w / 2, pl.y + pl.h);
+  if (pl.vx !== 0 && Math.random() < dt * 18) mote(game, pl.x + pl.w / 2 + pl.facing * 22, pl.y - 4);
   if (pl.x < 0) pl.x = 0;
   if (pl.x + pl.w > level.def.width) pl.x = level.def.width - pl.w;
   pl.runPhase = pl.onGround && pl.vx !== 0 ? pl.runPhase + dt * 12 : pl.runPhase;
@@ -313,11 +319,25 @@ function splat(game, x, y) {
   }
 }
 
+function dust(game, x, y) {
+  for (let i = 0; i < 10; i++) {
+    const dir = i % 2 ? 1 : -1;
+    game.particles.push({ x: x + dir * Math.random() * 8, y, vx: dir * (40 + Math.random() * 90), vy: -20 - Math.random() * 40,
+      g: 0, drag: 4, life: 0.5, max: 0.5, color: 'rgba(230, 215, 190, 1)', kind: 'dust' });
+  }
+}
+
+function mote(game, x, y, color = '#ffe08a') {
+  game.particles.push({ x, y, vx: (Math.random() - 0.5) * 40, vy: -20 - Math.random() * 40,
+    g: -10, drag: 1, life: 0.9, max: 0.9, color, kind: 'mote' });
+}
+
 function updateParticles(game, dt) {
   for (const p of game.particles) {
     p.x += p.vx * dt;
     p.y += p.vy * dt;
-    p.vy += 500 * dt;
+    p.vy += (p.g ?? 500) * dt;
+    if (p.drag) { p.vx *= 1 - p.drag * dt; p.vy *= 1 - p.drag * dt; }
     p.life -= dt;
   }
   game.particles = game.particles.filter((p) => p.life > 0);
@@ -350,6 +370,14 @@ export function render(ctx, game, viewW) {
   if (game.state !== 'dead') draw.player(ctx, pl, game.time);
   for (const p of game.particles) draw.particle(ctx, p);
   ctx.restore();
+  draw.foreground(ctx, level.def.theme, game.camX, viewW, game.levelIndex, level.def.width);
+
+  const theme = level.def.theme;
+  const lights = sceneLights(game, viewW);
+  if (theme === 'lair') fx.lighting(ctx, viewW, 0.5, '#0c0620', lights);
+  else fx.lighting(ctx, viewW, 0, '#000', lights);
+  fx.grade(ctx, theme, viewW);
+  fx.bloom(ctx, { forest: 0.3, clouds: 0.18, lair: 0.7 }[theme]);
   draw.finish(ctx, viewW);
   if (game.drawing) draw.spellTint(ctx, viewW);
 
@@ -358,6 +386,32 @@ export function render(ctx, game, viewW) {
   if (game.state === 'dead') draw.banner(ctx, viewW, '¡Ay! El Borrón te ha manchado', game.stateTime);
   if (game.state === 'paused') draw.banner(ctx, viewW, 'Pausa — pulsa P para seguir', 1);
   if (game.state === 'pageTurn') draw.pageTurn(ctx, viewW, game.stateTime / 1.4);
+}
+
+// Light sources in screen space: the wand, magic strokes, ink drops, the portal and moths.
+function sceneLights(game, viewW) {
+  const level = game.level;
+  const cam = game.camX;
+  const lights = [];
+  const add = (x, y, r, color) => {
+    if (x - cam > -r && x - cam < viewW + r) lights.push({ x: x - cam, y, r, color });
+  };
+  const pl = level.player;
+  if (game.state !== 'dead') {
+    add(pl.x + pl.w / 2 + pl.facing * 16, pl.y + 2, 170, 'rgba(255, 210, 120, 0.35)');
+  }
+  const po = level.def.portal;
+  add(po.x, po.y - 50, 230, 'rgba(190, 140, 255, 0.4)');
+  for (const d of level.drops) if (!d.taken) add(d.x, d.y, 80, 'rgba(160, 110, 255, 0.3)');
+  for (const s of level.strokes) {
+    for (let i = 0; i < s.points.length; i += 6) add(s.points[i].x, s.points[i].y, 70, 'rgba(255, 200, 90, 0.18)');
+  }
+  if (game.drawing) {
+    const tip = game.drawing.points[game.drawing.points.length - 1];
+    add(tip.x, tip.y, 120, 'rgba(255, 220, 140, 0.45)');
+  }
+  for (const e of level.enemies) if (e.kind === 'polilla') add(e.x + e.w / 2, e.y + e.h / 2, 70, 'rgba(200, 150, 255, 0.25)');
+  return lights;
 }
 
 export function togglePause(game) {

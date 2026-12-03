@@ -1,1 +1,12 @@
-{}
+{
+  "borron": "sprites/borron.png",
+  "fondo-bosque": "bg/fondo-bosque.jpg",
+  "fondo-guarida": "bg/fondo-guarida.jpg",
+  "fondo-nubes": "bg/fondo-nubes.jpg",
+  "garabato-correr-1": "sprites/garabato-correr-1.png",
+  "garabato-correr-2": "sprites/garabato-correr-2.png",
+  "garabato-quieto": "sprites/garabato-quieto.png",
+  "garabato-saltar": "sprites/garabato-saltar.png",
+  "polilla": "sprites/polilla.png",
+  "tinterito": "sprites/tinterito.png"
+}
