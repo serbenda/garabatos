@@ -1,0 +1,82 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #f6eed9;
+  overscroll-behavior: none;
+}
+
+#game {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  touch-action: none;
+  cursor: crosshair;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#touch-controls {
+  display: none;
+  position: fixed;
+  inset: auto 0 0 0;
+  justify-content: space-between;
+  padding: 0 max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+
+.pad {
+  display: flex;
+  gap: 14px;
+}
+
+#touch-controls button {
+  pointer-events: auto;
+  touch-action: none;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: 2.5px solid #26346e;
+  background: rgba(251, 246, 234, 0.55);
+  color: #26346e;
+  font-size: 28px;
+  line-height: 1;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#touch-controls button.pressed {
+  background: rgba(107, 70, 193, 0.35);
+}
+
+#btn-undo {
+  width: 46px !important;
+  height: 46px !important;
+  align-self: flex-end;
+  font-size: 22px !important;
+}
+
+#rotate-hint {
+  display: none;
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border: 2px solid #26346e;
+  border-radius: 10px;
+  background: rgba(251, 246, 234, 0.92);
+  color: #26346e;
+  font: 16px "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+  pointer-events: none;
+}
+
+@media (pointer: coarse) {
+  #touch-controls { display: flex; }
+}
+
+@media (pointer: coarse) and (orientation: portrait) {
+  #rotate-hint { display: block; }
+}
