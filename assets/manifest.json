@@ -1,5 +1,10 @@
 {
+  "bola-tinta": "sprites/bola-tinta.png",
   "borron": "sprites/borron.png",
+  "borron-andar-1": "sprites/borron-andar-1.png",
+  "borron-andar-2": "sprites/borron-andar-2.png",
+  "borron-escupir": "sprites/borron-escupir.png",
+  "borron-herido": "sprites/borron-herido.png",
   "fondo-bosque": "bg/fondo-bosque.jpg",
   "fondo-guarida": "bg/fondo-guarida.jpg",
   "fondo-nubes": "bg/fondo-nubes.jpg",
@@ -8,5 +13,12 @@
   "garabato-quieto": "sprites/garabato-quieto.png",
   "garabato-saltar": "sprites/garabato-saltar.png",
   "polilla": "sprites/polilla.png",
-  "tinterito": "sprites/tinterito.png"
+  "polilla-abajo": "sprites/polilla-abajo.png",
+  "polilla-arriba": "sprites/polilla-arriba.png",
+  "polilla-picado": "sprites/polilla-picado.png",
+  "tinterito": "sprites/tinterito.png",
+  "tinterito-atacar": "sprites/tinterito-atacar.png",
+  "tinterito-aterrizar": "sprites/tinterito-aterrizar.png",
+  "tinterito-preparar": "sprites/tinterito-preparar.png",
+  "tinterito-saltar": "sprites/tinterito-saltar.png"
 }

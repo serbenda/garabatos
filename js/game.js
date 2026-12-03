@@ -17,6 +17,11 @@ const CAPTURE_REFUND = 10;
 const START_LIVES = 3;
 const SLOW_MOTION = 0.35;
 const SHOT_GRAVITY = 320;
+const DEATH_BY = {
+  tinterito: '¡Ay! Un Tinterito te ha manchado',
+  polilla: '¡Ay! La polilla te ha pillado',
+  borron: '¡Ay! El Borrón te ha atrapado',
+};
 
 export function createGame() {
   return {
@@ -243,9 +248,9 @@ function stepPlaying(game, dt) {
 
   // Hazards.
   for (const th of level.def.thorns) {
-    if (rectsOverlap(pl, { x: th.x1, y: th.y - 14, w: th.x2 - th.x1, h: 60 })) return die(game);
+    if (rectsOverlap(pl, { x: th.x1, y: th.y - 14, w: th.x2 - th.x1, h: 60 })) return die(game, '¡Ay! Las zarzas pinchan');
   }
-  if (pl.y > WORLD_H + 80) return die(game);
+  if (pl.y > WORLD_H + 80) return die(game, 'Te has caído de la página');
 
   // Portal.
   const po = level.def.portal;
@@ -286,7 +291,7 @@ function updateEnemies(game, dt) {
       pl.vy = -STOMP_BOUNCE;
       splat(game, e.x + e.w / 2, e.y + e.h);
     } else {
-      die(game);
+      die(game, DEATH_BY[e.kind]);
       return;
     }
   }
@@ -433,14 +438,15 @@ function updateShots(game, dt) {
     }
     if (rectsOverlap(pl, { x: s.x - s.r, y: s.y - s.r, w: s.r * 2, h: s.r * 2 })) {
       s.life = 0;
-      die(game);
+      die(game, '¡Ay! Te ha manchado la tinta del Borrón');
       return;
     }
   }
   level.shots = level.shots.filter((s) => s.life > 0 && s.y < WORLD_H + 60);
 }
 
-function die(game) {
+function die(game, message) {
+  game.deathMessage = message;
   const pl = game.level.player;
   splat(game, pl.x + pl.w / 2, pl.y + pl.h / 2);
   game.drawing = null;
@@ -530,7 +536,7 @@ export function render(ctx, game, viewW) {
 
   draw.hud(ctx, viewW, level.ink / INK_MAX, game.lives, level.def);
   if (game.stateTime < 2.2 && game.state === 'playing') draw.pageTitle(ctx, viewW, level.def, game.stateTime);
-  if (game.state === 'dead') draw.banner(ctx, viewW, '¡Ay! El Borrón te ha manchado', game.stateTime);
+  if (game.state === 'dead') draw.banner(ctx, viewW, game.deathMessage, game.stateTime);
   if (game.state === 'paused') draw.banner(ctx, viewW, 'Pausa — pulsa P para seguir', 1);
   if (game.state === 'pageTurn') draw.pageTurn(ctx, viewW, game.stateTime / 1.4);
 }
