@@ -1,4 +1,5 @@
 import { backdropLayers, SKIES } from './backdrop.js';
+import { img } from './assets.js';
 
 // All the drawing. The look is an illustrated storybook: watercolour washes, pen outlines and magic ink.
 
@@ -78,6 +79,36 @@ function text(ctx, str, x, y, size, color, align = 'center', outline = null) {
   ctx.fillText(str, x, y);
 }
 
+const THEME_NAME = { forest: 'bosque', clouds: 'nubes', lair: 'guarida' };
+
+// Draws an image anchored at its bottom centre, scaled to a height, optionally mirrored.
+function sprite(ctx, im, cx, bottom, h, flip = false, sx = 1, sy = 1, rot = 0) {
+  const w = (im.width / im.height) * h;
+  ctx.save();
+  ctx.translate(cx, bottom);
+  if (rot) ctx.rotate(rot);
+  ctx.scale((flip ? -1 : 1) * sx, sy);
+  ctx.drawImage(im, -w / 2, -h, w, h);
+  ctx.restore();
+}
+
+// Repeats an image sideways, mirroring every other copy so the seams don't show.
+function tiled(ctx, im, offset, y, h, viewW) {
+  const w = (im.width / im.height) * h;
+  let i = Math.floor(offset / w);
+  for (let x = i * w - offset; x < viewW; x += w, i++) {
+    if (Math.abs(i) % 2) {
+      ctx.save();
+      ctx.translate(x + w, y);
+      ctx.scale(-1, 1);
+      ctx.drawImage(im, 0, 0, w, h);
+      ctx.restore();
+    } else {
+      ctx.drawImage(im, x, y, w, h);
+    }
+  }
+}
+
 // ---------- paper ----------
 
 let grain = null;
@@ -116,6 +147,14 @@ function paperFinish(ctx, viewW) {
 // ---------- background ----------
 
 export function background(ctx, theme, camX, viewW, seed = 0, time = 0, width = 4200) {
+  const painted = img(`fondo-${THEME_NAME[theme]}`);
+  if (painted) {
+    tiled(ctx, painted, camX * 0.25, 0, H, viewW);
+    const near = img(`cerca-${THEME_NAME[theme]}`);
+    if (near) tiled(ctx, near, camX * 0.7, H - 170, 170, viewW);
+    ambient(ctx, theme, camX, viewW, time);
+    return;
+  }
   const sky = SKIES[theme];
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, sky[0]);
@@ -163,7 +202,10 @@ export function background(ctx, theme, camX, viewW, seed = 0, time = 0, width = 
     ctx.drawImage(l.canvas, Math.max(0, x), 0, Math.min(viewW, l.canvas.width), H, 0, 0, Math.min(viewW, l.canvas.width), H);
   }
 
-  // Ambient particles.
+  ambient(ctx, theme, camX, viewW, time);
+}
+
+function ambient(ctx, theme, camX, viewW, time) {
   const color = theme === 'forest' ? 'rgba(255, 228, 130, 1)' : theme === 'clouds' ? 'rgba(255, 255, 255, 1)' : 'rgba(190, 140, 255, 1)';
   for (let i = 0; i < 14; i++) {
     const span = viewW + 40;
@@ -220,11 +262,24 @@ export function terrain(ctx, t, theme) {
   eg.addColorStop(0, P.earth[0]);
   eg.addColorStop(1, P.earth[1]);
   groundPath(ctx, pts);
-  ctx.fillStyle = eg;
+  const tex = img(theme === 'lair' ? 'tierra-guarida' : 'tierra-bosque');
+  if (tex) {
+    const pat = ctx.createPattern(tex, 'repeat');
+    pat.setTransform(new DOMMatrix().scale(0.45));
+    ctx.fillStyle = pat;
+    ctx.fill();
+    const shade = ctx.createLinearGradient(0, top, 0, H);
+    shade.addColorStop(0, 'rgba(0,0,0,0)');
+    shade.addColorStop(1, 'rgba(10, 5, 20, 0.45)');
+    ctx.fillStyle = shade;
+  } else {
+    ctx.fillStyle = eg;
+  }
   ctx.fill();
   ctx.save();
   groundPath(ctx, pts);
   ctx.clip();
+  if (!tex) {
   for (let k = 1; k <= 3; k++) {
     line(ctx, pts.map((p, i) => ({ x: p.x, y: p.y + 34 * k + Math.sin(i + k) * 6 })), P.strata, 3);
   }
@@ -243,6 +298,7 @@ export function terrain(ctx, t, theme) {
       ctx.fill();
     }
   });
+  }
   ctx.restore();
 
   // Grass cap with a drippy underside, blades and a sunlit rim.
@@ -277,6 +333,12 @@ export function terrain(ctx, t, theme) {
 
 function cloudPlatform(ctx, pts) {
   const x1 = pts[0].x, x2 = pts[pts.length - 1].x, y = pts[0].y;
+  const painted = img('nube');
+  if (painted) {
+    const w = x2 - x1 + 40;
+    ctx.drawImage(painted, x1 - 20, y - 12, w, Math.min(95, (painted.height / painted.width) * w));
+    return;
+  }
   const n = Math.max(3, Math.round((x2 - x1) / 38));
   const step = (x2 - x1) / n;
   ctx.fillStyle = 'rgba(150, 120, 190, 0.25)';
@@ -401,6 +463,12 @@ export function hints(ctx, list) {
     ctx.font = `18px ${FONT}`;
     const w = ctx.measureText(h.text).width + 30;
     const x = h.x - 15, y = h.y - 19, hh = 38;
+    const board = img('cartel');
+    if (board) {
+      ctx.drawImage(board, x - 8, y - 10, w + 16, hh + 20);
+      text(ctx, h.text, h.x, h.y, 18, '#fff4dc', 'left', '#5a3519');
+      continue;
+    }
     ctx.fillStyle = 'rgba(30, 15, 5, 0.25)';
     roundRect(ctx, x + 3, y + 4, w, hh, 7);
     ctx.fill();
@@ -433,6 +501,16 @@ export function hints(ctx, list) {
 
 export function portal(ctx, p, time) {
   const cx = p.x, cy = p.y - 50;
+  const painted = img('portal');
+  if (painted) {
+    glow(ctx, cx, cy, 100, 'rgba(230, 200, 255, 1)', 0.55 + Math.sin(time * 2) * 0.1);
+    sprite(ctx, painted, cx, p.y + 4, 135);
+    for (let i = 0; i < 5; i++) {
+      const a = time * 1.3 + (i * Math.PI * 2) / 5;
+      star(ctx, cx + Math.cos(a) * 46, cy + Math.sin(a) * 62, 3 + Math.sin(time * 4 + i), GOLD);
+    }
+    return;
+  }
   glow(ctx, cx, cy, 90, 'rgba(230, 200, 255, 1)', 0.55 + Math.sin(time * 2) * 0.1);
   const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, 54);
   g.addColorStop(0, 'rgba(255, 244, 200, 1)');
@@ -473,6 +551,11 @@ export function portal(ctx, p, time) {
 export function inkDrop(ctx, d, time) {
   const y = d.y + Math.sin(time * 3 + d.x) * 4;
   glow(ctx, d.x, y, 26, 'rgba(180, 140, 255, 1)', 0.45);
+  const painted = img('gota');
+  if (painted) {
+    sprite(ctx, painted, d.x, y + 14, 34);
+    return;
+  }
   const g = ctx.createLinearGradient(d.x - 8, y - 14, d.x + 8, y + 10);
   g.addColorStop(0, '#9a76e8');
   g.addColorStop(1, '#4a2f94');
@@ -523,6 +606,11 @@ export function stroke(ctx, s, time = 0) {
   magicInk(ctx, s.points, time, 3);
   const rx = Math.max(30, b.w * 0.65);
   const ry = 20 * squash;
+  const cap = img('seta');
+  if (cap) {
+    sprite(ctx, cap, cx, b.minY + 8, (cap.height / cap.width) * rx * 2.3, false, 1, squash);
+    return;
+  }
   const g = ctx.createLinearGradient(0, b.minY - ry, 0, b.minY);
   g.addColorStop(0, '#f0706a');
   g.addColorStop(1, '#c23b3b');
@@ -719,6 +807,28 @@ function garabato(ctx, cx, feet, f, phase, moving, airborne, time) {
 }
 
 export function player(ctx, pl, time) {
+  const idle = img('garabato-quieto');
+  if (idle) {
+    const cx = pl.x + pl.w / 2, feet = pl.y + pl.h;
+    const moving = pl.onGround && pl.vx !== 0;
+    let frame = idle;
+    if (!pl.onGround) frame = img('garabato-saltar') || idle;
+    else if (moving) {
+      const step = Math.floor(pl.runPhase / Math.PI) % 2;
+      frame = img(step ? 'garabato-correr-2' : 'garabato-correr-1') || idle;
+    }
+    const bob = moving ? -Math.abs(Math.sin(pl.runPhase)) * 3 : 0;
+    const breathe = pl.onGround && !moving ? 1 + Math.sin(time * 3) * 0.015 : 1;
+    const lean = moving && frame === idle ? 0.08 * pl.facing : 0;
+    if (pl.onGround) {
+      ctx.fillStyle = 'rgba(20, 10, 30, 0.2)';
+      ctx.beginPath();
+      ctx.ellipse(cx, feet, 15, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    sprite(ctx, frame, cx, feet + 2 + bob, 78, pl.facing < 0, 1, breathe, lean);
+    return;
+  }
   garabato(ctx, pl.x + pl.w / 2, pl.y + pl.h, pl.facing, pl.runPhase,
     pl.onGround && pl.vx !== 0, !pl.onGround, time);
 }
@@ -752,6 +862,11 @@ export function enemy(ctx, e, time) {
     return;
   }
   if (e.state === 'squashed') {
+    const painted = enemyImage(e);
+    if (painted) {
+      sprite(ctx, painted, e.x + e.w / 2, e.y + e.h, enemyHeight(e), e.dir < 0, 1.3, 0.3);
+      return;
+    }
     ctx.fillStyle = '#26305e';
     ctx.beginPath();
     ctx.ellipse(e.x + e.w / 2, e.y + e.h - 4, e.w * 0.75, 5, 0, 0, Math.PI * 2);
@@ -761,8 +876,29 @@ export function enemy(ctx, e, time) {
   enemyBody(ctx, e, time);
 }
 
+function enemyImage(e) {
+  return img(e.kind);
+}
+
+function enemyHeight(e) {
+  return e.kind === 'borron' ? e.h * 1.35 : e.kind === 'polilla' ? e.h * 1.9 : e.h * 1.6;
+}
+
 function enemyBody(ctx, e, time) {
   const cx = e.x + e.w / 2;
+  const painted = enemyImage(e);
+  if (painted) {
+    const h = enemyHeight(e);
+    if (e.kind === 'polilla') {
+      const flap = 0.85 + Math.abs(Math.sin(time * 14)) * 0.15;
+      glow(ctx, cx, e.y + e.h / 2, 34, 'rgba(200, 170, 255, 1)', 0.35);
+      sprite(ctx, painted, cx, e.y + e.h / 2 + h / 2, h, Math.cos(e.t * 0.9) < 0, 1, flap);
+    } else {
+      const wob = Math.sin(time * (e.kind === 'borron' ? 3 : 7) + e.baseX) * 0.04;
+      sprite(ctx, painted, cx, e.y + e.h + 2, h, e.dir < 0, 1 + wob, 1 - wob);
+    }
+    return;
+  }
   if (e.kind === 'polilla') {
     const cy = e.y + e.h / 2;
     const flap = Math.abs(Math.sin(time * 14)) * 0.8 + 0.2;

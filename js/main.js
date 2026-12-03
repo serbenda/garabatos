@@ -2,10 +2,12 @@ import {
   WORLD_H, createGame, startGame, update, render,
   beginStroke, extendStroke, endStroke, undoStroke, togglePause, restartPage,
 } from './game.js';
+import { loadAssets } from './assets.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const game = createGame();
+loadAssets();
 // Expose the game state only when asked (?debug), for automated checks.
 if (new URLSearchParams(window.location.search).has('debug')) window.__garabatos = game;
 
