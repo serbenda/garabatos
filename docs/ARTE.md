@@ -4,10 +4,11 @@ El juego carga estas imágenes si existen. Si falta alguna, usa el dibujo por c�
 
 ## Cómo generarlas
 
+- No nombres personajes ni películas de otros (el generador puede copiarlos y no podríamos usarlos). Garabato es nuestro.
 - Usa la **portada** (`cover.jpg`) como imagen de referencia en tu generador, para que todo tenga el mismo estilo y Garabato sea siempre el mismo niño.
 - Empieza cada prompt con este **estilo base**:
 
-  > Enchanted high-fantasy storybook world, magical and dreamlike, painterly digital art, glowing runes and floating sparkles, soft volumetric golden light with purple and teal magic accents, rich saturated colors, highly detailed, family animated film concept art style.
+  > Classic hand-painted 1940s animated film style, rich gouache and watercolor painted backgrounds, ink-and-paint cel look with clean dark outlines, enchanted and dreamlike mood, glowing magic sparkles, deep blues and purples with warm golden light, highly detailed.
 
 - **Personajes y objetos:** vista lateral, cuerpo entero, centrados, **sobre fondo liso verde puro (#00FF00)**, sin sombra en el suelo y sin texto. Yo quito el verde.
   Si el objeto tiene mucho verde (hierba, árboles), pide **fondo magenta puro (#FF00FF)**.
