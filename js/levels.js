@@ -134,7 +134,7 @@ export const LEVELS = [
       { kind: 'tinterito', x: 2450, y: 200, minX: 2310, maxX: 2590 },
       { kind: 'polilla', x: 2900, y: 200, range: 100 },
     ],
-    friends: [],
+    friends: [{ who: 'amiga5', x: 250, gift: 'colors' }],
     portal: p(3700, 400),
     hints: [],
   },

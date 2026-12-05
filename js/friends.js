@@ -12,9 +12,10 @@ export const FRIENDS = {
   amigo2: { hair: '#e9c55a', shirt: '#4fb06a', skin: '#f6d2b4', long: false },    // blond
   amiga3: { hair: '#2e1c12', shirt: '#f3a23a', skin: '#f1c6a2', long: true },     // dark hair
   amiga4: { hair: '#33200f', shirt: '#7c5ad6', skin: '#f2c8a4', long: true },     // dark hair
+  amiga5: { hair: '#f0cf6a', shirt: '#f59ac0', skin: '#f7d6bc', long: true, scale: 0.78 }, // the little one, blonde
 };
 
-export const FRIEND_ORDER = ['hermano', 'amiga1', 'amigo2', 'amiga3', 'amiga4'];
+export const FRIEND_ORDER = ['hermano', 'amiga1', 'amigo2', 'amiga3', 'amiga4', 'amiga5'];
 
 export function makeFriends(def) {
   return (def.friends || []).map((f) => ({ ...f, met: false, talk: 0, t: Math.random() * 6 }));
@@ -136,6 +137,7 @@ function moves(mode, time) {
 
 export function drawKid(ctx, who, cx, feet, h, time, { flip = false, wave = false, reach = false, cheer = false, run = false } = {}) {
   const painted = (reach && img(`amigo-${who}-mano`)) || img(`amigo-${who}`);
+  h *= FRIENDS[who].scale || 1;
   const mode = reach ? 'reach' : run ? 'run' : cheer ? 'cheer' : wave ? 'wave' : 'idle';
   const m = moves(mode, time + cx * 0.013);
   if (painted) {
@@ -254,7 +256,7 @@ export function drawHelpScene(ctx, spot, t, total, time) {
   const k = t / total;
   // Friends arrive from the left; his brother first.
   const arrive = (delay) => Math.min(1, Math.max(0, (t - delay) / 0.9));
-  const others = ['amiga1', 'amigo2', 'amiga3', 'amiga4'];
+  const others = ['amiga1', 'amigo2', 'amiga3', 'amiga4', 'amiga5'];
   others.forEach((who, i) => {
     const a = arrive(0.5 + i * 0.15);
     if (a <= 0) return;
