@@ -1557,7 +1557,6 @@ export function titleScreen(ctx, viewW, time) {
   if (Math.sin(time * 4) > -0.3) {
     text(ctx, tx('start'), viewW / 2, H - 28, small ? 18 : 24, '#f2c14e', 'center', '#2b1d4f');
   }
-  text(ctx, HERO.dedication, viewW / 2, 158, small ? 13 : 16, '#ffe9f2', 'center', 'rgba(25,18,50,0.8)');
 }
 
 export function endScreen(ctx, viewW, time, kind) {

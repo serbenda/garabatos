@@ -2,14 +2,14 @@
 
 const STRINGS = {
   es: {
-    subtitle: 'El Borrón se está comiendo el libro de cuentos. ¡Ayuda a {name} a salvarlo con sus arcoíris!',
+    subtitle: 'El Borrón se está comiendo los colores del cuento. ¡Devuélveselos dibujando arcoíris!',
     shapes: 'Raya → puente de arcoíris   ·   Zigzag → seta saltarina   ·   Círculo → burbuja',
     controls: '← → andar · ↑ saltar · ratón o dedo: dibujar · Z deshacer · P pausa',
     start: 'Pulsa Enter o toca la pantalla para empezar',
     dedication: 'Para {name}, que lo llenaba todo de arcoíris',
     pageTurn: 'Pasando página…',
     pause: 'Pausa — pulsa P para seguir',
-    saved: '¡Has salvado el libro de cuentos!',
+    saved: '¡El cuento ha recuperado sus colores!',
     floatsAway: 'El Borrón se aleja flotando dentro de una burbuja.',
     eaten: 'El Borrón se ha comido el cuento…',
     tryAgain: 'Pero aún te queda tinta para intentarlo otra vez.',
@@ -48,14 +48,14 @@ const STRINGS = {
     },
   },
   en: {
-    subtitle: 'The Blot is eating the storybook. Help {name} save it with his rainbows!',
+    subtitle: "The Blot is eating the story's colours. Bring them back by drawing rainbows!",
     shapes: 'Line → rainbow bridge   ·   Zigzag → bouncy mushroom   ·   Circle → bubble',
     controls: '← → walk · ↑ jump · mouse or finger: draw · Z undo · P pause',
     start: 'Press Enter or tap the screen to start',
     dedication: 'For {name}, who filled everything with rainbows',
     pageTurn: 'Turning the page…',
     pause: 'Paused — press P to continue',
-    saved: 'You saved the storybook!',
+    saved: 'The story has its colours back!',
     floatsAway: 'The Blot floats away inside a bubble.',
     eaten: 'The Blot ate the story…',
     tryAgain: 'But you still have ink to try again.',
