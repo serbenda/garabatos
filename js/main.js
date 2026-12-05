@@ -17,6 +17,13 @@ if (new URLSearchParams(window.location.search).has('debug')) window.__garabatos
 
 let scale = 1;
 let viewW = 960;
+const coarse = window.matchMedia('(pointer: coarse)');
+game.touch = coarse.matches;
+coarse.addEventListener?.('change', () => { game.touch = coarse.matches; });
+
+function portrait() {
+  return game.touch && window.innerHeight > window.innerWidth;
+}
 
 function resize() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -24,15 +31,31 @@ function resize() {
   canvas.height = Math.round(window.innerHeight * dpr);
   scale = canvas.height / WORLD_H;
   viewW = canvas.width / scale;
+  // Phones in landscape are short: bring the camera closer so everything is finger-sized.
+  game.zoom = Math.max(1, Math.min(1.4, 520 / window.innerHeight));
+  // Turned upright in the middle of a page: wait for the phone to come back.
+  if (portrait() && game.state === 'playing') togglePause(game);
+  releaseStick();
 }
 window.addEventListener('resize', resize);
-resize();
 
 function toWorld(e) {
   const rect = canvas.getBoundingClientRect();
   const sx = ((e.clientX - rect.left) / rect.width) * canvas.width;
   const sy = ((e.clientY - rect.top) / rect.height) * canvas.height;
-  return { x: sx / scale + game.camX, y: sy / scale };
+  const z = game.viewZoom || 1;
+  return { x: sx / scale / z + game.camX, y: sy / scale / z + (game.viewY || 0) };
+}
+
+// On phones, try to play full screen and sideways (Android allows it; iPhone ignores it).
+function goFullscreen() {
+  if (!game.touch || document.fullscreenElement) return;
+  const el = document.documentElement;
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!req) return;
+  Promise.resolve(req.call(el, { navigationUI: 'hide' }))
+    .then(() => screen.orientation?.lock?.('landscape'))
+    .catch(() => {});
 }
 
 function startOrContinue() {
@@ -42,6 +65,7 @@ function startOrContinue() {
   if (game.state === 'credits' || game.state === 'sky') { skipCredits(game); return true; }
   if (game.state === 'ending' || game.state === 'keepsake' || game.state === 'blank') return true;
   if (game.state === 'title' || game.state === 'gameover' || game.state === 'win') {
+    goFullscreen();
     startGame(game);
     audio.play('start');
     return true;
@@ -80,21 +104,92 @@ window.addEventListener('keyup', (e) => {
 });
 
 window.addEventListener('blur', () => {
+  releaseStick();
   game.input.left = game.input.right = game.input.jump = false;
   if (game.state === 'playing') togglePause(game);
 });
 
 // ---------- drawing with mouse, pen or finger ----------
 
+// ---------- thumb stick: on phones, the left part of the screen walks ----------
+// Put your left thumb down anywhere on the left, slide it to walk, flick it up to jump.
+// Everything else on the screen is for drawing, so walking and drawing never get in each other's way.
+
+const stickEl = document.getElementById('stick');
+const knobEl = stickEl.querySelector('.knob');
+const STICK_ZONE = 0.3;   // share of the screen width, from the left
+const STICK_DEAD = 12;    // px before Garabato starts walking
+const STICK_REACH = 46;   // px the knob can travel
+const STICK_JUMP = 38;    // px up for a jump
+let stick = null;
+
+function stickZone(e) {
+  return e.pointerType !== 'mouse' && game.touch && game.state === 'playing' && e.clientX < window.innerWidth * STICK_ZONE;
+}
+
+function placeStick() {
+  if (!stick) {
+    stickEl.classList.remove('active');
+    stickEl.style.removeProperty('left');
+    stickEl.style.removeProperty('top');
+    knobEl.style.transform = '';
+    return;
+  }
+  stickEl.classList.add('active');
+  stickEl.style.left = `${stick.x0}px`;
+  stickEl.style.top = `${stick.y0}px`;
+  knobEl.style.transform = `translate(${stick.kx}px, ${stick.ky}px)`;
+}
+
+function moveStick(x, y) {
+  let dx = x - stick.x0;
+  // The base follows the thumb if it slides far, so turning round is always quick.
+  if (Math.abs(dx) > STICK_REACH) {
+    stick.x0 = x - Math.sign(dx) * STICK_REACH;
+    dx = x - stick.x0;
+  }
+  const dy = y - stick.y0;
+  game.input.left = dx < -STICK_DEAD;
+  game.input.right = dx > STICK_DEAD;
+  if (dy < -STICK_JUMP && !stick.jumped) {
+    stick.jumped = true;
+    if (!game.input.jump) game.input.jumpPressed = true;
+    game.input.jump = true;
+  } else if (dy > -STICK_JUMP * 0.5 && stick.jumped) {
+    stick.jumped = false;
+    game.input.jump = false;
+  }
+  stick.kx = Math.max(-STICK_REACH, Math.min(STICK_REACH, dx));
+  stick.ky = Math.max(-STICK_REACH, Math.min(STICK_REACH * 0.4, dy));
+  placeStick();
+}
+
+function releaseStick() {
+  if (!stick) return;
+  game.input.left = game.input.right = false;
+  if (stick.jumped) game.input.jump = false;
+  stick = null;
+  placeStick();
+}
+
+resize();
+
 canvas.addEventListener('pointerdown', (e) => {
   if (startOrContinue()) return;
   if (game.state === 'paused') { togglePause(game); return; }
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   canvas.setPointerCapture(e.pointerId);
+  if (stickZone(e)) {
+    if (stick) return;
+    stick = { id: e.pointerId, x0: e.clientX, y0: e.clientY, kx: 0, ky: 0, jumped: false };
+    placeStick();
+    return;
+  }
   beginStroke(game, toWorld(e), e.pointerId);
 });
 let lastMove = null;
 canvas.addEventListener('pointermove', (e) => {
+  if (stick && stick.id === e.pointerId) { moveStick(e.clientX, e.clientY); return; }
   const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
   for (const ev of events) extendStroke(game, toWorld(ev), e.pointerId);
   // The pencil scratch follows how fast you draw.
@@ -110,6 +205,7 @@ canvas.addEventListener('pointermove', (e) => {
 });
 for (const type of ['pointerup', 'pointercancel']) {
   canvas.addEventListener(type, (e) => {
+    if (stick && stick.id === e.pointerId) { releaseStick(); return; }
     endStroke(game, e.pointerId);
     lastMove = null;
     audio.scratch(0);
@@ -155,8 +251,6 @@ function holdButton(id, action) {
   el.addEventListener('pointercancel', release);
   el.addEventListener('pointerleave', release);
 }
-holdButton('btn-left', 'left');
-holdButton('btn-right', 'right');
 holdButton('btn-jump', 'jump');
 document.getElementById('btn-undo').addEventListener('pointerdown', (e) => {
   e.preventDefault();

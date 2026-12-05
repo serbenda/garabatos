@@ -43,7 +43,8 @@ export const LEVELS = [
     friends: [{ who: 'amiga1', x: 470, gift: 'colors' }],
     portal: p(3220, 440),
     hints: [
-      { x: 90, y: 290, text: { es: '← →  andar     ↑  saltar', en: '← →  walk     ↑  jump' } },
+      { x: 90, y: 290, text: { es: '← →  andar     ↑  saltar', en: '← →  walk     ↑  jump' },
+        touch: { es: 'Pulgar izquierdo: andar  ·  ⤒ saltar', en: 'Left thumb: walk  ·  ⤒ jump' } },
       { x: 1180, y: 250, text: { es: 'Dibuja un arcoíris para cruzar', en: 'Draw a rainbow to cross' } },
       { x: 1700, y: 250, text: { es: 'Dibuja un zigzag: ¡seta saltarina!', en: 'Draw a zigzag: bouncy mushroom!' } },
       { x: 2790, y: 300, text: { es: 'Rodéalos con un círculo', en: 'Draw a circle around them' } },
@@ -108,7 +109,8 @@ export const LEVELS = [
     ],
     friends: [{ who: 'amiga4', x: 1900, gift: 'colors' }],
     portal: p(3760, 400),
-    hints: [{ x: 3200, y: 270, text: { es: 'Z o ↶ borra tu último dibujo', en: 'Z or ↶ undoes your last drawing' } }],
+    hints: [{ x: 3200, y: 270, text: { es: 'Z o ↶ borra tu último dibujo', en: 'Z or ↶ undoes your last drawing' },
+      touch: { es: '↶ borra tu último dibujo', en: '↶ undoes your last drawing' } }],
   },
   {
     name: { es: 'Página 4', en: 'Page 4' },

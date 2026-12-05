@@ -563,9 +563,9 @@ export function thorns(ctx, th) {
 }
 
 // Hints are little parchment scrolls with golden edges, like the rest of the storybook.
-export function hints(ctx, list) {
+export function hints(ctx, list, touch = false) {
   for (const h of list) {
-    const label = tr(h.text);
+    const label = tr(touch && h.touch ? h.touch : h.text);
     ctx.font = `18px ${FONT}`;
     const w = ctx.measureText(label).width + 46;
     const x = h.x - 24, y = h.y - 19, hh = 38;

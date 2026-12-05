@@ -20,27 +20,29 @@ html, body {
 #touch-controls {
   display: none;
   position: fixed;
-  inset: auto 0 0 0;
-  justify-content: space-between;
-  padding: 0 max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  inset: 0;
   pointer-events: none;
 }
 
-.pad {
+.pad.right {
+  position: absolute;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
   display: flex;
-  gap: 14px;
+  align-items: flex-end;
+  gap: 16px;
 }
 
 #touch-controls button {
   pointer-events: auto;
   touch-action: none;
-  width: 58px;
-  height: 58px;
+  width: 84px;
+  height: 84px;
   border-radius: 50%;
-  border: 2.5px solid #26346e;
-  background: rgba(251, 246, 234, 0.55);
+  border: 3px solid #26346e;
+  background: rgba(251, 246, 234, 0.5);
   color: #26346e;
-  font-size: 28px;
+  font-size: 38px;
   line-height: 1;
   -webkit-user-select: none;
   user-select: none;
@@ -52,33 +54,80 @@ html, body {
 }
 
 #btn-undo {
-  width: 46px !important;
-  height: 46px !important;
-  align-self: flex-end;
-  font-size: 22px !important;
+  width: 52px !important;
+  height: 52px !important;
+  margin-bottom: 52px;
+  font-size: 24px !important;
+}
+
+/* The thumb stick: a faint ring waits bottom left, and jumps to wherever the thumb lands. */
+#stick {
+  position: absolute;
+  left: calc(max(18px, env(safe-area-inset-left)) + 56px);
+  top: calc(100% - max(16px, env(safe-area-inset-bottom)) - 56px);
+  width: 112px;
+  height: 112px;
+  margin: -56px 0 0 -56px;
+  border-radius: 50%;
+  border: 3px dashed rgba(38, 52, 110, 0.45);
+  background: rgba(251, 246, 234, 0.22);
+  opacity: 0.75;
+}
+
+#stick.active {
+  opacity: 1;
+  border-style: solid;
+}
+
+#stick .knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 54px;
+  height: 54px;
+  margin: -27px 0 0 -27px;
+  border-radius: 50%;
+  border: 3px solid #26346e;
+  background: rgba(251, 246, 234, 0.75);
 }
 
 #rotate-hint {
   display: none;
   position: fixed;
-  top: 12px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 6px 14px;
-  border: 2px solid #26346e;
-  border-radius: 10px;
-  background: rgba(251, 246, 234, 0.92);
-  color: #26346e;
-  font: 16px "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
-  pointer-events: none;
+  inset: 0;
+  z-index: 1000;
+  place-content: center;
+  padding: 24px;
+  text-align: center;
+  background: rgba(38, 30, 70, 0.97);
+  color: #fbf6ea;
+  font: 26px "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+  line-height: 1.4;
+}
+
+#rotate-hint::before {
+  content: "📱";
+  display: block;
+  font-size: 72px;
+  margin-bottom: 18px;
+  animation: turn-phone 2.4s ease-in-out infinite;
+}
+
+@keyframes turn-phone {
+  0%, 30% { transform: rotate(0deg); }
+  60%, 100% { transform: rotate(-90deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #rotate-hint::before { animation: none; transform: rotate(-90deg); }
 }
 
 @media (pointer: coarse) {
-  #touch-controls { display: flex; }
+  #touch-controls { display: block; }
 }
 
 @media (pointer: coarse) and (orientation: portrait) {
-  #rotate-hint { display: block; }
+  #rotate-hint { display: grid; }
 }
 
 #btn-sound {
