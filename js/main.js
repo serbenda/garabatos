@@ -2,6 +2,7 @@ import {
   WORLD_H, createGame, startGame, update, render,
   beginStroke, extendStroke, endStroke, undoStroke, togglePause, restartPage,
   nextStoryPanel, nextScene, finishFace, clearFace, skipCredits, keepsakeImage, knowsMove,
+  savedProgress, continueGame,
 } from './game.js';
 import { loadAssets } from './assets.js';
 import * as audio from './audio.js';
@@ -293,6 +294,7 @@ function syncUi() {
   if (dash !== shownDash) { shownDash = dash; document.body.dataset.dash = dash; }
   if (game.state === shownState) return;
   shownState = game.state;
+  if (game.state === 'title') showContinue();
   document.body.dataset.state = game.state;
   finaleUi.hidden = game.state !== 'redraw' && game.state !== 'gift';
   keepsake.hidden = game.state !== 'keepsake';
@@ -347,6 +349,21 @@ easyBtn.addEventListener('click', (e) => {
   try { localStorage.setItem(EASY_KEY, game.easy ? '1' : '0'); } catch { /* not kept */ }
   showEasy();
 });
+// "Carry on the story": shown on the cover when a chapter was reached before.
+const continueBtn = document.getElementById('btn-continue');
+function showContinue() {
+  const saved = savedProgress();
+  continueBtn.hidden = !saved;
+  if (saved) continueBtn.textContent = t('html').continue.replace('{n}', String(saved.level + 1));
+}
+continueBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  audio.initAudio();
+  goFullscreen();
+  continueGame(game);
+  audio.play('start');
+});
+
 function applyLang() {
   const h = t('html');
   document.documentElement.lang = getLang();
@@ -356,6 +373,7 @@ function applyLang() {
   easyBtn.textContent = h.easy;
   easyBtn.title = h.easyHint;
   showEasy();
+  showContinue();
   const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
   set('keepsake-h1', h.keepH1);
   set('keepsake-label', h.keepLabel);
@@ -385,8 +403,8 @@ function frame(now) {
   last = now;
   update(game, dt);
   const music = {
-    title: 'title', story: 'title', film: 'title', win: 'clouds', gameover: 'lair', blank: 'title', redraw: 'title',
-    ending: 'clouds', sky: 'title', credits: 'forest', gift: 'title', keepsake: 'title',
+    title: 'lucas', story: 'title', film: 'title', win: 'clouds', gameover: 'lair', blank: 'title', redraw: 'title',
+    ending: 'lucasFull', sky: 'lucasFull', credits: 'lucasFull', gift: 'lucas', keepsake: 'lucas',
   }[game.state] || game.level?.def.theme;
   syncUi();
   audio.setMusic(music);

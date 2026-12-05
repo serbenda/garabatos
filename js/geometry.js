@@ -118,3 +118,47 @@ export function segmentXAt(seg, y) {
 export function rectsOverlap(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
+
+// A spiral: the stroke keeps turning around its middle (well over one full turn)
+// while getting wider or narrower. Used for the wind drawing.
+export function isSpiral(points) {
+  if (points.length < 12 || pathLength(points) < 160) return false;
+  const c = points.reduce((a, p) => ({ x: a.x + p.x / points.length, y: a.y + p.y / points.length }), { x: 0, y: 0 });
+  let turn = 0;
+  let prev = Math.atan2(points[0].y - c.y, points[0].x - c.x);
+  let rMin = Infinity, rMax = 0;
+  for (const p of points) {
+    const a = Math.atan2(p.y - c.y, p.x - c.x);
+    let d = a - prev;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    turn += d;
+    prev = a;
+    const r = dist(p, c);
+    rMin = Math.min(rMin, r);
+    rMax = Math.max(rMax, r);
+  }
+  return Math.abs(turn) > Math.PI * 3.3 && rMax > rMin * 2.2;
+}
+
+// A heart: a closed shape with two bumps on top, a dip between them, and a point at the bottom.
+export function isHeart(points) {
+  if (points.length < 12) return false;
+  const b = bbox(points);
+  const size = Math.max(b.w, b.h);
+  if (b.w < 45 || b.h < 40 || dist(points[0], points[points.length - 1]) > Math.max(40, size * 0.35)) return false;
+  // The top edge, column by column.
+  const bins = 9;
+  const top = new Array(bins).fill(Infinity);
+  let bottom = points[0];
+  for (const p of points) {
+    const i = Math.min(bins - 1, Math.floor(((p.x - b.minX) / b.w) * bins));
+    top[i] = Math.min(top[i], p.y);
+    if (p.y > bottom.y) bottom = p;
+  }
+  const left = Math.min(...top.slice(0, 4)), right = Math.min(...top.slice(5));
+  const middle = top[4];
+  const dip = middle - Math.max(left, right);
+  const tipCentred = Math.abs(bottom.x - (b.minX + b.w / 2)) < b.w * 0.25;
+  return dip > b.h * 0.08 && tipCentred;
+}

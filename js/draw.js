@@ -606,6 +606,15 @@ export function hints(ctx, list, touch = false) {
 
 export function portal(ctx, p, time) {
   const cx = p.x, cy = p.y - 50;
+  // Locked by a little boss: the door is there but faded, with a closed padlock of light.
+  if (p.locked) {
+    ctx.save();
+    ctx.globalAlpha = 0.35;
+    portal(ctx, { ...p, locked: false }, time);
+    ctx.restore();
+    star5(ctx, cx, cy, 12 + Math.sin(time * 3) * 2, '#9a8ab8');
+    return;
+  }
   const painted = img('portal');
   if (painted) {
     glow(ctx, cx, cy, 100, 'rgba(230, 200, 255, 1)', 0.55 + Math.sin(time * 2) * 0.1);
@@ -656,6 +665,13 @@ export function portal(ctx, p, time) {
 // A cloud of colours that glides and carries Lucas.
 export function mover(ctx, m, theme, time) {
   const x1 = m.cx, x2 = m.cx + m.w, y = m.cy;
+  // A calmed storm cloud: white and smiling, you can ride it.
+  const skin = m.skin && img(m.skin);
+  if (skin) {
+    glow(ctx, x1 + m.w / 2, y + 10, m.w * 0.6, 'rgba(255, 250, 220, 1)', 0.3);
+    sprite(ctx, skin, x1 + m.w / 2, y + m.w * 0.62, m.w * 0.82);
+    return;
+  }
   const cloud = img(m.w < 200 ? 'plat-nubes-3' : 'plat-nubes-2');
   if (cloud) {
     slicedPlatform(ctx, cloud, x1, x2, y, 52);
@@ -1120,7 +1136,11 @@ export function player(ctx, pl, time) {
         const ph = time % 4.7;
         const blink = ph < 0.4 ? Math.sin((ph / 0.4) * Math.PI) : 0;
         if (runMix < 0.98) {
-          mix(idle, img('lucas-gestos-2'), blink);
+          // Little reactions: a wave for friends (or when bored), a cheer for a star.
+          const r = pl.react;
+          if (r && r.pose === 'wave') mix(img('lucas-gestos-3'), img('lucas-gestos-4'), 0.5 - 0.5 * Math.cos(time * 7));
+          else if (r && r.pose === 'cheer') mix(img('lucas-gestos-5'), img('lucas-gestos-6'), 0.5 - 0.5 * Math.cos(time * 12));
+          else mix(idle, img('lucas-gestos-2'), blink);
         }
         if (runMix > 0.02) {
           ctx.save();
@@ -1207,6 +1227,7 @@ export function enemy(ctx, e, time) {
     ctx.fill();
     return;
   }
+  if (FRAMED[e.kind]) return framedEnemy(ctx, e, time);
   if (e.state === 'squashed') {
     const painted = enemyImage(e);
     if (painted) {
@@ -1220,6 +1241,10 @@ export function enemy(ctx, e, time) {
     return;
   }
   enemyBody(ctx, e, time);
+  // Little bosses show how many hits are left.
+  if (e.big && e.state === 'alive') {
+    for (let k = 0; k < e.hp; k++) star5(ctx, e.x + e.w / 2 + (k - (e.hp - 1) / 2) * 18, e.y - 18, 6, '#f7d04a');
+  }
 }
 
 // Optional pose sheets (docs/ARTE.md). `ref` is the pose drawn at the base size.
@@ -1287,7 +1312,64 @@ export function inkShot(ctx, s, time) {
   ctx.fill();
 }
 
+// Goterones, Nubarrones and Sombritas: painted 6–8 frame sheets, picked by what they are doing.
+const FRAMED = {
+  goteron: {
+    h: 1.55, flip: (e) => e.dir < 0,
+    frame(e, time) {
+      if (e.state === 'squashed') return 8;
+      if (e.hurt > 0) return 4;
+      if (e.anim === 'crouch' || (e.anim === 'land' && e.animT < 0.2)) return 7;
+      if (e.anim === 'jump') return e.vy < 0 ? 6 : 1;
+      return [2, 3, 4, 5][Math.floor(time * 8 + e.baseX) % 4];
+    },
+  },
+  nubarron: {
+    h: 1.35, flip: (e) => e.dir > 0, float: true,
+    frame(e) {
+      if (e.hurt > 0) return 4;
+      if (e.mode === 'warn') return 2;
+      if (e.mode === 'rain') return 3;
+      return 1;
+    },
+  },
+  sombrita: {
+    h: 1.75, flip: (e) => e.dir < 0,
+    frame(e, time) {
+      if (e.state === 'squashed') return 8;
+      if (e.mode === 'arch' || e.hurt > 0) return 7;
+      if (e.mode === 'leap') return 6;
+      return [1, 2, 3, 4, 5][Math.floor(time * 10 + e.baseX) % 5];
+    },
+  },
+};
+
+function framedEnemy(ctx, e, time) {
+  const def = FRAMED[e.kind];
+  const im = img(`${e.kind}-${def.frame(e, time)}`);
+  const cx = e.x + e.w / 2;
+  if (!im) {
+    ctx.fillStyle = '#3a2a6b';
+    ctx.fillRect(e.x, e.y, e.w, e.h);
+    return;
+  }
+  const h = e.h * def.h;
+  const bottom = def.float ? e.y + e.h * 1.15 : e.y + e.h + 2;
+  ctx.save();
+  if (e.state === 'squashed') ctx.globalAlpha = Math.max(0, 1 - e.t / 0.6);
+  else if (e.hurt > 0 && Math.floor(time * 16) % 2) ctx.globalAlpha = 0.45;
+  if (e.big) glow(ctx, cx, e.y + e.h / 2, e.w, 'rgba(120, 60, 180, 1)', 0.25);
+  const wob = e.state === 'alive' && !def.float ? Math.sin(time * 6 + e.baseX) * 0.03 : 0;
+  sprite(ctx, im, cx, bottom, h, def.flip(e), 1 + wob, 1 - wob);
+  ctx.restore();
+  // Little bosses show how many hits are left.
+  if (e.big && e.state === 'alive') {
+    for (let i = 0; i < e.hp; i++) star5(ctx, cx + (i - (e.hp - 1) / 2) * 18, e.y - 18, 6, '#f7d04a');
+  }
+}
+
 function enemyBody(ctx, e, time) {
+  if (FRAMED[e.kind]) return framedEnemy(ctx, e, time);
   const cx = e.x + e.w / 2;
   const f = enemyFrame(e, time);
   if (f) {
@@ -1602,7 +1684,13 @@ export function moveHint(id, touch) {
     touch: { es: `${m.name.es}: ${m.touch.es}`, en: `${m.name.en}: ${m.touch.en}` } } : null;
 }
 
-export function moveCard(ctx, viewW, id, t, touch) {
+const TAUGHT_BY = {
+  amiga: { es: 'Un regalo de tu amiga', en: 'A present from your friend' },
+  amigo: { es: 'Un regalo de tu amigo', en: 'A present from your friend' },
+  hermano: { es: 'Un regalo de tu hermano', en: 'A present from your brother' },
+};
+
+export function moveCard(ctx, viewW, id, t, touch, from = 'amiga') {
   const m = MOVE_TEXT[id];
   if (!m || t < 0 || t > 5) return;
   const a = t < 0.4 ? t / 0.4 : t > 4.4 ? Math.max(0, 1 - (t - 4.4) / 0.6) : 1;
@@ -1622,10 +1710,110 @@ export function moveCard(ctx, viewW, id, t, touch) {
   ctx.lineWidth = 2.5;
   ctx.stroke();
   star5(ctx, x + 34, y + 38, 13, '#e0a020');
-  text(ctx, tr({ es: '¡Movimiento nuevo!', en: 'New move!' }), x + 58, y + 30, 18, '#8a6a2a', 'left');
+  text(ctx, `${tr({ es: '¡Movimiento nuevo!', en: 'New move!' })}  ·  ${tr(TAUGHT_BY[from] || TAUGHT_BY.amiga)}`, x + 58, y + 30, 18, '#8a6a2a', 'left');
   text(ctx, tr(m.name), x + 58, y + 58, 30, '#3a2a6b', 'left');
   text(ctx, tr(touch ? m.touch : m.keys), viewW / 2, y + 88, 18, '#5a4a7c', 'center');
   ctx.globalAlpha = 1;
+}
+
+// The page without its colours: a grey wash that fades as the colours come back.
+export function washOut(ctx, camX, viewW, color) {
+  if (color >= 0.99) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'saturation';
+  ctx.globalAlpha = Math.min(1, (1 - color) * 1.05);
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(camX - 40, -40, viewW + 80, H + 80);
+  ctx.restore();
+}
+
+// While the page is grey, the Blot watches from far away, and sinks out of sight as colour returns.
+export function blotPeek(ctx, camX, viewW, color, time) {
+  const im = img('borron-1') || img('borron');
+  if (!im || color > 0.85) return;
+  const a = Math.min(0.5, (0.85 - color) * 0.8);
+  const x = camX + viewW * 0.82 + Math.sin(time * 0.4) * 30;
+  const y = 360 + color * 160 + Math.sin(time * 1.1) * 6;
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.filter = 'blur(1.5px)';
+  sprite(ctx, im, x, y, 150, Math.sin(time * 0.3) > 0);
+  ctx.filter = 'none';
+  ctx.restore();
+}
+
+// A drawn whirlwind: soft blue swirls rising from the spiral, fading as it ends.
+export function wind(ctx, w, time) {
+  const a = Math.min(1, w.t / 0.6, (4.5 - w.t) / 0.3 + 0.2);
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, a) * 0.8;
+  ctx.lineCap = 'round';
+  const h = w.bottom - w.top;
+  for (let i = 0; i < 5; i++) {
+    const y = w.bottom - ((time * 160 + i * h / 5) % h);
+    const r = w.half * (0.45 + 0.55 * (1 - (w.bottom - y) / h));
+    ctx.strokeStyle = i % 2 ? 'rgba(150, 210, 255, 0.9)' : 'rgba(255, 255, 255, 0.9)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(w.x, y, r, r * 0.25, 0, time * 4 + i, time * 4 + i + Math.PI * 1.3);
+    ctx.stroke();
+  }
+  glow(ctx, w.x, w.bottom - 20, w.half * 1.4, 'rgba(160, 220, 255, 1)', 0.25 * Math.max(0, a));
+  ctx.restore();
+}
+
+// The friends you have met run across the page together, with hearts floating up.
+export function friendsRun(ctx, run, camX, viewW, drawOne) {
+  const n = run.kids.length;
+  for (let i = 0; i < n; i++) {
+    const x = camX - 120 + (run.t * 520) - i * 70;
+    if (x < camX - 150 || x > camX + viewW + 150) continue;
+    drawOne(run.kids[i], x, run.y, run.t + i);
+    const hy = run.y - 110 - ((run.t * 60 + i * 20) % 50);
+    ctx.globalAlpha = 0.8;
+    runHeart(ctx, x + 10, hy, 7);
+    ctx.globalAlpha = 1;
+  }
+}
+
+function runHeart(ctx, x, y, r) {
+  ctx.fillStyle = '#ff6b8a';
+  ctx.beginPath();
+  ctx.moveTo(x, y + r);
+  ctx.bezierCurveTo(x - r * 1.6, y - r * 0.2, x - r * 0.6, y - r * 1.4, x, y - r * 0.4);
+  ctx.bezierCurveTo(x + r * 0.6, y - r * 1.4, x + r * 1.6, y - r * 0.2, x, y + r);
+  ctx.fill();
+}
+
+// The rainbow dragon: hovers waiting with a soft glow, flaps faster while carrying you.
+export function dragon(ctx, d, time) {
+  const fps = d.state === 'wait' ? 7 : 12;
+  const n = Math.floor(time * fps);
+  const im = img(`dragon-${(n % 8) + 1}`);
+  ctx.save();
+  if (d.state === 'leave') ctx.globalAlpha = Math.max(0, 1 - d.t / 3);
+  glow(ctx, d.cx, d.cy - 10, 90, 'rgba(255, 220, 160, 1)', d.state === 'wait' ? 0.45 + Math.sin(time * 3) * 0.1 : 0.3);
+  if (im) sprite(ctx, im, d.cx + 10, d.cy + 40, 110, false);
+  else star(ctx, d.cx, d.cy, 14, '#f7d04a');
+  ctx.restore();
+  if (d.state === 'wait') star5(ctx, d.cx, d.cy - 80 + Math.sin(time * 4) * 4, 7, '#f7d04a');
+}
+
+// Chispa, the little spark that flies with Garabato.
+export function chispa(ctx, c, time) {
+  const f = time * 10;
+  const n = Math.floor(f);
+  const a = img(`chispa-${(n % 8) + 1}`), b = img(`chispa-${((n + 1) % 8) + 1}`);
+  glow(ctx, c.x, c.y, c.seek ? 46 : 32, 'rgba(255, 220, 120, 1)', c.seek ? 0.55 : 0.35);
+  if (!a) { star(ctx, c.x, c.y, 7, '#f7d04a'); return; }
+  const bottom = c.y + 18;
+  sprite(ctx, a, c.x, bottom, 38, c.dir < 0);
+  const t = f - n;
+  if (b && t > 0.5) {
+    ctx.globalAlpha = (t - 0.5) * 1.4;
+    sprite(ctx, b, c.x, bottom, 38, c.dir < 0);
+    ctx.globalAlpha = 1;
+  }
 }
 
 export function banner(ctx, viewW, msg, t) {

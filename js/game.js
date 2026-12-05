@@ -1,4 +1,4 @@
-import { classifyStroke, toSegments, segmentYAt, bbox, pathLength, pointInPolygon, rectsOverlap, resample, dist } from './geometry.js';
+import { classifyStroke, toSegments, segmentYAt, bbox, pathLength, pointInPolygon, rectsOverlap, resample, dist, isSpiral, isHeart } from './geometry.js';
 import { stepBody } from './physics.js';
 import { LEVELS } from './levels.js';
 import * as draw from './draw.js';
@@ -6,7 +6,7 @@ import * as fx from './fx.js';
 import * as finale from './finale.js';
 import * as film from './scenes.js';
 import { t as tx } from './i18n.js';
-import { makeFriends, updateFriends, drawFriends, drawHelpScene } from './friends.js';
+import { makeFriends, updateFriends, drawFriends, drawHelpScene, drawKid } from './friends.js';
 
 export const WORLD_H = 540;
 const DT = 1 / 120;
@@ -26,7 +26,7 @@ const ACCEL = 1700;
 const DECEL = 2400;
 const SHOT_GRAVITY = 320;
 // Moves learned page by page.
-const GLIDE_FALL = 120;
+const GLIDE_FALL = 100;
 const DASH_TIME = 0.2;
 const DASH_SPEED = 760;
 const POUND_SPEED = 1100;
@@ -37,6 +37,9 @@ const DEATH_BY = {
   tinterito: '¡Ay! Un Tinterito te ha manchado',
   polilla: '¡Ay! La polilla te ha pillado',
   borron: '¡Ay! El Borrón te ha atrapado',
+  goteron: '¡Ay! Un Goterón te ha salpicado',
+  nubarron: '¡Ay! El Nubarrón te ha mojado',
+  sombrita: '¡Ay! Una Sombrita te ha arañado',
 };
 
 export function createGame() {
@@ -98,6 +101,8 @@ function makeLevel(def) {
     friends,
     safe: { x: def.start.x, y: def.start.y },
     movers: (def.movers || []).map((m) => ({ ...m, cx: m.x, cy: m.y })),
+    winds: [],
+    dragon: def.dragon ? { ...def.dragon, state: 'wait', t: 0, cx: def.dragon.x, cy: def.dragon.y } : null,
     portal: def.portal ? { x: def.portal.x, y: groundAt(terrainSegs, def.portal.x, def.portal.y) } : null,
     stars: (def.stars || []).map((s) => ({ x: s.x, y: s.y, taken: false })),
     clock: 0,
@@ -110,21 +115,65 @@ function makeLevel(def) {
 }
 
 function makeEnemy(e) {
-  const size = { tinterito: [30, 26], polilla: [34, 24], borron: [92, 80] }[e.kind];
+  const size = { tinterito: [30, 26], polilla: [34, 24], borron: [92, 80], goteron: [32, 32], nubarron: [96, 52], sombrita: [50, 30] }[e.kind];
+  // A little boss is a big one that needs three hits; the page's portal waits for it.
+  const k = e.big ? 1.9 : 1;
   return {
-    ...e, w: size[0], h: size[1], baseX: e.x, baseY: e.y,
+    ...e, w: size[0] * k, h: size[1] * k, baseX: e.x, baseY: e.y, hp: e.big ? 3 : 1, hurt: 0,
     vx: 0, vy: 0, dir: -1, onGround: false, state: 'alive', t: Math.random() * 10,
     mode: 'patrol', anim: 'walk', animT: 0, cooldown: 1 + Math.random(),
   };
 }
 
+// ---------- saved progress ----------
+// The chapter you reached and the stars found so far stay on this device, so you can carry on later.
+const SAVE_KEY = 'garabatos-partida';
+
+export function savedProgress() {
+  try {
+    const v = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    if (v && Number.isInteger(v.level) && v.level > 0 && v.level < LEVELS.length) {
+      return { level: v.level, stars: Math.max(0, Number(v.stars) || 0) };
+    }
+  } catch { /* nothing saved */ }
+  return null;
+}
+
+function saveProgress(game) {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ level: game.levelIndex, stars: game.stars })); } catch { /* not kept */ }
+}
+
+export function clearProgress() {
+  try { localStorage.removeItem(SAVE_KEY); } catch { /* nothing to clear */ }
+}
+
+// Carries on from the saved chapter, with its title card and opening scenes.
+export function continueGame(game) {
+  const saved = savedProgress();
+  if (!saved) return startGame(game);
+  game.lives = START_LIVES;
+  game.album = [];
+  game.face = null;
+  game.stars = saved.stars;
+  if (film.hasFilm()) {
+    playFilm(game, film.chapterIntro(saved.level), { level: saved.level });
+    return;
+  }
+  startLevel(game, saved.level);
+}
+
 export function startLevel(game, index) {
   game.levelIndex = index;
+  // Stars found on this page only count once you finish it, so they are saved per page.
+  game.starsAtPage = game.stars;
   game.level = makeLevel(LEVELS[index]);
   game.drawing = null;
   game.particles = [];
   game.camX = 0;
   game.camY = undefined;
+  game.chispa = null;
+  game.friendsRun = null;
+  saveProgress(game);
   setState(game, 'playing');
 }
 
@@ -212,6 +261,8 @@ function afterSky(game) {
 }
 
 function afterCredits(game) {
+  // The story is finished: next time it starts again from the beginning.
+  clearProgress();
   if (film.hasFilm()) playFilm(game, film.dedication(), { state: 'gift' });
   else startGift(game);
 }
@@ -277,6 +328,9 @@ export function endStroke(game, pointerId) {
   const points = resample(d.points, 6);
   let kind = classifyStroke(points, game.easy);
   if (kind === 'none') return;
+  // Drawings learned later in the story: a spiral of wind and a heart that calls your friends.
+  if (game.levelIndex >= WIND_PAGE && isSpiral(points)) return makeWind(game, points);
+  if (game.levelIndex >= HEART_PAGE && !level.heartUsed && isHeart(points)) return callFriends(game, points);
 
   const cost = pathLength(points) * INK_PER_PX;
   if (kind === 'loop') {
@@ -290,10 +344,12 @@ export function endStroke(game, pointerId) {
     });
     if (caught.length > 0) {
       for (const e of caught) {
+        if (e.hp > 1) { hitEnemy(game, e, 'bubble'); continue; }
         e.state = 'bubble';
         game.sfx('capture');
         e.t = 0;
         sparkle(game, e.x + e.w / 2, e.y + e.h / 2, '#c9a227', 18);
+        if (e.kind === 'nubarron') calmCloud(game, e);
       }
       level.ink = Math.min(INK_MAX, level.ink + CAPTURE_REFUND * caught.length);
       return;
@@ -335,6 +391,8 @@ export function update(game, frameDt) {
   if (game.state === 'playing') {
     // While the magic quill is drawing, time slows down so you can aim.
     let t = Math.min(frameDt, 0.1) * (game.drawing ? SLOW_MOTION : 1);
+    // A tiny freeze when you hit something makes the hit feel solid.
+    if (game.hitStop > 0) { game.hitStop -= frameDt; t = 0; }
     while (t > 0) {
       const dt = Math.min(DT, t);
       stepPlaying(game, dt);
@@ -370,6 +428,8 @@ function stepPlaying(game, dt) {
   const level = game.level;
   const pl = level.player;
   const input = game.input;
+  if (level.dragon && updateDragon(game, dt)) return;
+  updateWinds(game, dt);
 
   // Horizontal control.
   // Speed eases in and out instead of jumping straight to full speed.
@@ -515,6 +575,7 @@ function stepPlaying(game, dt) {
     if (rectsOverlap(pl, { x: st.x - 16, y: st.y - 16, w: 32, h: 32 })) {
       st.taken = true;
       game.stars += 1;
+      react(pl, 'cheer', 0.8);
       game.sfx('capture');
       sparkle(game, st.x, st.y, '#f7d04a', 16);
     }
@@ -533,7 +594,23 @@ function stepPlaying(game, dt) {
 
   // Little ones mode: monsters move more slowly.
   updateEnemies(game, game.easy ? dt * 0.55 : dt);
-  updateFriends(game, dt, (f) => sparkle(game, f.x, f.y - 60, '#f7d04a', 22));
+  updateFriends(game, dt, (f) => {
+    sparkle(game, f.x, f.y - 60, '#f7d04a', 22);
+    const move = pageMove(game);
+    if (move && !level.learnedAt) {
+      level.learnedAt = game.time;
+      f.demo = move;
+      f.demoT = -0.8;
+    }
+    react(pl, 'wave', 1.6);
+  });
+  updateColor(game, dt);
+  updateChispa(game, dt);
+  // Garabato gets bored if you leave him alone: he waves at you.
+  const still = pl.onGround && pl.vx === 0 && !input.left && !input.right && !game.drawing;
+  pl.idleT = still ? (pl.idleT || 0) + dt : 0;
+  if (pl.idleT > 7) { react(pl, 'wave', 2.2); pl.idleT = -3; }
+  if (pl.react) { pl.react.t -= dt; if (pl.react.t <= 0) pl.react = null; }
 
   // Hazards.
   for (const th of level.def.thorns) {
@@ -545,7 +622,9 @@ function stepPlaying(game, dt) {
 
   // Portal.
   const po = level.portal;
-  if (po && rectsOverlap(pl, { x: po.x - 22, y: po.y - 90, w: 44, h: 90 })) {
+  // A little boss guards the way out: the portal opens once it is beaten.
+  if (po) po.locked = level.enemies.some((e) => e.big && e.state === 'alive');
+  if (po && !po.locked && rectsOverlap(pl, { x: po.x - 22, y: po.y - 90, w: 44, h: 90 })) {
     sparkle(game, po.x, po.y - 45, '#c9a227', 30);
     setState(game, 'pageTurn');
     game.sfx('portal');
@@ -569,24 +648,27 @@ function updateEnemies(game, dt) {
 
     const ecx = e.x + e.w / 2, ecy = e.y + e.h / 2;
     const dx = pcx - ecx, dy = pcy - ecy;
+    e.hurt = Math.max(0, e.hurt - dt);
     if (e.kind === 'polilla') updateMoth(game, e, dt, dx, dy, pcx, pcy);
-    else if (e.kind === 'tinterito') updateHopper(game, e, dt, dx, dy, level);
+    else if (e.kind === 'tinterito' || e.kind === 'goteron') updateHopper(game, e, dt, dx, dy, level);
+    else if (e.kind === 'nubarron') updateStorm(game, e, dt, dx, dy);
+    else if (e.kind === 'sombrita') updatePounce(game, e, dt, dx, dy, level);
     else updateBlot(game, e, dt, dx, dy, level);
     if (e.y > WORLD_H + 100) e.state = 'gone';
 
     const hit = { x: e.x + 4, y: e.y + 4, w: e.w - 8, h: e.h - 4 };
-    if (!rectsOverlap(pl, hit)) continue;
+    // Nothing can reach you on the dragon's back.
+    if (level.dragon?.state === 'ride' || !rectsOverlap(pl, hit)) continue;
     const stompable = e.kind !== 'borron';
     if (e.boss) {
       knockBack(game, pl.x + pl.w / 2 < e.x + e.w / 2 ? -1 : 1);
       continue;
     }
-    if (stompable && pl.vy > 40 && pl.y + pl.h - e.y < 20) {
-      e.state = 'squashed';
-      game.sfx('stomp');
-      e.t = 0;
+    if (stompable && pl.vy > 40 && pl.y + pl.h - e.y < 20 + (e.big ? 16 : 0)) {
       pl.vy = -STOMP_BOUNCE;
-      splat(game, e.x + e.w / 2, e.y + e.h);
+      hitEnemy(game, e, 'stomp');
+    } else if (e.hurt > 0) {
+      // Just hit: it can't hurt you for a moment.
     } else if (pl.invuln <= 0) {
       die(game, DEATH_BY[e.kind]);
       return;
@@ -738,13 +820,14 @@ function updateShots(game, dt) {
     const byDrawing = level.strokes.some((st) => st.kind === 'line' && st.segs.some((seg) => distToSegment(s.x, s.y, seg) < s.r));
     if (byDrawing && level.finale) level.finale.blocked += 1;
     const blocked = byDrawing || level.terrainSegs.some((seg) => distToSegment(s.x, s.y, seg) < s.r);
+    if (blocked && s.rain) { s.life = 0; continue; }
     if (blocked) {
       s.life = 0;
       splat(game, s.x, s.y);
       game.sfx('blocked');
       continue;
     }
-    if (rectsOverlap(pl, { x: s.x - s.r, y: s.y - s.r, w: s.r * 2, h: s.r * 2 })) {
+    if (level.dragon?.state !== 'ride' && rectsOverlap(pl, { x: s.x - s.r, y: s.y - s.r, w: s.r * 2, h: s.r * 2 })) {
       s.life = 0;
       if (level.finale) {
         // In the last page nothing is lost: the ink just pushes you back.
@@ -753,7 +836,7 @@ function updateShots(game, dt) {
         continue;
       }
       if (pl.invuln > 0) continue;
-      die(game, '¡Ay! Te ha manchado la tinta del Borrón');
+      die(game, s.msg || '¡Ay! Te ha manchado la tinta del Borrón');
       return;
     }
   }
@@ -790,6 +873,7 @@ function updateFinale(game, dt) {
 }
 
 function die(game, message) {
+  buzz(game, 120);
   game.sfx('die');
   game.deathMessage = message;
   const pl = game.level.player;
@@ -913,23 +997,30 @@ export function render(ctx, game, viewW) {
   ctx.save();
   ctx.translate(-game.camX, 0);
   draw.hints(ctx, level.def.hints, game.touch);
-  if (learn && level.def.moveHint) {
+  if (learn && level.def.moveHint && level.learnedAt) {
     const h = draw.moveHint(learn);
     if (h) draw.hints(ctx, [{ ...level.def.moveHint, ...h }], game.touch);
   }
+  if (!level.def.finale) draw.blotPeek(ctx, game.camX, vw, level.color ?? 1, game.time);
   for (const t of level.def.terrain) draw.terrain(ctx, t, level.def.theme, level.def.world);
   for (const th of level.def.thorns) draw.thorns(ctx, th);
   if (level.portal) draw.portal(ctx, level.portal, game.time);
   for (const m of level.movers) draw.mover(ctx, m, level.def.theme, game.time);
+  // The Blot has eaten the colours: the page starts grey and comes back to life as you go.
+  draw.washOut(ctx, game.camX, vw, level.color ?? 1);
   for (const st of level.stars) if (!st.taken) draw.hiddenStar(ctx, st, game.time);
   for (const d of level.drops) if (!d.taken) draw.inkDrop(ctx, d, game.time);
   for (const s of level.strokes) draw.stroke(ctx, s, game.time);
   if (game.drawing) draw.liveStroke(ctx, game.drawing.points, game.time);
+  for (const w of level.winds) draw.wind(ctx, w, game.time);
+  if (level.dragon) draw.dragon(ctx, level.dragon, game.time);
   if (game.state !== 'help') drawFriends(ctx, game, game.time);
   for (const e of level.enemies) draw.enemy(ctx, e, game.time);
   for (const s of level.shots) draw.inkShot(ctx, s, game.time);
   if (game.state === 'help') drawHelp(ctx, game);
   else if (pl.invuln <= 0 || Math.floor(game.time * 12) % 2 === 0) draw.player(ctx, pl, game.time);
+  if (game.chispa && game.state !== 'help') draw.chispa(ctx, game.chispa, game.time);
+  if (game.friendsRun) draw.friendsRun(ctx, game.friendsRun, game.camX, vw, (kid, x, y, t) => drawKidRun(ctx, kid, x, y, t));
   for (const p of game.particles) draw.particle(ctx, p);
   ctx.restore();
   draw.foreground(ctx, level.def.theme, game.camX, vw, game.levelIndex, level.def.width);
@@ -946,7 +1037,9 @@ export function render(ctx, game, viewW) {
 
   draw.hud(ctx, viewW, level.ink / INK_MAX, -1, level.def, game.stars);
   if (game.stateTime < 2.2 && game.state === 'playing') draw.pageTitle(ctx, viewW, level.def, game.stateTime);
-  if (learn && game.state === 'playing') draw.moveCard(ctx, viewW, learn, game.stateTime - 2.3, game.touch);
+  if (learn && level.learnedAt && game.state === 'playing') {
+    draw.moveCard(ctx, viewW, learn, game.time - level.learnedAt - 0.6, game.touch, friendKind(level));
+  }
   if (game.state === 'paused') draw.banner(ctx, viewW, tx(game.touch ? 'pauseTouch' : 'pause'), 1);
   if (game.state === 'pageTurn') draw.pageTurn(ctx, viewW, game.stateTime / 1.4);
   if (game.state === 'blank') {
@@ -995,7 +1088,10 @@ export function togglePause(game) {
 }
 
 export function restartPage(game) {
-  if (game.state === 'playing' || game.state === 'paused') startLevel(game, game.levelIndex);
+  if (game.state === 'playing' || game.state === 'paused') {
+    game.stars = game.starsAtPage ?? game.stars;
+    startLevel(game, game.levelIndex);
+  }
 }
 
 // ---------- moves learned page by page ----------
@@ -1012,7 +1108,10 @@ export const MOVES = [
 
 export function knowsMove(game, id) {
   const m = MOVES.find((mv) => mv.id === id);
-  return Boolean(m) && (game.allMoves || game.levelIndex >= m.page);
+  if (!m) return false;
+  if (game.allMoves || game.levelIndex > m.page || m.page === 0) return true;
+  // On its own page, a move is learned from the friend who waits there.
+  return game.levelIndex === m.page && Boolean(game.level?.learnedAt);
 }
 
 // The move this page teaches, if any.
@@ -1024,6 +1123,7 @@ export function pageMove(game) {
 // Landing a star stomp sends a ring of light that lifts nearby monsters away in bubbles.
 function poundWave(game, x, y) {
   const level = game.level;
+  buzz(game, 35);
   game.sfx('land');
   dust(game, x - 20, y);
   dust(game, x + 20, y);
@@ -1032,11 +1132,298 @@ function poundWave(game, x, y) {
   for (const e of level.enemies) {
     if (e.state !== 'alive' || e.boss) continue;
     const ex = e.x + e.w / 2, ey = e.y + e.h / 2;
-    if (Math.abs(ex - x) < POUND_REACH && Math.abs(ey - y) < 120) {
+    if (Math.abs(ex - x) < POUND_REACH + e.w / 2 && Math.abs(ey - y) < 120 + e.h / 2) {
+      if (e.hp > 1) { hitEnemy(game, e, 'bubble'); continue; }
+      if (e.kind === 'nubarron') calmCloud(game, e);
       e.state = 'bubble';
       e.t = 0;
       game.sfx('capture');
       sparkle(game, ex, ey, '#c9a227', 14);
     }
   }
+}
+
+// ---------- colour, Chispa and Garabato's little reactions ----------
+
+function react(pl, pose, time) {
+  pl.react = { pose, t: time };
+}
+
+// Who taught the move, for the card: "a present from your friend / your brother".
+function friendKind(level) {
+  const f = level.friends.find((fr) => fr.demo);
+  if (!f) return 'amiga';
+  return f.who === 'hermano' ? 'hermano' : f.who.startsWith('amigo') ? 'amigo' : 'amiga';
+}
+
+// Colour comes back as you go further, and with a big wave when you meet your friend.
+function updateColor(game, dt) {
+  const level = game.level;
+  const pl = level.player;
+  level.maxX = Math.max(level.maxX || 0, pl.x);
+  const met = level.friends.length ? level.friends.filter((f) => f.met).length / level.friends.length : 1;
+  const target = Math.min(1, 0.15 + 0.55 * (level.maxX / level.def.width) + 0.3 * met);
+  level.color = level.color ?? 0.15;
+  level.color += (target - level.color) * (1 - Math.exp(-dt * 1.4));
+}
+
+// Chispa, the little spark, flies with Garabato. When a hidden star is near, she goes
+// and waits by it, glowing, so little players can find them.
+function updateChispa(game, dt) {
+  const level = game.level;
+  const pl = level.player;
+  if (!game.chispa) game.chispa = { x: pl.x - 30, y: pl.y - 30, dir: 1, seek: null };
+  const c = game.chispa;
+  const px = pl.x + pl.w / 2, py = pl.y;
+  let near = null, best = 240;
+  for (const st of level.stars) {
+    if (st.taken) continue;
+    const d = Math.hypot(st.x - px, (st.y - py) * 1.3);
+    if (d < best) { best = d; near = st; }
+  }
+  c.seek = near;
+  const tx = near ? near.x + Math.cos(game.time * 3) * 22 : px - pl.facing * 42 + Math.sin(game.time * 1.7) * 10;
+  const ty = near ? near.y - 10 + Math.sin(game.time * 3) * 12 : py - 22 + Math.sin(game.time * 2.3) * 9;
+  const k = 1 - Math.exp(-dt * (near ? 3 : 4.5));
+  const nx = c.x + (tx - c.x) * k;
+  if (Math.abs(nx - c.x) > 0.2) c.dir = Math.sign(nx - c.x);
+  c.x = nx;
+  c.y += (ty - c.y) * k;
+  if (Math.random() < dt * (near ? 14 : 6)) mote(game, c.x, c.y + 6);
+}
+
+// ---------- Goterones, Nubarrones, Sombritas and little bosses ----------
+
+// One hit on an enemy: little bosses take three, and flash and jump back between them.
+function hitEnemy(game, e, how) {
+  if (e.hurt > 0) return;
+  e.hp -= 1;
+  game.hitStop = 0.07;
+  buzz(game, e.hp > 0 ? 25 : 40);
+  if (e.hp > 0) {
+    e.hurt = 0.8;
+    game.sfx('stomp');
+    sparkle(game, e.x + e.w / 2, e.y + e.h / 2, '#f7d04a', 14);
+    e.vx = (e.x + e.w / 2 < game.level.player.x ? -1 : 1) * 200;
+    e.mode = e.kind === 'polilla' ? 'return' : 'patrol';
+    return;
+  }
+  if (e.big) {
+    game.shake = 0.3;
+    for (const c of ['#ff6b6b', '#f7d04a', '#5cc9a7', '#6b8cff', '#b06bff']) sparkle(game, e.x + e.w / 2, e.y + e.h / 2, c, 8);
+  }
+  if (e.kind === 'nubarron') { calmCloud(game, e); e.state = 'gone'; return; }
+  if (how === 'bubble') { e.state = 'bubble'; e.t = 0; game.sfx('capture'); return; }
+  e.state = 'squashed';
+  game.sfx('stomp');
+  e.t = 0;
+  splat(game, e.x + e.w / 2, e.y + e.h);
+}
+
+// Phones buzz a little when you hit something (where the browser allows it).
+function buzz(game, ms) {
+  if (game.touch && navigator.vibrate) {
+    try { navigator.vibrate(ms); } catch { /* not allowed */ }
+  }
+}
+
+// A calmed storm cloud turns white and happy, and stays as a cloud you can stand on.
+function calmCloud(game, e) {
+  const level = game.level;
+  const w = Math.max(110, e.w * 1.1);
+  const m = { x: e.x + e.w / 2 - w / 2, y: e.y + e.h * 0.55, w, dx: 0, dy: -8, period: 3, skin: 'nubarron-6' };
+  level.movers.push({ ...m, cx: m.x, cy: m.y });
+  sparkle(game, e.x + e.w / 2, e.y + e.h / 2, '#ffffff', 20);
+  game.sfx('capture');
+}
+
+// Storm cloud: drifts above, frowns, then rains ink for a moment.
+function updateStorm(game, e, dt, dx, dy) {
+  e.x = e.baseX + Math.sin(e.t * 0.6) * (e.range || 120);
+  e.y = e.baseY + Math.sin(e.t * 1.7) * 8;
+  e.dir = Math.cos(e.t * 0.6) > 0 ? 1 : -1;
+  if (e.mode === 'patrol') {
+    setAnim(e, 'fly');
+    if (e.cooldown <= 0 && Math.abs(dx) < 260) { e.mode = 'warn'; setAnim(e, 'warn'); }
+  } else if (e.mode === 'warn') {
+    if (e.animT > 0.7) { e.mode = 'rain'; setAnim(e, 'rain'); }
+  } else if (e.mode === 'rain') {
+    e.drip = (e.drip || 0) + dt;
+    while (e.drip > 0.09) {
+      e.drip -= 0.09;
+      game.level.shots.push({ x: e.x + 12 + Math.random() * (e.w - 24), y: e.y + e.h * 0.8, vx: 0, vy: 120, r: e.big ? 7 : 5, life: 3, msg: DEATH_BY.nubarron, rain: true });
+    }
+    if (e.animT > (e.big ? 2 : 1.4)) { e.mode = 'patrol'; e.cooldown = e.big ? 1.6 : 2.6; }
+  }
+}
+
+// Shadow cat: prowls, bristles when you come near, then pounces.
+function updatePounce(game, e, dt, dx, dy, level) {
+  if (e.mode === 'arch') {
+    e.vx = 0;
+    if (e.animT > (e.big ? 0.45 : 0.6)) {
+      e.mode = 'leap';
+      e.vy = -430;
+      e.vx = e.dir * (e.big ? 360 : 300);
+      e.onGround = false;
+      setAnim(e, 'jump');
+      game.sfx('hop');
+    }
+  } else if (e.mode === 'leap') {
+    if (e.onGround && e.vy >= 0) { e.mode = 'patrol'; e.cooldown = e.big ? 1.2 : 2; setAnim(e, 'walk'); }
+  } else {
+    e.vx = e.dir * (e.big ? 90 : 75);
+    setAnim(e, 'walk');
+    if (e.cooldown <= 0 && e.onGround && Math.abs(dx) < 220 && Math.abs(dy) < 90) {
+      e.dir = dx > 0 ? 1 : -1;
+      e.mode = 'arch';
+      setAnim(e, 'arch');
+    }
+  }
+  const keep = e.vx;
+  stepBody(e, dt, level.segments);
+  if (e.mode === 'leap' && !e.onGround) e.vx = keep;
+  if (e.mode !== 'patrol') return;
+  if (e.hitWall) e.dir = -e.dir;
+  else if (e.x < e.minX) e.dir = 1;
+  else if (e.x + e.w > e.maxX) e.dir = -1;
+}
+
+// ---------- the rainbow dragon ----------
+
+// Waits hovering; touch it and it carries you along its path, then flies away.
+// Returns true while you are riding, so the usual controls rest.
+function updateDragon(game, dt) {
+  const level = game.level;
+  const d = level.dragon;
+  const pl = level.player;
+  d.t += dt;
+  if (d.state === 'wait') {
+    d.cx = d.x;
+    d.cy = d.y + Math.sin(d.t * 2) * 8;
+    if (Math.abs(pl.x + pl.w / 2 - d.cx) < 60 && Math.abs(pl.y + pl.h - d.cy) < 70) {
+      d.state = 'ride';
+      d.t = 0;
+      game.sfx('spring');
+      sparkle(game, d.cx, d.cy, '#f7d04a', 16);
+      react(pl, 'cheer', 1);
+    }
+    return false;
+  }
+  if (d.state === 'ride') {
+    const u = Math.min(1, d.t / d.time);
+    const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+    const pos = bezier(d.path, e);
+    d.cx = pos.x;
+    d.cy = pos.y + Math.sin(d.t * 6) * 4;
+    Object.assign(pl, { x: d.cx - pl.w / 2 - 6, y: d.cy - pl.h - 6, vx: 0, vy: 0, onGround: true, facing: 1, coyote: 0 });
+    pl.runMix = 0;
+    pl.airMix = 0;
+    game.input.jumpPressed = false;
+    if (Math.random() < dt * 30) mote(game, d.cx - 40, d.cy + 10, ['#ff9a9a', '#ffe08a', '#9ae6c4', '#9ab8ff'][Math.floor(Math.random() * 4)]);
+    for (const st of level.stars) {
+      if (!st.taken && rectsOverlap(pl, { x: st.x - 22, y: st.y - 22, w: 44, h: 44 })) {
+        st.taken = true;
+        game.stars += 1;
+        game.sfx('capture');
+        sparkle(game, st.x, st.y, '#f7d04a', 16);
+      }
+    }
+    updateEnemies(game, dt);
+    updateColor(game, dt);
+    updateChispa(game, dt);
+    if (u >= 1) {
+      d.state = 'leave';
+      d.t = 0;
+      pl.onGround = false;
+      pl.vy = -200;
+    }
+    return true;
+  }
+  // Flies away, up into the sky.
+  d.cx += 260 * dt;
+  d.cy -= 160 * dt;
+  if (d.t > 3) level.dragon = null;
+  return false;
+}
+
+function bezier(pts, t) {
+  let ps = pts;
+  while (ps.length > 1) {
+    const next = [];
+    for (let i = 0; i < ps.length - 1; i++) next.push({ x: ps[i].x + (ps[i + 1].x - ps[i].x) * t, y: ps[i].y + (ps[i + 1].y - ps[i].y) * t });
+    ps = next;
+  }
+  return ps[0];
+}
+
+// ---------- spiral of wind and heart of friends ----------
+
+const WIND_PAGE = 2;
+const HEART_PAGE = 4;
+const WIND_TIME = 4.5;
+
+// A spiral becomes a little whirlwind: it lifts Garabato high and blows monsters away.
+function makeWind(game, points) {
+  const level = game.level;
+  const b = bbox(points);
+  level.winds.push({ x: b.minX + b.w / 2, top: b.minY - 220, bottom: b.maxY + 30, half: Math.max(45, b.w / 2), t: WIND_TIME });
+  game.sfx('springMade');
+  sparkle(game, b.minX + b.w / 2, b.minY, '#9ad8ff', 14);
+  remember(game, points, b);
+}
+
+function updateWinds(game, dt) {
+  const level = game.level;
+  const pl = level.player;
+  for (const w of level.winds) {
+    w.t -= dt;
+    const inside = (x, y) => Math.abs(x - w.x) < w.half && y > w.top && y < w.bottom + 60;
+    if (inside(pl.x + pl.w / 2, pl.y + pl.h)) {
+      pl.vy = Math.max(pl.vy - 3200 * dt, -430);
+      pl.onGround = false;
+      pl.pound = false;
+    }
+    for (const e of level.enemies) {
+      if (e.state !== 'alive' || e.boss || !inside(e.x + e.w / 2, e.y + e.h / 2)) continue;
+      if (e.hp > 1) { hitEnemy(game, e, 'bubble'); continue; }
+      if (e.kind === 'nubarron') { calmCloud(game, e); e.state = 'gone'; continue; }
+      e.state = 'bubble';
+      e.t = 0;
+      game.sfx('capture');
+    }
+  }
+  level.winds = level.winds.filter((w) => w.t > 0);
+  if (game.friendsRun) {
+    game.friendsRun.t += dt;
+    if (game.friendsRun.t > 3) game.friendsRun = null;
+  }
+}
+
+// A heart calls every friend met so far: they run across the page together,
+// the monsters float away in bubbles, and you get one more try. Once per page.
+function callFriends(game, points) {
+  const level = game.level;
+  const b = bbox(points);
+  level.heartUsed = true;
+  const kids = LEVELS.slice(0, game.levelIndex + 1).flatMap((def) => (def.friends || []).map((f) => f.who));
+  game.friendsRun = { t: 0, kids, y: level.player.y + level.player.h };
+  game.lives = Math.min(5, game.lives + 1);
+  for (const e of level.enemies) {
+    if (e.state !== 'alive' || e.boss) continue;
+    if (Math.abs(e.x - level.player.x) > 900) continue;
+    if (e.hp > 1) { e.hurt = 0; hitEnemy(game, e, 'bubble'); continue; }
+    if (e.kind === 'nubarron') { calmCloud(game, e); e.state = 'gone'; continue; }
+    e.state = 'bubble';
+    e.t = 0;
+  }
+  for (let i = 0; i < 6; i++) sparkle(game, b.minX + Math.random() * b.w, b.minY + Math.random() * b.h, '#ff7a9a', 4);
+  game.sfx('capture');
+  buzz(game, 60);
+  react(level.player, 'cheer', 1.5);
+  remember(game, points, b);
+}
+
+function drawKidRun(ctx, kid, x, y, t) {
+  drawKid(ctx, kid, x, y, 92, t, { run: true });
 }
