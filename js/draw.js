@@ -652,23 +652,23 @@ function offsetLine(points, d) {
 
 const RAINBOW = ['#e8434b', '#f3913a', '#f7d04a', '#5cbf5a', '#3f8fe0', '#8a5ad6'];
 
-// Magic ink: everything drawn becomes a rainbow ribbon with twinkling glitter.
-function magicInk(ctx, points, time, width = 6) {
+// Magic ink: a golden ribbon of light full of twinkling stars in Lucas's rainbow colours.
+function magicInk(ctx, points, time, width = 5) {
   if (points.length < 2) return;
-  const band = Math.max(1.4, width * 0.42);
-  line(ctx, points, '#ffffff', band * RAINBOW.length + 4, 0.35);
-  RAINBOW.forEach((c, k) => {
-    const d = (k - (RAINBOW.length - 1) / 2) * band;
-    line(ctx, offsetLine(points, d), c, band + 0.6);
-  });
-  let acc = 0;
+  line(ctx, points, '#f5c84c', width + 9, 0.18);
+  line(ctx, points, '#8a5a10', width + 2);
+  line(ctx, points, '#f2b93b', width);
+  line(ctx, points.map((p) => ({ x: p.x - 0.5, y: p.y - 0.8 })), '#fff1bf', width * 0.35, 0.95);
+  let acc = 0, n = 0;
   for (let i = 1; i < points.length; i++) {
     acc += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
-    if (acc > 34) {
-      acc = 0;
-      const tw = Math.sin(time * 4 + i * 1.7);
-      if (tw > 0) star(ctx, points[i].x, points[i].y - 6, 1.5 + tw * 2.8, '#fffbe6');
-    }
+    if (acc < 16) continue;
+    acc = 0;
+    n++;
+    const tw = 0.55 + 0.45 * Math.sin(time * 3.5 + n * 1.9);
+    const off = (n % 2 ? -1 : 1) * (3 + (n % 3) * 2);
+    star(ctx, points[i].x, points[i].y + off, 2 + tw * 3, RAINBOW[n % RAINBOW.length]);
+    if (n % 3 === 0) star(ctx, points[i].x + 3, points[i].y + off - 6, 1 + tw * 1.6, '#fffbe6');
   }
 }
 
