@@ -103,56 +103,131 @@ function codeKid(ctx, who, cx, feet, h, time, wave, flip = false, reach = false)
 }
 
 // Draws one friend standing on the ground. `flip` makes a painted picture face left.
-export function drawKid(ctx, who, cx, feet, h, time, { flip = false, wave = false, reach = false } = {}) {
+// Cut-out animation for one painted picture: breathe and sway when still, little hops
+// while waiting, happy jumps when cheering, a bouncy lean when running.
+function moves(mode, time) {
+  let hop = 0, sx = 1, sy = 1 + Math.sin(time * 2.4) * 0.02, rot = Math.sin(time * 1.3) * 0.03;
+  if (mode === 'wave') {
+    const ph = (time * 0.8) % 1;
+    if (ph < 0.28) {
+      const k = Math.sin((ph / 0.28) * Math.PI);
+      hop = k * 9;
+      sy = 1 + k * 0.05;
+      sx = 1 - k * 0.03;
+    } else if (ph < 0.34) {
+      sy = 0.94; sx = 1.05; // landing squash
+    }
+  } else if (mode === 'cheer') {
+    const k = Math.abs(Math.sin(time * 6.5));
+    hop = k * 14;
+    sy = 0.94 + k * 0.1;
+    sx = 1.04 - k * 0.06;
+    rot = Math.sin(time * 6.5) * 0.06;
+  } else if (mode === 'run') {
+    hop = Math.abs(Math.sin(time * 13)) * 6;
+    rot = 0.1;
+    sy = 1 - Math.abs(Math.cos(time * 13)) * 0.04;
+  } else if (mode === 'reach') {
+    rot = 0;
+    sy = 1 + Math.sin(time * 2) * 0.01;
+  }
+  return { hop, sx, sy, rot };
+}
+
+export function drawKid(ctx, who, cx, feet, h, time, { flip = false, wave = false, reach = false, cheer = false, run = false } = {}) {
   const painted = (reach && img(`amigo-${who}-mano`)) || img(`amigo-${who}`);
-  const bob = reach ? 0 : Math.sin(time * 2.4 + cx) * 1.2;
-  if (painted) sprite(ctx, painted, cx, feet + 2 + bob, h, flip);
-  else codeKid(ctx, who, cx, feet + bob, h, time, wave, flip, reach);
+  const mode = reach ? 'reach' : run ? 'run' : cheer ? 'cheer' : wave ? 'wave' : 'idle';
+  const m = moves(mode, time + cx * 0.013);
+  if (painted) {
+    if (m.hop > 1) {
+      ctx.fillStyle = 'rgba(20, 10, 30, 0.18)';
+      ctx.beginPath();
+      ctx.ellipse(cx, feet, 14 - m.hop * 0.4, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    sprite(ctx, painted, cx, feet + 2 - m.hop, h, flip, m.sx, m.sy, (flip ? -1 : 1) * m.rot);
+  } else {
+    codeKid(ctx, who, cx, feet - m.hop, h, time, wave || cheer, flip, reach);
+  }
 }
 
 export function drawFriends(ctx, game, time) {
   const pl = game.level.player;
   for (const f of game.level.friends) {
     const flip = pl.x + pl.w / 2 < f.x;
-    drawKid(ctx, f.who, f.x, f.y, 92, time + f.t, { flip, wave: f.talk > 0 || !f.met });
-    if (f.talk > 0) bubble(ctx, f.x, f.y - 112, time, Math.min(1, f.talk * 2));
+    drawKid(ctx, f.who, f.x, f.y, 92, time + f.t, { flip, wave: !f.met, cheer: f.talk > 0 });
+    if (f.talk > 0) bubble(ctx, f.x, f.y - 118, time, Math.min(1, f.talk * 2), Math.min(1, (4.5 - f.talk) * 2.5));
     else if (!f.met) star(ctx, f.x, f.y - 128 + Math.sin(time * 4) * 4, 6, '#f7d04a');
   }
 }
 
-// A speech bubble with pictures instead of words: a heart and a rainbow (the gift).
-function bubble(ctx, x, y, time, alpha) {
+// A speech bubble made of a magic cloud, with pictures instead of words: a beating heart
+// and a little rainbow (the gift). It pops in with a bounce and trails puffs down to the friend.
+function bubble(ctx, x, y, time, alpha, pop) {
+  const e = pop >= 1 ? 1 : 1 + Math.sin(pop * Math.PI * 2.5) * (1 - pop) * 0.35 - (1 - pop) * 0.6;
+  const s = Math.max(0.2, e);
   ctx.save();
   ctx.globalAlpha = alpha;
-  const w = 96, h = 56;
-  ctx.fillStyle = '#fffaf0';
-  roundRect(ctx, x - w / 2, y - h, w, h, 16);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(x - 8, y - 1);
-  ctx.lineTo(x, y + 10);
-  ctx.lineTo(x + 8, y - 1);
-  ctx.fill();
-  ctx.strokeStyle = '#3a2a6b';
-  ctx.lineWidth = 2;
-  roundRect(ctx, x - w / 2, y - h, w, h, 16);
-  ctx.stroke();
-  const beat = 1 + Math.sin(time * 6) * 0.08;
-  heartIcon(ctx, x - 22, y - 28, 13 * beat);
-  rainbowIcon(ctx, x + 22, y - 18, 16);
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  // Trail of small puffs down to the friend.
+  for (const [px, py, r] of [[-4, 14, 6], [-10, 26, 4]]) {
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#c3b3ee';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+  // The cloud: overlapping puffs, lit from above, with a soft lilac rim.
+  const puffs = [[-34, -18, 20], [-12, -32, 24], [16, -30, 22], [36, -14, 19], [14, -4, 22], [-16, -4, 20]];
+  ctx.fillStyle = '#c3b3ee';
+  for (const [px, py, r] of puffs) {
+    ctx.beginPath();
+    ctx.arc(px, py, r + 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const g = ctx.createLinearGradient(0, -56, 0, 18);
+  g.addColorStop(0, '#ffffff');
+  g.addColorStop(1, '#efe8fb');
+  ctx.fillStyle = g;
+  for (const [px, py, r] of puffs) {
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Pictures: a beating heart and a rainbow.
+  const beat = 1 + Math.max(0, Math.sin(time * 7)) * 0.12;
+  heartIcon(ctx, -16, -18, 12 * beat);
+  rainbowIcon(ctx, 20, -10, 15);
+  // Sparkles around the cloud.
+  for (let i = 0; i < 4; i++) {
+    const a = time * 2 + i * 1.6;
+    star(ctx, Math.cos(a) * 58, -18 + Math.sin(a) * 30, 2 + Math.max(0, Math.sin(time * 5 + i)) * 2.5,
+      ['#f7d04a', '#e8434b', '#3f8fe0', '#8a5ad6'][i]);
+  }
   ctx.restore();
 }
 
 export function heartIcon(ctx, x, y, r) {
-  ctx.fillStyle = '#e8434b';
+  const g = ctx.createLinearGradient(x, y - r, x, y + r);
+  g.addColorStop(0, '#ff7b8a');
+  g.addColorStop(1, '#d42e4a');
+  ctx.fillStyle = g;
   ctx.beginPath();
   ctx.moveTo(x, y + r * 0.8);
   ctx.bezierCurveTo(x - r * 1.4, y - r * 0.2, x - r * 0.7, y - r * 1.2, x, y - r * 0.4);
   ctx.bezierCurveTo(x + r * 0.7, y - r * 1.2, x + r * 1.4, y - r * 0.2, x, y + r * 0.8);
   ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.7)';
+  ctx.beginPath();
+  ctx.ellipse(x - r * 0.45, y - r * 0.35, r * 0.2, r * 0.13, -0.6, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 function rainbowIcon(ctx, x, y, r) {
+  ctx.lineCap = 'butt';
   ['#e8434b', '#f3913a', '#f7d04a', '#5cbf5a', '#3f8fe0', '#8a5ad6'].forEach((c, i) => {
     ctx.strokeStyle = c;
     ctx.lineWidth = 2.6;
@@ -160,6 +235,15 @@ function rainbowIcon(ctx, x, y, r) {
     ctx.arc(x, y, r - i * 2.4, Math.PI, 0);
     ctx.stroke();
   });
+  // Little clouds at the feet of the rainbow.
+  ctx.fillStyle = '#ffffff';
+  for (const side of [-1, 1]) {
+    for (const [dx, dy, rr] of [[-3, 0, 4], [2, -2, 4.5], [6, 1, 3.5]]) {
+      ctx.beginPath();
+      ctx.arc(x + side * (r - 6) + dx, y + 1 + dy, rr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
 }
 
 // Lucas has fallen: his brother runs in and gives him his hand, the others come behind,
@@ -175,12 +259,12 @@ export function drawHelpScene(ctx, spot, t, total, time) {
     const a = arrive(0.5 + i * 0.15);
     if (a <= 0) return;
     const x = lx - 150 - i * 34 - (1 - a) * 300;
-    drawKid(ctx, who, x, feet, 80, time + i, { wave: a >= 1 });
+    drawKid(ctx, who, x, feet, 80, time + i, { run: a < 1, cheer: a >= 1 && t > 2.4, wave: a >= 1 });
   });
   const am = arrive(0.2);
   const mx = lx - 52 - (1 - am) * 320;
   const reaching = t > 1.1;
-  drawKid(ctx, 'hermano', mx, feet, 92, time, { reach: reaching, wave: false });
+  drawKid(ctx, 'hermano', mx, feet, 92, time, { reach: reaching && t < total - 0.6, run: !reaching, cheer: t >= total - 0.6 });
   if (reaching && t < total - 0.4) heartIcon(ctx, (mx + lx) / 2, feet - 105 - Math.sin(time * 4) * 4, 11);
 
   // Lucas: lying down, then lifted up by the hand.

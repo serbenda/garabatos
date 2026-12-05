@@ -1,4 +1,4 @@
-import { classifyStroke, toSegments, bbox, pathLength, pointInPolygon, rectsOverlap, resample, dist } from './geometry.js';
+import { classifyStroke, toSegments, segmentYAt, bbox, pathLength, pointInPolygon, rectsOverlap, resample, dist } from './geometry.js';
 import { stepBody } from './physics.js';
 import { LEVELS } from './levels.js';
 import * as draw from './draw.js';
@@ -44,14 +44,37 @@ export function createGame() {
     particles: [],
     sfx: () => {},       // sound hook, set by main.js
     album: [],           // the player's drawings, for the keepsake page
+    stars: 0,            // hidden stars found, painted in the sky at the end
     face: null,          // the face the player drew for the Blot
     redraw: null,
     storyIndex: 0,
   };
 }
 
+// Height of the ground right under x, closest to `near` (for placing friends and the portal).
+function groundAt(segs, x, near = 440) {
+  let best = null;
+  for (const s of segs) {
+    if (s.wall) continue;
+    const y = segmentYAt(s, x);
+    if (y !== null && (best === null || Math.abs(y - near) < Math.abs(best - near))) best = y;
+  }
+  return best === null ? near : best;
+}
+
+// A mover's position at time t: it glides out and back with an easy-in-out.
+function moverAt(m, t) {
+  const k = 0.5 - 0.5 * Math.cos((2 * Math.PI * t) / m.period);
+  return { x: m.x + m.dx * k, y: m.y + m.dy * k };
+}
+
+function moverSeg(m) {
+  return { x1: m.cx, y1: m.cy, x2: m.cx + m.w, y2: m.cy, wall: false, mover: m };
+}
+
 function makeLevel(def) {
   const terrainSegs = def.terrain.flatMap((t) => toSegments(t.points));
+  const friends = makeFriends(def).map((f) => ({ ...f, y: groundAt(terrainSegs, f.x, f.y || 440) }));
   return {
     def,
     terrainSegs,
@@ -61,8 +84,12 @@ function makeLevel(def) {
     drops: def.drops.map((d) => ({ x: d.x, y: d.y, taken: false })),
     enemies: def.enemies.map((e) => makeEnemy(e)),
     shots: [],
-    friends: makeFriends(def),
+    friends,
     safe: { x: def.start.x, y: def.start.y },
+    movers: (def.movers || []).map((m) => ({ ...m, cx: m.x, cy: m.y })),
+    portal: def.portal ? { x: def.portal.x, y: groundAt(terrainSegs, def.portal.x, def.portal.y) } : null,
+    stars: (def.stars || []).map((s) => ({ x: s.x, y: s.y, taken: false })),
+    clock: 0,
     finale: def.finale ? { phase: 'fight', blocked: 0, t: 0 } : null,
     player: {
       x: def.start.x, y: def.start.y, w: 22, h: 46, vx: 0, vy: 0,
@@ -98,6 +125,7 @@ export function startGame(game) {
   game.lives = START_LIVES;
   game.album = [];
   game.face = null;
+  game.stars = 0;
   if (finale.hasStory()) {
     game.storyIndex = 0;
     setState(game, 'story');
@@ -320,12 +348,24 @@ function stepPlaying(game, dt) {
   const wasGround = pl.onGround;
   const fallSpeed = pl.vy;
   pl.invuln = Math.max(0, pl.invuln - dt);
-  stepBody(pl, dt, level.segments);
+  // Moving clouds carry whoever stands on them.
+  level.clock += dt;
+  for (const m of level.movers) {
+    const pos = moverAt(m, level.clock);
+    const dxm = pos.x - m.cx, dym = pos.y - m.cy;
+    const riding = pl.onGround && Math.abs(pl.y + pl.h - m.cy) < 3 && pl.x + pl.w > m.cx && pl.x < m.cx + m.w;
+    m.cx = pos.x;
+    m.cy = pos.y;
+    if (riding) { pl.x += dxm; pl.y += dym; }
+  }
+  const solid = level.movers.length ? level.segments.concat(level.movers.map(moverSeg)) : level.segments;
+  stepBody(pl, dt, solid);
+  pl.onMover = pl.onGround && level.movers.some((m) => Math.abs(pl.y + pl.h - m.cy) < 2 && pl.x + pl.w > m.cx && pl.x < m.cx + m.w);
   if (!wasGround && pl.onGround && fallSpeed > 380) dust(game, pl.x + pl.w / 2, pl.y + pl.h);
   if (!wasGround && pl.onGround && fallSpeed > 380) game.sfx('land');
   if (!wasGround && pl.onGround) pl.land = Math.min(1, fallSpeed / 900);
   // Remember the last calm spot on the ground: that is where friends help Lucas up.
-  if (pl.onGround && pl.knock <= 0) {
+  if (pl.onGround && pl.knock <= 0 && !pl.onMover) {
     const calm = level.enemies.every((e) => e.state !== 'alive' || Math.abs(e.x + e.w / 2 - (pl.x + pl.w / 2)) > 170)
       && level.def.thorns.every((th) => pl.x + pl.w < th.x1 - 40 || pl.x > th.x2 + 40);
     if (calm) level.safe = { x: pl.x, y: pl.y };
@@ -352,6 +392,17 @@ function stepPlaying(game, dt) {
     }
   }
 
+  // Hidden stars: each one found goes to Lucas's sky at the end.
+  for (const st of level.stars) {
+    if (st.taken) continue;
+    if (rectsOverlap(pl, { x: st.x - 16, y: st.y - 16, w: 32, h: 32 })) {
+      st.taken = true;
+      game.stars += 1;
+      game.sfx('capture');
+      sparkle(game, st.x, st.y, '#f7d04a', 16);
+    }
+  }
+
   // Ink drops.
   for (const d of level.drops) {
     if (d.taken) continue;
@@ -375,7 +426,7 @@ function stepPlaying(game, dt) {
   if (level.finale) updateFinale(game, dt);
 
   // Portal.
-  const po = level.def.portal;
+  const po = level.portal;
   if (po && rectsOverlap(pl, { x: po.x - 22, y: po.y - 90, w: 44, h: 90 })) {
     sparkle(game, po.x, po.y - 45, '#c9a227', 30);
     setState(game, 'pageTurn');
@@ -703,7 +754,7 @@ export function render(ctx, game, viewW) {
   if (game.state === 'gift') return finale.renderGift(ctx, game, viewW);
   if (game.state === 'credits') return finale.renderCredits(ctx, game, viewW, draw.background);
   if (game.state === 'keepsake') {
-    finale.renderSky(ctx, { stateTime: SKY_TIME, time: game.time, face: game.face }, viewW);
+    finale.renderSky(ctx, { stateTime: SKY_TIME, time: game.time, face: game.face, stars: game.stars }, viewW);
     ctx.fillStyle = 'rgba(20, 12, 35, 0.5)';
     ctx.fillRect(0, 0, viewW, WORLD_H);
     return;
@@ -726,7 +777,9 @@ export function render(ctx, game, viewW) {
   draw.hints(ctx, level.def.hints);
   for (const t of level.def.terrain) draw.terrain(ctx, t, level.def.theme);
   for (const th of level.def.thorns) draw.thorns(ctx, th);
-  if (level.def.portal) draw.portal(ctx, level.def.portal, game.time);
+  if (level.portal) draw.portal(ctx, level.portal, game.time);
+  for (const m of level.movers) draw.mover(ctx, m, level.def.theme, game.time);
+  for (const st of level.stars) if (!st.taken) draw.hiddenStar(ctx, st, game.time);
   for (const d of level.drops) if (!d.taken) draw.inkDrop(ctx, d, game.time);
   for (const s of level.strokes) draw.stroke(ctx, s, game.time);
   if (game.drawing) draw.liveStroke(ctx, game.drawing.points, game.time);
@@ -748,7 +801,7 @@ export function render(ctx, game, viewW) {
   draw.finish(ctx, viewW);
   if (game.drawing) draw.spellTint(ctx, viewW);
 
-  draw.hud(ctx, viewW, level.ink / INK_MAX, -1, level.def);
+  draw.hud(ctx, viewW, level.ink / INK_MAX, -1, level.def, game.stars);
   if (game.stateTime < 2.2 && game.state === 'playing') draw.pageTitle(ctx, viewW, level.def, game.stateTime);
   if (game.state === 'paused') draw.banner(ctx, viewW, 'Pausa — pulsa P para seguir', 1);
   if (game.state === 'pageTurn') draw.pageTurn(ctx, viewW, game.stateTime / 1.4);
@@ -771,7 +824,7 @@ function sceneLights(game, viewW) {
   if (game.state !== 'dead') {
     add(pl.x + pl.w / 2 + pl.facing * 16, pl.y + 2, 170, 'rgba(255, 210, 120, 0.35)');
   }
-  const po = level.def.portal;
+  const po = level.portal;
   if (po) add(po.x, po.y - 50, 230, 'rgba(190, 140, 255, 0.4)');
   for (const d of level.drops) if (!d.taken) add(d.x, d.y, 80, 'rgba(160, 110, 255, 0.3)');
   for (const s of level.strokes) {

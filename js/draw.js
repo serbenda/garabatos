@@ -48,6 +48,19 @@ function glow(ctx, x, y, r, color, alpha = 0.6) {
   ctx.globalAlpha = 1;
 }
 
+// Five-pointed star, for the hidden stars Lucas collects.
+function star5(ctx, x, y, r, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const rr = i % 2 === 0 ? r : r * 0.45;
+    const a = (i * Math.PI) / 5 - Math.PI / 2;
+    ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
 function star(ctx, x, y, r, color) {
   ctx.fillStyle = color;
   ctx.beginPath();
@@ -291,25 +304,25 @@ function paintedGround(ctx, pts, theme, strip) {
   ctx.fillRect(left, top - 2, width, H - top + 44);
   ctx.fillStyle = 'rgba(14, 8, 20, 0.8)';
   ctx.fillRect(left, top - 2, width, H - top + 44);
-  // Walkable surface: the painted band, laid along every floor segment.
+  // Walkable surface: the painted band, sheared along every floor segment so slopes stay smooth.
   const band = ctx.createPattern(strip.canvas, 'repeat-x');
   band.setTransform(new DOMMatrix().scale(strip.scale));
-  const step = 24;
   flatSpans(pts, (a, b) => {
-    for (let x = a.x; x < b.x; x += step) {
-      const y = a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x);
-      const w = Math.min(step + 1, b.x - x + 1);
-      ctx.save();
-      ctx.translate(0, y - 6);
-      ctx.fillStyle = band;
-      ctx.fillRect(x, 0, w, stripH);
-      const fade = ctx.createLinearGradient(0, stripH * 0.55, 0, stripH);
-      fade.addColorStop(0, 'rgba(14, 8, 20, 0)');
-      fade.addColorStop(1, 'rgba(14, 8, 20, 0.8)');
-      ctx.fillStyle = fade;
-      ctx.fillRect(x, stripH * 0.55, w, stripH * 0.45 + 1);
-      ctx.restore();
-    }
+    const slope = (b.y - a.y) / (b.x - a.x);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(a.x - 0.5, top - 20, b.x - a.x + 1, H + 60);
+    ctx.clip();
+    ctx.translate(0, a.y - 6 - slope * a.x);
+    ctx.transform(1, slope, 0, 1, 0, 0);
+    ctx.fillStyle = band;
+    ctx.fillRect(a.x - 1, 0, b.x - a.x + 2, stripH);
+    const fade = ctx.createLinearGradient(0, stripH * 0.55, 0, stripH);
+    fade.addColorStop(0, 'rgba(14, 8, 20, 0)');
+    fade.addColorStop(1, 'rgba(14, 8, 20, 0.8)');
+    ctx.fillStyle = fade;
+    ctx.fillRect(a.x - 1, stripH * 0.55, b.x - a.x + 2, stripH * 0.45 + 1);
+    ctx.restore();
   });
   ctx.restore();
   // A soft rim of light along the walkable edge.
@@ -524,45 +537,41 @@ export function thorns(ctx, th) {
   }
 }
 
-// Hints are painted on little wooden signs.
+// Hints are little parchment scrolls with golden edges, like the rest of the storybook.
 export function hints(ctx, list) {
   for (const h of list) {
     ctx.font = `18px ${FONT}`;
-    const w = ctx.measureText(h.text).width + 30;
-    const x = h.x - 15, y = h.y - 19, hh = 38;
-    const board = img('cartel');
-    if (board) {
-      ctx.drawImage(board, x - 8, y - 10, w + 16, hh + 20);
-      text(ctx, h.text, h.x, h.y, 18, '#fff4dc', 'left', '#5a3519');
-      continue;
-    }
-    ctx.fillStyle = 'rgba(30, 15, 5, 0.25)';
-    roundRect(ctx, x + 3, y + 4, w, hh, 7);
+    const w = ctx.measureText(h.text).width + 46;
+    const x = h.x - 24, y = h.y - 19, hh = 38;
+    ctx.fillStyle = 'rgba(40, 20, 60, 0.22)';
+    roundRect(ctx, x + 3, y + 5, w, hh, 10);
     ctx.fill();
     const g = ctx.createLinearGradient(0, y, 0, y + hh);
-    g.addColorStop(0, '#d39a5e');
-    g.addColorStop(1, '#94602f');
+    g.addColorStop(0, '#fffaf0');
+    g.addColorStop(1, '#f1e0bb');
     ctx.fillStyle = g;
-    roundRect(ctx, x, y, w, hh, 7);
+    roundRect(ctx, x, y, w, hh, 10);
     ctx.fill();
-    ctx.strokeStyle = '#5a3519';
+    ctx.strokeStyle = '#d9a93a';
     ctx.lineWidth = 2;
+    roundRect(ctx, x, y, w, hh, 10);
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(90, 53, 25, 0.35)';
-    ctx.lineWidth = 1;
-    for (const k of [0.33, 0.66]) {
-      ctx.beginPath();
-      ctx.moveTo(x + 8, y + hh * k);
-      ctx.lineTo(x + w - 8, y + hh * k + 1);
+    // Rolled ends of the scroll.
+    for (const ex of [x, x + w]) {
+      const rg = ctx.createLinearGradient(ex - 6, 0, ex + 6, 0);
+      rg.addColorStop(0, '#e9d3a0');
+      rg.addColorStop(0.5, '#fff4d8');
+      rg.addColorStop(1, '#d9b977');
+      ctx.fillStyle = rg;
+      roundRect(ctx, ex - 6, y - 4, 12, hh + 8, 6);
+      ctx.fill();
+      ctx.strokeStyle = '#c99a3a';
+      ctx.lineWidth = 1.5;
+      roundRect(ctx, ex - 6, y - 4, 12, hh + 8, 6);
       ctx.stroke();
     }
-    ctx.fillStyle = '#4a2c14';
-    for (const nx of [x + 7, x + w - 7]) {
-      ctx.beginPath();
-      ctx.arc(nx, y + 7, 1.8, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    text(ctx, h.text, h.x, h.y, 18, '#fff4dc', 'left', '#5a3519');
+    star5(ctx, x + 16, y + hh / 2, 6, '#e0a020');
+    text(ctx, h.text, h.x + 4, h.y, 18, '#4a3a78', 'left');
   }
 }
 
@@ -613,6 +622,39 @@ export function portal(ctx, p, time) {
     const a = time * 1.3 + (i * Math.PI * 2) / 5;
     star(ctx, cx + Math.cos(a) * 44, cy + Math.sin(a) * 64, 3.5 + Math.sin(time * 4 + i), GOLD);
   }
+}
+
+// A cloud of colours that glides and carries Lucas.
+export function mover(ctx, m, theme, time) {
+  const x1 = m.cx, x2 = m.cx + m.w, y = m.cy;
+  ['#e8434b', '#f3913a', '#f7d04a', '#5cbf5a', '#3f8fe0', '#8a5ad6'].forEach((c, i) => {
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    ctx.ellipse((x1 + x2) / 2, y + 22 + i * 3, m.w * 0.48 - i * 4, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+  cloudPlatform(ctx, [{ x: x1, y }, { x: x2, y }]);
+  for (let i = 0; i < 3; i++) {
+    const a = time * 2 + i * 2.1;
+    star(ctx, x1 + m.w * (0.2 + 0.3 * i), y - 6 + Math.sin(a) * 3, 2.5 + Math.sin(a) * 1, '#fff6d0');
+  }
+}
+
+// A hidden star waiting to be found.
+export function hiddenStar(ctx, st, time) {
+  const y = st.y + Math.sin(time * 2.5 + st.x) * 5;
+  glow(ctx, st.x, y, 34, 'rgba(255, 225, 130, 1)', 0.65);
+  ctx.save();
+  ctx.translate(st.x, y);
+  ctx.rotate(Math.sin(time * 1.5 + st.x) * 0.25);
+  star5(ctx, 0, 0, 15, '#e0a020');
+  star5(ctx, -1, -1, 11, '#ffd75e');
+  star5(ctx, -2, -3, 5, '#fff3c4');
+  ctx.restore();
+  const tw = Math.sin(time * 6 + st.x);
+  if (tw > 0.3) star(ctx, st.x + 13, y - 12, 3 * tw, '#ffffff');
 }
 
 export function inkDrop(ctx, d, time) {
@@ -727,18 +769,6 @@ export function liveStroke(ctx, points, time) {
 }
 
 // ---------- characters ----------
-
-function star5(ctx, x, y, r, color) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const rr = i % 2 ? r * 0.45 : r;
-    const a = (i * Math.PI) / 5 - Math.PI / 2;
-    ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
-  }
-  ctx.closePath();
-  ctx.fill();
-}
 
 // Garabato, the apprentice wizard, in the look of the cover: big head, bright eyes,
 // messy brown hair, starry hat with a curled tip, cloak with gold trim and a glowing wand.
@@ -1337,11 +1367,18 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-export function hud(ctx, viewW, inkRatio, lives, def) {
+export function hud(ctx, viewW, inkRatio, lives, def, stars = 0) {
   // Parchment label behind the HUD for contrast on any page.
   ctx.fillStyle = 'rgba(253, 248, 236, 0.8)';
   roundRect(ctx, 12, 10, 262, 40, 12);
   ctx.fill();
+  // Stars found so far (no words: a star and a number).
+  roundRect(ctx, 282, 10, 78, 40, 12);
+  ctx.fill();
+  glow(ctx, 304, 30, 18, 'rgba(255, 220, 120, 1)', 0.6);
+  star5(ctx, 304, 30, 12, '#e0a020');
+  star5(ctx, 303, 29, 8, '#ffd75e');
+  text(ctx, String(stars), 336, 31, 20, '#3a2a6b');
   if (lives >= 0) {
     roundRect(ctx, viewW - 130, 10, 118, 40, 12);
     ctx.fill();
@@ -1549,4 +1586,4 @@ export function endScreen(ctx, viewW, time, kind) {
 }
 
 // Shared with the finale.
-export { sprite, star, glow, text, roundRect, paperFinish };
+export { sprite, star, star5, glow, text, roundRect, paperFinish };

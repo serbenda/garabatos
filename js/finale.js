@@ -4,7 +4,7 @@
 // Also the optional wordless story at the start (assets historia-1..3).
 
 import { img } from './assets.js';
-import { sprite, star, text, roundRect, paperFinish, FONT } from './draw.js';
+import { sprite, star, star5, glow, text, roundRect, paperFinish, FONT } from './draw.js';
 import { HERO, heroImg } from './hero.js';
 import { FRIEND_ORDER, drawKid } from './friends.js';
 
@@ -248,6 +248,20 @@ function skyStars(w, count) {
   return out;
 }
 
+function foundStars(ctx, viewW, count, t, time) {
+  if (t < 0) return;
+  const spots = skyStars(viewW * 0.9, count + 7).slice(7);
+  spots.forEach((st, i) => {
+    const k = Math.min(1, Math.max(0, (t - i * 0.25) * 2));
+    if (k <= 0) return;
+    const x = viewW * 0.05 + st.x, y = 30 + st.y * 0.8;
+    const r = 9 * k + Math.sin(time * 3 + i) * 1.2;
+    glow(ctx, x, y, 26 * k, 'rgba(255, 225, 130, 1)', 0.6);
+    star5(ctx, x, y, r, '#e0a020');
+    star5(ctx, x - 0.5, y - 0.5, r * 0.7, '#ffd75e');
+  });
+}
+
 // The big rainbow from the hill to the sky, as a quadratic curve.
 function arcPoint(viewW, u) {
   const p0 = { x: viewW * 0.46, y: 478 }, c = { x: viewW * 0.6, y: 10 }, p2 = { x: viewW * 0.9, y: 110 };
@@ -307,6 +321,8 @@ export function renderSky(ctx, game, viewW) {
     const tw = 0.7 + 0.3 * Math.sin(game.time * 3 + i);
     star(ctx, st.x, st.y, st.s * k * tw + (k < 1 ? (1 - k) * 6 : 0), st.c);
   });
+  // The stars found on the journey: Lucas paints them big and golden, one by one.
+  foundStars(ctx, viewW, game.stars || 0, t - 9.5, game.time);
   const draw = Math.max(0, Math.min(1, (t - 1) / 3));
   rainbowArc(ctx, viewW, draw);
   hill(ctx, viewW);
@@ -456,6 +472,7 @@ export function makeKeepsake(game, name) {
   const vw = sw / k;
   nightSky(g, vw, H, 1);
   skyStars(vw, 80).forEach((st) => star(g, st.x, st.y, st.s, st.c));
+  foundStars(g, vw, game.stars || 0, 99, 0);
   rainbowArc(g, vw, 1);
   hill(g, vw);
   friendsOnHill(g, vw, 0, game.face);
