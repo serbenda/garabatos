@@ -29,16 +29,20 @@ export const LEVELS = [
     terrain: [
       { style: 'ground', points: hills(-60, 600, 440, 26, 1) },
       { style: 'ground', points: hills(720, 1150, 440, 22, 1) },
-      { style: 'ground', points: [...hills(1500, 2100, 440, 18, 1), p(2104, 200), p(2700, 200)] },
+      { style: 'ground', points: hills(1500, 2100, 440, 18, 1) },
+      // Two floating islands with roots: up with the bouncy mushroom, then hop across.
+      { style: 'island', points: [p(2150, 250), p(2420, 250)] },
+      { style: 'island', points: [p(2500, 205), p(2720, 205)] },
       { style: 'ground', points: hills(2780, 3360, 440, 22, 1) },
     ],
     movers: [],
     thorns: [],
-    stars: [p(300, 330), p(1320, 260), p(1880, 330), p(2420, 110), p(2600, 140), p(3080, 340)],
-    drops: [p(420, 370), p(1320, 300), p(1820, 380), p(2420, 140), p(2950, 370)],
+    stars: [p(300, 330), p(1320, 260), p(1880, 330), p(2290, 150), p(2610, 110), p(3080, 340)],
+    drops: [p(420, 370), p(1320, 300), p(1820, 380), p(2350, 200), p(2950, 370)],
     enemies: [
       { kind: 'tinterito', x: 950, y: 370, minX: 760, maxX: 1110 },
-      { kind: 'tinterito', big: true, x: 3000, y: 340, minX: 2830, maxX: 3150 },
+      // The first little boss is gentle: two hits, and it hops slowly.
+      { kind: 'tinterito', big: true, hp: 2, gentle: true, x: 3000, y: 340, minX: 2830, maxX: 3150 },
     ],
     friends: [{ who: 'amiga1', x: 470, gift: 'colors' }],
     portal: p(3220, 440),
@@ -47,7 +51,7 @@ export const LEVELS = [
         touch: { es: 'Pulgar izquierdo: andar  ·  ⤒ saltar', en: 'Left thumb: walk  ·  ⤒ jump' } },
       { x: 1180, y: 250, text: { es: 'Dibuja un arcoíris para cruzar', en: 'Draw a rainbow to cross' } },
       { x: 1700, y: 250, text: { es: 'Dibuja un zigzag: ¡seta saltarina!', en: 'Draw a zigzag: bouncy mushroom!' } },
-      { x: 2790, y: 300, text: { es: 'Rodéalos con un círculo', en: 'Draw a circle around them' } },
+      { x: 2790, y: 300, text: { es: 'Salta encima o rodéalo con un círculo', en: 'Jump on it or draw a circle around it' } },
     ],
   },
   {

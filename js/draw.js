@@ -424,6 +424,7 @@ function paintedGround(ctx, pts, theme, strip) {
 
 export function terrain(ctx, t, theme, world = null) {
   const pts = t.points;
+  if (t.style === 'island') return islandPlatform(ctx, pts, world);
   if (t.style === 'cloud') return cloudPlatform(ctx, pts, world);
   const strip = groundStrip(theme, world);
   if (strip) return paintedGround(ctx, pts, theme, strip);
@@ -522,6 +523,22 @@ function platformImage(world, width) {
   const long = img(`plat-${world}-1`), short = img(`plat-${world}-2`);
   if (width < 260 && short) return short;
   return long || short;
+}
+
+// A painted floating island of earth and roots, stretched to the walkable span.
+// The grass top of the painting sits exactly on the line you walk on.
+const ISLAND_TOP = 0.07; // share of the painting above its grass line
+function islandPlatform(ctx, pts, world) {
+  const x1 = pts[0].x, x2 = pts[pts.length - 1].x, y = pts[0].y;
+  const im = img(`plat-${world || 'bosque'}-3`) || img('plat-bosque-3');
+  if (!im) return cloudPlatform(ctx, pts, world);
+  const w = (x2 - x1) * 1.12;
+  const h = (im.height / im.width) * w;
+  ctx.fillStyle = 'rgba(30, 20, 40, 0.12)';
+  ctx.beginPath();
+  ctx.ellipse((x1 + x2) / 2, y + h * 0.95, w * 0.3, 8, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.drawImage(im, (x1 + x2) / 2 - w / 2, y - h * ISLAND_TOP, w, h);
 }
 
 function cloudPlatform(ctx, pts, world = null) {
@@ -860,42 +877,59 @@ export function stroke(ctx, s, time = 0) {
     magicInk(ctx, s.points, time);
     return;
   }
-  // Spring: a magic coil under a big storybook mushroom cap.
+  // Spring: a painted storybook mushroom. A soft rounded stem grows from the ground
+  // and the painted cap sits on top, squashing when you bounce on it.
   const b = s.box;
   const cx = (b.minX + b.maxX) / 2;
   const squash = 1 - s.squash * 1.6;
-  ctx.fillStyle = '#fbf0dc';
-  ctx.fillRect(cx - 7, b.minY, 14, b.h);
-  line(ctx, [{ x: cx - 7, y: b.minY }, { x: cx - 7, y: b.maxY }], PEN, 1.5, 0.6);
-  line(ctx, [{ x: cx + 7, y: b.minY }, { x: cx + 7, y: b.maxY }], PEN, 1.5, 0.6);
-  magicInk(ctx, s.points, time, 3);
-  const rx = Math.max(30, b.w * 0.65);
-  const ry = 20 * squash;
-  const cap = img('seta');
+  const top = b.minY + b.h * (1 - squash) * 0.5;
+  const stemW = Math.max(16, Math.min(28, b.w * 0.32));
+  const sg = ctx.createLinearGradient(cx - stemW / 2, 0, cx + stemW / 2, 0);
+  sg.addColorStop(0, '#e9d7b4');
+  sg.addColorStop(0.45, '#fff6e2');
+  sg.addColorStop(1, '#cdb48a');
+  ctx.fillStyle = sg;
+  ctx.beginPath();
+  ctx.moveTo(cx - stemW * 0.42, top + 6);
+  ctx.bezierCurveTo(cx - stemW * 0.55, top + (b.maxY - top) * 0.5, cx - stemW * 0.62, b.maxY - 6, cx - stemW * 0.7, b.maxY + 2);
+  ctx.lineTo(cx + stemW * 0.7, b.maxY + 2);
+  ctx.bezierCurveTo(cx + stemW * 0.62, b.maxY - 6, cx + stemW * 0.55, top + (b.maxY - top) * 0.5, cx + stemW * 0.42, top + 6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(90, 60, 40, 0.45)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  // A little skirt of grass where the stem meets the ground.
+  for (let i = -3; i <= 3; i++) {
+    ctx.strokeStyle = i % 2 ? '#6f9a3c' : '#8cb84a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx + i * stemW * 0.22, b.maxY + 2);
+    ctx.quadraticCurveTo(cx + i * stemW * 0.3, b.maxY - 6, cx + i * stemW * 0.36 + (i < 0 ? -3 : 3), b.maxY - 10);
+    ctx.stroke();
+  }
+  // The magic still shows: a faint golden zigzag glowing up the stem.
+  ctx.save();
+  ctx.globalAlpha = 0.35;
+  magicInk(ctx, s.points, time, 2);
+  ctx.restore();
+  const rx = Math.max(34, b.w * 0.7);
+  const cap = img('plat-bosque-5') || img('seta');
   if (cap) {
-    sprite(ctx, cap, cx, b.minY + 8, (cap.height / cap.width) * rx * 2.3, false, 1, squash);
+    const cw = rx * 2.2;
+    const ch = (cap.height / cap.width) * cw * squash;
+    // The cap's underside (its gills) rests on the stem top.
+    ctx.drawImage(cap, cx - cw / 2, top + 10 - ch * 0.78, cw, ch);
     return;
   }
-  const g = ctx.createLinearGradient(0, b.minY - ry, 0, b.minY);
+  const g = ctx.createLinearGradient(0, top - 20, 0, top);
   g.addColorStop(0, '#f0706a');
   g.addColorStop(1, '#c23b3b');
   ctx.fillStyle = g;
   ctx.beginPath();
-  ctx.ellipse(cx, b.minY, rx, ry, 0, Math.PI, 0);
+  ctx.ellipse(cx, top, rx, 20 * squash, 0, Math.PI, 0);
   ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = '#fff8ec';
-  for (const [dx, dy, r] of [[-0.5, -0.4, 4.5], [0.05, -0.72, 4], [0.52, -0.35, 4.5], [-0.15, -0.25, 2.5]]) {
-    ctx.beginPath();
-    ctx.arc(cx + dx * rx, b.minY + dy * ry, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.beginPath();
-  ctx.ellipse(cx, b.minY, rx, ry, 0, Math.PI, 0);
-  ctx.strokeStyle = PEN;
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  line(ctx, [{ x: cx - rx, y: b.minY }, { x: cx + rx, y: b.minY }], PEN, 2);
 }
 
 export function liveStroke(ctx, points, time) {

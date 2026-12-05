@@ -122,7 +122,7 @@ function makeEnemy(e, easy = false) {
   // A little boss is a big one that needs three hits; the page's portal waits for it.
   const k = e.big ? 1.9 : 1;
   return {
-    ...e, w: size[0] * k, h: size[1] * k, baseX: e.x, baseY: e.y, hp: e.big ? (easy ? 2 : 3) : 1, hurt: 0,
+    ...e, w: size[0] * k, h: size[1] * k, baseX: e.x, baseY: e.y, hp: e.big ? Math.min(e.hp || 3, easy ? 2 : 3) : 1, hurt: 0,
     vx: 0, vy: 0, dir: -1, onGround: false, state: 'alive', t: Math.random() * 10,
     mode: 'patrol', anim: 'walk', animT: 0, cooldown: 1 + Math.random(),
   };
@@ -345,7 +345,8 @@ export function endStroke(game, pointerId) {
     const caught = level.enemies.filter((e) => {
       if (e.state !== 'alive' || e.boss) return false;
       const center = { x: e.x + e.w / 2, y: e.y + e.h / 2 };
-      return pointInPolygon(center, points) || dist(center, c) <= radius + Math.max(e.w, e.h) * 0.5;
+      // Big ones are easier to catch: the circle only has to reach most of the way round.
+      return pointInPolygon(center, points) || dist(center, c) <= radius + Math.max(e.w, e.h) * (e.big ? 0.9 : 0.5);
     });
     if (caught.length > 0) {
       for (const e of caught) {
@@ -356,7 +357,7 @@ export function endStroke(game, pointerId) {
         sparkle(game, e.x + e.w / 2, e.y + e.h / 2, '#c9a227', 18);
         if (e.kind === 'nubarron') calmCloud(game, e);
       }
-      level.ink = Math.min(INK_MAX, level.ink + CAPTURE_REFUND * caught.length);
+      level.ink = Math.min(INK_MAX, level.ink + CAPTURE_REFUND * caught.length + (caught.some((e) => e.big) ? cost : 0));
       return;
     }
     kind = 'line';
@@ -700,22 +701,23 @@ function setAnim(e, anim) {
 function updateHopper(game, e, dt, dx, dy, level) {
   if (e.mode === 'crouch') {
     e.vx = 0;
-    if (e.animT > 0.3) {
+    // A gentle one crouches longer before hopping, so you can see it coming.
+    if (e.animT > (e.gentle ? 0.7 : 0.3)) {
       e.mode = 'hop';
-      e.vy = -560;
+      e.vy = e.gentle ? -460 : -560;
       game.sfx('hop');
-      e.vx = e.dir * 190;
+      e.vx = e.dir * (e.gentle ? 130 : 190);
       e.onGround = false;
       setAnim(e, 'jump');
     }
   } else if (e.mode === 'hop') {
     if (e.onGround && e.vy >= 0) {
       e.mode = 'patrol';
-      e.cooldown = 1.4 + Math.random() * 0.6;
+      e.cooldown = (e.gentle ? 2.4 : 1.4) + Math.random() * 0.6;
       setAnim(e, 'land');
     }
   } else {
-    e.vx = e.dir * 70;
+    e.vx = e.dir * (e.gentle ? 45 : 70);
     if (e.anim === 'land' && e.animT > 0.25) setAnim(e, 'walk');
     if (e.cooldown <= 0 && e.onGround && Math.abs(dx) < 230 && Math.abs(dy) < 110) {
       e.dir = dx > 0 ? 1 : -1;
