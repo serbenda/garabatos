@@ -2,6 +2,8 @@
 
 const STRINGS = {
   es: {
+    gameTitle: 'Garabatos',
+    character: 'Garabato',
     subtitle: 'El Borrón se está comiendo los colores del cuento. ¡Devuélveselos dibujando arcoíris!',
     shapes: 'Raya → puente de arcoíris   ·   Zigzag → seta saltarina   ·   Círculo → burbuja',
     controls: '← → andar · ↑ saltar · ratón o dedo: dibujar · Z deshacer · P pausa',
@@ -48,6 +50,8 @@ const STRINGS = {
     },
   },
   en: {
+    gameTitle: 'Scribbles',
+    character: 'Scribble',
     subtitle: "The Blot is eating the story's colours. Bring them back by drawing rainbows!",
     shapes: 'Line → rainbow bridge   ·   Zigzag → bouncy mushroom   ·   Circle → bubble',
     controls: '← → walk · ↑ jump · mouse or finger: draw · Z undo · P pause',

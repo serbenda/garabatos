@@ -227,6 +227,7 @@ const langBtn = document.getElementById('btn-lang');
 function applyLang() {
   const h = t('html');
   document.documentElement.lang = getLang();
+  document.title = t('gameTitle');
   langBtn.textContent = getLang() === 'es' ? 'EN' : 'ES';
   langBtn.setAttribute('aria-label', h.lang);
   const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };

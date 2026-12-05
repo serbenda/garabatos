@@ -1531,7 +1531,7 @@ export function titleScreen(ctx, viewW, time) {
     star(ctx, x, y, 1.5 + tw * 3, i % 3 ? '#fff1bf' : '#d8c2ff');
   }
 
-  const word = 'Garabatos';
+  const word = tx('gameTitle');
   const size = Math.min(84, viewW / 7);
   ctx.font = `${size}px ${FONT}`;
   const total = ctx.measureText(word).width;
