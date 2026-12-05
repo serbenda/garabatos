@@ -22,20 +22,36 @@ const coarse = window.matchMedia('(pointer: coarse)');
 game.touch = coarse.matches;
 coarse.addEventListener?.('change', () => { game.touch = coarse.matches; });
 
-function portrait() {
-  return game.touch && window.innerHeight > window.innerWidth;
+// Upright screens (a phone held vertically) show the page as a wide band near the top,
+// with the controls underneath it, so thumbs never cover the game.
+const UPRIGHT_VIEW = 560;   // world units across when upright
+let offY = 0;               // canvas pixels above the band
+let bandBottom = Infinity;  // CSS pixels where the band ends
+
+function upright() {
+  return window.innerHeight > window.innerWidth * 1.05;
 }
 
 function resize() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = Math.round(window.innerWidth * dpr);
   canvas.height = Math.round(window.innerHeight * dpr);
-  scale = canvas.height / WORLD_H;
-  viewW = canvas.width / scale;
-  // Phones in landscape are short: bring the camera closer so everything is finger-sized.
-  game.zoom = Math.max(1, Math.min(1.4, 520 / window.innerHeight));
-  // Turned upright in the middle of a page: wait for the phone to come back.
-  if (portrait() && game.state === 'playing') togglePause(game);
+  if (upright()) {
+    scale = canvas.width / UPRIGHT_VIEW;
+    viewW = UPRIGHT_VIEW;
+    const band = WORLD_H * scale;
+    offY = Math.round(Math.max(0, (canvas.height - band) * 0.4));
+    bandBottom = (offY + band) / dpr;
+    game.zoom = 1;
+  } else {
+    scale = canvas.height / WORLD_H;
+    viewW = canvas.width / scale;
+    offY = 0;
+    bandBottom = Infinity;
+    // Phones in landscape are short: bring the camera closer so everything is finger-sized.
+    game.zoom = Math.max(1, Math.min(1.4, 520 / window.innerHeight));
+  }
+  document.body.dataset.upright = upright() ? 'yes' : 'no';
   releaseStick();
 }
 window.addEventListener('resize', resize);
@@ -43,7 +59,7 @@ window.addEventListener('resize', resize);
 function toWorld(e) {
   const rect = canvas.getBoundingClientRect();
   const sx = ((e.clientX - rect.left) / rect.width) * canvas.width;
-  const sy = ((e.clientY - rect.top) / rect.height) * canvas.height;
+  const sy = ((e.clientY - rect.top) / rect.height) * canvas.height - offY;
   const z = game.viewZoom || 1;
   return { x: sx / scale / z + game.camX, y: sy / scale / z + (game.viewY || 0) };
 }
@@ -54,9 +70,8 @@ function goFullscreen() {
   const el = document.documentElement;
   const req = el.requestFullscreen || el.webkitRequestFullscreen;
   if (!req) return;
-  Promise.resolve(req.call(el, { navigationUI: 'hide' }))
-    .then(() => screen.orientation?.lock?.('landscape'))
-    .catch(() => {});
+  // Both ways round are fine, so the screen is not locked.
+  Promise.resolve(req.call(el, { navigationUI: 'hide' })).catch(() => {});
 }
 
 function startOrContinue() {
@@ -133,7 +148,10 @@ const STICK_JUMP = 38;    // px up for a jump
 let stick = null;
 
 function stickZone(e) {
-  return e.pointerType !== 'mouse' && game.touch && game.state === 'playing' && e.clientX < window.innerWidth * STICK_ZONE;
+  if (e.pointerType === 'mouse' || !game.touch || game.state !== 'playing') return false;
+  // Upright: the whole left half under the page walks.
+  if (bandBottom !== Infinity) return e.clientY > bandBottom && e.clientX < window.innerWidth * 0.6;
+  return e.clientX < window.innerWidth * STICK_ZONE;
 }
 
 function placeStick() {
@@ -198,6 +216,8 @@ canvas.addEventListener('pointerdown', (e) => {
     placeStick();
     return;
   }
+  // Under the page there is nothing to draw on.
+  if (e.clientY > bandBottom) return;
   beginStroke(game, toWorld(e), e.pointerId);
 });
 let lastMove = null;
@@ -457,8 +477,54 @@ function frame(now) {
   audio.setMusic(music);
   audio.setCasting(Boolean(game.drawing));
   if (!game.drawing && lastMove) { lastMove = null; audio.scratch(0); }
-  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.setTransform(scale, 0, 0, scale, 0, offY);
   render(ctx, game, viewW);
+  if (offY > 0 || bandBottom !== Infinity) frameUpright();
   requestAnimationFrame(frame);
+
 }
 requestAnimationFrame(frame);
+
+// Fills above and below the band with a soft, blurred glow of the page itself
+// (a tiny copy, stretched: cheap, and it follows the colours of every scene),
+// then darkens the area under the page where the thumbs go.
+const glowCopy = document.createElement('canvas');
+glowCopy.width = 8;
+glowCopy.height = 8;
+const glowCtx = glowCopy.getContext('2d');
+function frameUpright() {
+  const w = canvas.width, h = canvas.height;
+  const band = Math.round(WORLD_H * scale);
+  const by = offY + band;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  glowCtx.drawImage(canvas, 0, offY, w, band, 0, 0, 8, 8);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  if (offY > 0) {
+    ctx.drawImage(glowCopy, 0.5, 0.5, 7, 2, -w * 0.08, -offY * 0.2, w * 1.16, offY * 1.25);
+    ctx.fillStyle = 'rgba(24, 16, 40, 0.25)';
+    ctx.fillRect(0, 0, w, offY);
+  }
+  if (by < h) {
+    ctx.drawImage(glowCopy, 0.5, 5.5, 7, 2, -w * 0.08, by - (h - by) * 0.05, w * 1.16, (h - by) * 1.25);
+    const g = ctx.createLinearGradient(0, by, 0, h);
+    g.addColorStop(0, 'rgba(24, 16, 40, 0.45)');
+    g.addColorStop(1, 'rgba(24, 16, 40, 0.8)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, by, w, h - by);
+  }
+  // Soft shadows at the band's edges, like a page lying on the table.
+  const edge = Math.round(18 * (w / 400));
+  if (offY > 0) {
+    const t = ctx.createLinearGradient(0, offY - edge, 0, offY);
+    t.addColorStop(0, 'rgba(24, 16, 40, 0)');
+    t.addColorStop(1, 'rgba(24, 16, 40, 0.25)');
+    ctx.fillStyle = t;
+    ctx.fillRect(0, offY - edge, w, edge);
+  }
+  const b = ctx.createLinearGradient(0, by, 0, by + edge);
+  b.addColorStop(0, 'rgba(24, 16, 40, 0.35)');
+  b.addColorStop(1, 'rgba(24, 16, 40, 0)');
+  ctx.fillStyle = b;
+  ctx.fillRect(0, by, w, edge);
+}
