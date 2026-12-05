@@ -99,12 +99,15 @@ const FOG = { forest: 'rgba(60, 70, 40, 0.75)', clouds: 'rgba(250, 210, 230, 0.9
 
 // Draws an image anchored at its bottom centre, scaled to a height, optionally mirrored.
 function sprite(ctx, im, cx, bottom, h, flip = false, sx = 1, sy = 1, rot = 0) {
+  // Animation frames are steadied: same size across sheets, body kept on the same spot.
+  if (im.fit) h *= im.fit.s;
   const w = (im.width / im.height) * h;
+  const ax = im.fit ? im.fit.ax * h : 0;
   ctx.save();
   ctx.translate(cx, bottom);
   if (rot) ctx.rotate(rot);
   ctx.scale((flip ? -1 : 1) * sx, sy);
-  ctx.drawImage(im, -w / 2, -h, w, h);
+  ctx.drawImage(im, -w / 2 - ax, -h, w, h);
   ctx.restore();
 }
 
@@ -1068,7 +1071,22 @@ export function player(ctx, pl, time) {
     } else if (!running) {
       sy = 1 + Math.sin(time * 3) * 0.015;
     }
-    const lean = (pl.onGround ? 0.07 : 0.04) * (pl.vx / 260);
+    let lean = (pl.onGround ? 0.07 : 0.04) * (pl.vx / 260);
+    // Learned moves show themselves: light gathering at the feet, a starry streak, a floating sway.
+    if (pl.charge > 0.02) {
+      glow(ctx, cx, feet - 6, 30 + pl.charge * 70, 'rgba(255, 215, 110, 1)', Math.min(0.8, pl.charge * 1.6));
+      sy *= 1 - Math.min(0.12, pl.charge * 0.24);
+      wx *= 1 + Math.min(0.08, pl.charge * 0.16);
+    }
+    if (pl.dash > 0) {
+      for (let i = 1; i <= 3; i++) glow(ctx, cx - pl.facing * i * 22, feet - 50, 26, 'rgba(255, 220, 120, 1)', 0.35 / i);
+      lean = pl.facing * 0.18;
+    }
+    if (pl.gliding) {
+      lean = Math.sin(time * 5) * 0.06 + pl.vx / 260 * 0.05;
+      glow(ctx, cx, feet - 70, 46, 'rgba(200, 170, 255, 1)', 0.3);
+    }
+    if (pl.pound) { sy *= 1.1; wx *= 0.9; glow(ctx, cx, feet, 40, 'rgba(255, 215, 110, 1)', 0.5); }
 
     const draw = (im, alpha, bob) => {
       if (!im || alpha <= 0.01) return;
@@ -1080,15 +1098,52 @@ export function player(ctx, pl, time) {
     };
 
     if (heroFrames()) {
-      // Painted 8-frame animation: run cycle, breathing, jump, fall and landing.
-      if (!pl.onGround) draw(heroImg(pl.vy < 0 ? 'saltar' : 'caer'), 1, 0);
-      else if (pl.land > 0.15) draw(heroImg('aterrizar'), 1, 0);
-      else if (running || speed > 0.05) {
-        const n = Math.floor((pl.runPhase / (Math.PI * 2)) * 8);
-        draw(img(`lucas-correr-${(((n % 8) + 8) % 8) + 1}`), 1, 0);
-      } else {
-        draw(idle, 1, 0);
-        draw(img('lucas-gestos-2'), 0.5 + 0.5 * Math.sin(time * 2.2), 0);
+      // Painted 8-frame animation, cross-faded so every change of pose is soft:
+      // the run cycle melts from one foot to the next, starting and stopping blend
+      // with standing, and the jump turns into the fall around the top of the arc.
+      const mix = (a, b, t, bob = 0) => {
+        if (t <= 0.02) return draw(a, 1, bob);
+        if (t >= 0.98) return draw(b, 1, bob);
+        draw(t < 0.5 ? a : b, 1, bob);
+        draw(t < 0.5 ? b : a, Math.min(t, 1 - t) * 1.6, bob);
+      };
+      const smooth = (x) => { const c = Math.max(0, Math.min(1, x)); return c * c * (3 - 2 * c); };
+      const runMix = pl.runMix ?? (running ? 1 : 0);
+      const airMix = pl.airMix ?? (pl.onGround ? 0 : 1);
+      const ground = () => {
+        const fr = (pl.runPhase / (Math.PI * 2)) * 8;
+        const n = Math.floor(fr);
+        const frame = (i) => img(`lucas-correr-${(((i % 8) + 8) % 8) + 1}`);
+        const step = smooth((fr - n - 0.5) / 0.5);
+        const bob = -Math.abs(Math.sin(pl.runPhase)) * 1.5 * speed;
+        // Breathing, with a blink now and then.
+        const ph = time % 4.7;
+        const blink = ph < 0.4 ? Math.sin((ph / 0.4) * Math.PI) : 0;
+        if (runMix < 0.98) {
+          mix(idle, img('lucas-gestos-2'), blink);
+        }
+        if (runMix > 0.02) {
+          ctx.save();
+          ctx.globalAlpha = 1;
+          const a = frame(n), b = frame(n + 1);
+          if (runMix >= 0.98) mix(a, b, step, bob);
+          else draw(step < 0.5 ? a : b, runMix, bob);
+          ctx.restore();
+        }
+      };
+      const air = () => mix(heroImg('saltar'), heroImg('caer'), smooth((pl.vy + 220) / 440));
+      if (airMix >= 0.98) air();
+      else {
+        ground();
+        if (airMix > 0.02) {
+          const save = ctx.globalAlpha;
+          ctx.globalAlpha = 1;
+          // Taking off or touching down: the air pose fades over the ground pose.
+          const im = heroImg(pl.vy < 0 ? 'saltar' : 'caer');
+          draw(im, airMix, 0);
+          ctx.globalAlpha = save;
+        }
+        if (pl.land > 0.05 && airMix < 0.5) draw(heroImg('aterrizar'), Math.min(1, pl.land * 1.4), 0);
       }
       return;
     }
@@ -1245,6 +1300,24 @@ function enemyBody(ctx, e, time) {
     } else {
       // Without pose pictures, squash and stretch the base picture to act out each move.
       let sx = 1, sy = 1;
+      const walking = !['crouch', 'spit', 'jump', 'land', 'hurt'].includes(e.anim) && e.state !== 'bubble';
+      if (f.pose && walking) {
+        // Painted walk: a soft waddle, and the two steps melt into each other.
+        const wob = Math.sin(time * 3 + e.baseX) * 0.03;
+        sx = 1 + wob; sy = 1 - wob;
+        if (e.kind === 'borron') {
+          const ph = (e.t / 0.35) % 1;
+          const fade = ph > 0.6 ? (ph - 0.6) / 0.4 : 0;
+          const other = img(im === img('borron-andar-1') ? 'borron-andar-2' : 'borron-andar-1');
+          sprite(ctx, im, cx, e.y + e.h + 2, h, e.dir < 0, sx, sy);
+          if (other && fade > 0.02) {
+            ctx.globalAlpha = Math.min(fade, 1 - fade) * 1.6 + (fade > 0.5 ? 0 : 0);
+            sprite(ctx, other, cx, e.y + e.h + 2, h, e.dir < 0, sx, sy);
+            ctx.globalAlpha = 1;
+          }
+          return;
+        }
+      }
       if (!f.pose) {
         if (e.anim === 'crouch' || e.anim === 'spit') { sx = 1.15; sy = 0.82; }
         else if (e.anim === 'jump') { sx = 0.85; sy = 1.2; }
@@ -1501,6 +1574,57 @@ export function pageTitle(ctx, viewW, def, t) {
   ctx.globalAlpha = a;
   text(ctx, tr(def.title), viewW / 2, 150, 48, '#3a2a6b', 'center', 'rgba(255,250,240,0.9)');
   text(ctx, tr(def.name), viewW / 2, 197, 22, '#6a5a8c', 'center', 'rgba(255,250,240,0.9)');
+  ctx.globalAlpha = 1;
+}
+
+// "New move!" card: shown after the page title on the page that teaches it.
+const MOVE_TEXT = {
+  double: { name: { es: 'Doble salto', en: 'Double jump' },
+    keys: { es: 'Pulsa ↑ otra vez en el aire', en: 'Press ↑ again in the air' },
+    touch: { es: 'Toca ⤒ otra vez en el aire', en: 'Tap ⤒ again in the air' } },
+  glide: { name: { es: 'Planear con la capa', en: 'Glide with the cape' },
+    keys: { es: 'Mantén ↑ mientras caes', en: 'Hold ↑ while falling' },
+    touch: { es: 'Mantén ⤒ mientras caes', en: 'Hold ⤒ while falling' } },
+  dash: { name: { es: 'Impulso de estrella', en: 'Star dash' },
+    keys: { es: 'Pulsa X para salir disparado', en: 'Press X to shoot forward' },
+    touch: { es: 'Toca ✦ para salir disparado', en: 'Tap ✦ to shoot forward' } },
+  pound: { name: { es: 'Salto bomba', en: 'Star stomp' },
+    keys: { es: 'En el aire, pulsa ↓: ¡los monstruos salen volando!', en: 'In the air, press ↓: monsters float away!' },
+    touch: { es: 'En el aire, baja el pulgar: ¡los monstruos salen volando!', en: 'In the air, slide your thumb down: monsters float away!' } },
+  super: { name: { es: 'Supersalto', en: 'Super jump' },
+    keys: { es: 'Mantén ↓ un momento y salta', en: 'Hold ↓ for a moment, then jump' },
+    touch: { es: 'Baja el pulgar un momento y salta', en: 'Hold your thumb down a moment, then jump' } },
+};
+
+export function moveHint(id, touch) {
+  const m = MOVE_TEXT[id];
+  return m ? { text: { es: `${m.name.es}: ${m.keys.es}`, en: `${m.name.en}: ${m.keys.en}` },
+    touch: { es: `${m.name.es}: ${m.touch.es}`, en: `${m.name.en}: ${m.touch.en}` } } : null;
+}
+
+export function moveCard(ctx, viewW, id, t, touch) {
+  const m = MOVE_TEXT[id];
+  if (!m || t < 0 || t > 5) return;
+  const a = t < 0.4 ? t / 0.4 : t > 4.4 ? Math.max(0, 1 - (t - 4.4) / 0.6) : 1;
+  const rise = (1 - Math.min(1, t / 0.4)) * 14;
+  const w = Math.min(viewW - 40, 600), x = viewW / 2 - w / 2, y = 118 + rise;
+  ctx.globalAlpha = a;
+  ctx.fillStyle = 'rgba(40, 20, 60, 0.2)';
+  roundRect(ctx, x + 3, y + 5, w, 104, 18);
+  ctx.fill();
+  const g = ctx.createLinearGradient(0, y, 0, y + 104);
+  g.addColorStop(0, '#fffaf0');
+  g.addColorStop(1, '#f1e0bb');
+  ctx.fillStyle = g;
+  roundRect(ctx, x, y, w, 104, 18);
+  ctx.fill();
+  ctx.strokeStyle = '#d9a93a';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  star5(ctx, x + 34, y + 38, 13, '#e0a020');
+  text(ctx, tr({ es: '¡Movimiento nuevo!', en: 'New move!' }), x + 58, y + 30, 18, '#8a6a2a', 'left');
+  text(ctx, tr(m.name), x + 58, y + 58, 30, '#3a2a6b', 'left');
+  text(ctx, tr(touch ? m.touch : m.keys), viewW / 2, y + 88, 18, '#5a4a7c', 'center');
   ctx.globalAlpha = 1;
 }
 

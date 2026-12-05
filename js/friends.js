@@ -136,28 +136,54 @@ function moves(mode, time) {
 }
 
 // Painted frames from the new sheets (<who>-gestos-1..8, <who>-correr-1..8, hermano-mano-1..6).
+// Picks the two frames to blend and how far between them we are, so friends move softly.
 function kidFrame(who, mode, time) {
   if (!img(`${who}-gestos-1`)) return null;
-  const at = (n, fps) => Math.floor(time * fps) % n;
-  if (mode === 'run' && img(`${who}-correr-8`)) return img(`${who}-correr-${at(8, 14) + 1}`);
-  if (mode === 'reach') return img('hermano-mano-4') && who === 'hermano' ? img('hermano-mano-4') : img(`${who}-gestos-3`);
-  if (mode === 'wave') return img(`${who}-gestos-${3 + at(2, 3)}`);
-  if (mode === 'cheer') return img(`${who}-gestos-${[5, 6, 6, 8][at(4, 6)]}`);
-  return img(`${who}-gestos-${1 + (Math.sin(time * 2.2) > 0.6 ? 1 : 0)}`);
+  const smooth = (x) => { const c = Math.max(0, Math.min(1, x)); return c * c * (3 - 2 * c); };
+  const cycle = (frames, fps, soft = 0.5) => {
+    const f = time * fps;
+    const n = Math.floor(f);
+    return {
+      a: img(`${who}-${frames[n % frames.length]}`),
+      b: img(`${who}-${frames[(n + 1) % frames.length]}`),
+      t: smooth((f - n - (1 - soft)) / soft),
+    };
+  };
+  if (mode === 'run' && img(`${who}-correr-8`)) {
+    return cycle(['correr-1', 'correr-2', 'correr-3', 'correr-4', 'correr-5', 'correr-6', 'correr-7', 'correr-8'], 12);
+  }
+  if (mode === 'reach') {
+    const im = who === 'hermano' && img('hermano-mano-4') ? img('hermano-mano-4') : img(`${who}-gestos-3`);
+    return { a: im, b: im, t: 0 };
+  }
+  if (mode === 'wave') return cycle(['gestos-3', 'gestos-4'], 2.6, 0.7);
+  if (mode === 'cheer') return cycle(['gestos-5', 'gestos-6', 'gestos-6', 'gestos-8'], 4.5, 0.6);
+  // Standing: breathing, with a slow blink now and then.
+  const ph = time % 5.3;
+  return { a: img(`${who}-gestos-1`), b: img(`${who}-gestos-2`), t: ph < 0.5 ? Math.sin((ph / 0.5) * Math.PI) : 0 };
 }
 
 export function drawKid(ctx, who, cx, feet, h, time, { flip = false, wave = false, reach = false, cheer = false, run = false } = {}) {
   const mode0 = reach ? 'reach' : run ? 'run' : cheer ? 'cheer' : wave ? 'wave' : 'idle';
   const frame = kidFrame(who, mode0, time + cx * 0.013);
   const hero = img('lucas-gestos-1');
-  if (frame && hero) {
+  if (frame && frame.a && hero) {
     // Same pixel scale as the hero, so everyone keeps the heights they were painted with.
     const k = (100 / hero.height) * (h / 92);
     ctx.fillStyle = 'rgba(20, 10, 30, 0.18)';
     ctx.beginPath();
     ctx.ellipse(cx, feet, 14, 3.5, 0, 0, Math.PI * 2);
     ctx.fill();
-    sprite(ctx, frame, cx, feet + 3, frame.height * k, flip);
+    const { a, b, t } = frame;
+    const main = t < 0.5 ? a : b, other = t < 0.5 ? b : a;
+    const breathe = mode0 === 'idle' ? 1 + Math.sin(time * 2.6 + cx) * 0.012 : 1;
+    if (main) sprite(ctx, main, cx, feet + 3, main.height * k, flip, 1, breathe);
+    const fade = Math.min(t, 1 - t) * 1.6;
+    if (other && other !== main && fade > 0.02) {
+      ctx.globalAlpha = fade;
+      sprite(ctx, other, cx, feet + 3, other.height * k, flip, 1, breathe);
+      ctx.globalAlpha = 1;
+    }
     return;
   }
   const painted = (reach && img(`amigo-${who}-mano`)) || img(`amigo-${who}`);
