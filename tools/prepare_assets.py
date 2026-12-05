@@ -7,7 +7,7 @@ Usage: python3 tools/prepare_assets.py <image file> <asset name>
 A sheet is several sprites in a row on one flat background; they are split left to right.
 
 The asset name decides what happens (see docs/ARTE.md):
-  fondo-*   background: resized to 1080 px tall, saved as JPEG
+  fondo-*, historia-*, portada   pictures: up to 1080 px tall, saved as JPEG
   tierra-*  seamless texture: 512x512 JPEG
   anything else: sprite. The flat green (#00FF00) or magenta (#FF00FF) background
   is removed, green/magenta spill is cleaned, the image is trimmed and saved as PNG.
@@ -134,7 +134,7 @@ def main():
     img = Image.open(src)
     img.load()
 
-    if name.startswith('fondo-'):
+    if name.startswith(('fondo-', 'historia-')) or name == 'portada':
         out = fit(img.convert('RGB'), 3240, 1080)
         rel = f'bg/{name}.jpg'
         (ASSETS / 'bg').mkdir(parents=True, exist_ok=True)

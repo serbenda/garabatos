@@ -336,7 +336,7 @@ export function makeKeepsake(game, name) {
       g.fillStyle = 'rgba(224, 180, 58, 0.12)';
       roundRect(g, x, y, bw, bh, 16);
       g.fill();
-      g.strokeStyle = '#b8862b';
+      g.strokeStyle = ['#e8434b', '#f3913a', '#e0b43a', '#5cbf5a', '#3f8fe0', '#8a5ad6'][i % 6];
       g.lineWidth = 6;
       g.lineCap = 'round';
       g.lineJoin = 'round';
