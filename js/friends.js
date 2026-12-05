@@ -5,15 +5,16 @@ import { img } from './assets.js';
 import { sprite, star, roundRect } from './draw.js';
 import { heroImg } from './hero.js';
 
+// Ids describe who each one is, without names. Pictures: assets amigo-<id> (and amigo-hermano-mano).
 export const FRIENDS = {
-  alaia: { name: 'Alaia', hair: '#2b1a12', shirt: '#e8607a', skin: '#f3c9a8', long: true },
-  lola: { name: 'Lola', hair: '#2e1c12', shirt: '#f3a23a', skin: '#f1c6a2', long: true },
-  paloma: { name: 'Paloma', hair: '#33200f', shirt: '#7c5ad6', skin: '#f2c8a4', long: true },
-  lucasm: { name: 'Lucas', hair: '#e9c55a', shirt: '#4fb06a', skin: '#f6d2b4', long: false },
-  mateo: { name: 'Mateo', hair: '#5a3a22', shirt: '#3f8fe0', skin: '#f1c8a6', long: false },
+  hermano: { hair: '#5a3a22', shirt: '#3f8fe0', skin: '#f1c8a6', long: false },   // his brother, brown hair
+  amiga1: { hair: '#2b1a12', shirt: '#e8607a', skin: '#f3c9a8', long: true },     // dark hair
+  amigo2: { hair: '#e9c55a', shirt: '#4fb06a', skin: '#f6d2b4', long: false },    // blond
+  amiga3: { hair: '#2e1c12', shirt: '#f3a23a', skin: '#f1c6a2', long: true },     // dark hair
+  amiga4: { hair: '#33200f', shirt: '#7c5ad6', skin: '#f2c8a4', long: true },     // dark hair
 };
 
-export const FRIEND_ORDER = ['mateo', 'alaia', 'lucasm', 'lola', 'paloma'];
+export const FRIEND_ORDER = ['hermano', 'amiga1', 'amigo2', 'amiga3', 'amiga4'];
 
 export function makeFriends(def) {
   return (def.friends || []).map((f) => ({ ...f, met: false, talk: 0, t: Math.random() * 6 }));
@@ -161,15 +162,15 @@ function rainbowIcon(ctx, x, y, r) {
   });
 }
 
-// Lucas has fallen: Mateo runs in and gives him his hand, the others come behind,
+// Lucas has fallen: his brother runs in and gives him his hand, the others come behind,
 // and Lucas gets up. `spot` is where he gets up (the last calm place on the ground).
 export function drawHelpScene(ctx, spot, t, total, time) {
   const feet = spot.y + 46;
   const lx = spot.x + 11;
   const k = t / total;
-  // Friends arrive from the left; Mateo first.
+  // Friends arrive from the left; his brother first.
   const arrive = (delay) => Math.min(1, Math.max(0, (t - delay) / 0.9));
-  const others = ['alaia', 'lucasm', 'lola', 'paloma'];
+  const others = ['amiga1', 'amigo2', 'amiga3', 'amiga4'];
   others.forEach((who, i) => {
     const a = arrive(0.5 + i * 0.15);
     if (a <= 0) return;
@@ -179,7 +180,7 @@ export function drawHelpScene(ctx, spot, t, total, time) {
   const am = arrive(0.2);
   const mx = lx - 52 - (1 - am) * 320;
   const reaching = t > 1.1;
-  drawKid(ctx, 'mateo', mx, feet, 92, time, { reach: reaching, wave: false });
+  drawKid(ctx, 'hermano', mx, feet, 92, time, { reach: reaching, wave: false });
   if (reaching && t < total - 0.4) heartIcon(ctx, (mx + lx) / 2, feet - 105 - Math.sin(time * 4) * 4, 11);
 
   // Lucas: lying down, then lifted up by the hand.
@@ -190,7 +191,7 @@ export function drawHelpScene(ctx, spot, t, total, time) {
   if (lying && up < 0.5) {
     sprite(ctx, lying, lx + 10, feet + 2, lying.height * (100 / stand.height), true);
   } else if (stand) {
-    const rot = -(1 - ease) * Math.PI / 2; // head towards Mateo
+    const rot = -(1 - ease) * Math.PI / 2; // head towards his brother
     sprite(ctx, stand, lx, feet + 3, 100, true, 1, 1, rot);
   }
   if (t > 2.4) {

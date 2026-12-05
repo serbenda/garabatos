@@ -24,7 +24,7 @@ export const LEVELS = [
       { kind: 'tinterito', x: 3020, y: 380, minX: 2820, maxX: 3120 },
     ],
     friends: [
-      { who: 'alaia', x: 470, y: 442, gift: 'colors', line: '¡Lucas! Toma mis colores para tus arcoíris' },
+      { who: 'amiga1', x: 470, y: 442, gift: 'colors' },
     ],
     portal: p(3220, 440),
     hints: [
@@ -60,8 +60,8 @@ export const LEVELS = [
       { kind: 'tinterito', x: 3400, y: 340, minX: 3200, maxX: 3600 },
     ],
     friends: [
-      { who: 'lola', x: 260, y: 438, gift: 'colors', line: 'Te guardamos una estrella para el camino' },
-      { who: 'paloma', x: 1900, y: 420, gift: 'colors', line: '¡No mires abajo, mira las estrellas!' },
+      { who: 'amiga3', x: 260, y: 438, gift: 'colors' },
+      { who: 'amiga4', x: 1900, y: 420, gift: 'colors' },
     ],
     portal: p(3760, 400),
     hints: [
@@ -92,7 +92,7 @@ export const LEVELS = [
       { kind: 'tinterito', x: 3600, y: 320, minX: 3400, maxX: 3750 },
     ],
     friends: [
-      { who: 'lucasm', x: 1980, y: 230, gift: 'colors', line: '¡Vamos, Lucas! ¡Tú puedes con el Borrón!' },
+      { who: 'amigo2', x: 1980, y: 230, gift: 'colors' },
     ],
     portal: p(3920, 380),
     hints: [
@@ -117,7 +117,7 @@ export const LEVELS = [
       { kind: 'borron', boss: true, x: 1150, y: 340, minX: 1000, maxX: 1420 },
     ],
     friends: [
-      { who: 'mateo', x: 250, y: 438, gift: 'colors', line: 'Estoy contigo, hermano' },
+      { who: 'hermano', x: 250, y: 438, gift: 'colors' },
     ],
     portal: null,
     hints: [

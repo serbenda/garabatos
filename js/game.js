@@ -628,7 +628,7 @@ function die(game, message) {
   setState(game, 'help');
 }
 
-// After a fall, Mateo gives Lucas his hand and he gets up at the last calm spot.
+// After a fall, his brother gives Lucas his hand and he gets up at the last calm spot.
 function getUp(game) {
   const level = game.level;
   const pl = level.player;
