@@ -17,6 +17,8 @@ const DROP_INK = 25;
 const CAPTURE_REFUND = 10;
 const START_LIVES = 3;
 const SLOW_MOTION = 0.35;
+const ACCEL = 1700;
+const DECEL = 2400;
 const SHOT_GRAVITY = 320;
 const DEATH_BY = {
   tinterito: '¡Ay! Un Tinterito te ha manchado',
@@ -59,7 +61,7 @@ function makeLevel(def) {
     finale: def.finale ? { phase: 'fight', blocked: 0, t: 0 } : null,
     player: {
       x: def.start.x, y: def.start.y, w: 22, h: 46, vx: 0, vy: 0,
-      onGround: false, jumping: false, facing: 1, coyote: 0, jumpBuffer: 0, runPhase: 0, knock: 0, knockVx: 0,
+      onGround: false, jumping: false, facing: 1, face: 1, land: 0, coyote: 0, jumpBuffer: 0, runPhase: 0, knock: 0, knockVx: 0,
     },
   };
 }
@@ -231,6 +233,7 @@ export function undoStroke(game) {
 // ---------- update ----------
 
 export function update(game, frameDt) {
+  game.frameDt = frameDt;
   game.time += frameDt;
   game.stateTime += frameDt;
   if (game.state === 'playing') {
@@ -268,9 +271,17 @@ function stepPlaying(game, dt) {
   const input = game.input;
 
   // Horizontal control.
+  // Speed eases in and out instead of jumping straight to full speed.
   const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-  pl.vx = dir * RUN_SPEED;
+  const target = dir * RUN_SPEED;
+  const speeding = dir !== 0 && (pl.vx === 0 || Math.sign(pl.vx) === dir);
+  const rate = (speeding ? ACCEL : DECEL) * (pl.onGround ? 1 : 0.65);
+  pl.vx += Math.max(-rate * dt, Math.min(rate * dt, target - pl.vx));
+  if (Math.abs(pl.vx) < 4 && dir === 0) pl.vx = 0;
   if (dir !== 0) pl.facing = dir;
+  // Smooth turn (drawn as a quick flip) and landing squash.
+  pl.face += (pl.facing - pl.face) * (1 - Math.exp(-dt * 22));
+  pl.land = Math.max(0, pl.land - dt * 5);
   if (pl.knock > 0) {
     pl.knock -= dt;
     pl.vx = pl.knockVx;
@@ -297,10 +308,12 @@ function stepPlaying(game, dt) {
   stepBody(pl, dt, level.segments);
   if (!wasGround && pl.onGround && fallSpeed > 380) dust(game, pl.x + pl.w / 2, pl.y + pl.h);
   if (!wasGround && pl.onGround && fallSpeed > 380) game.sfx('land');
+  if (!wasGround && pl.onGround) pl.land = Math.min(1, fallSpeed / 900);
   if (pl.vx !== 0 && Math.random() < dt * 18) mote(game, pl.x + pl.w / 2 + pl.facing * 22, pl.y - 4);
   if (pl.x < 0) pl.x = 0;
   if (pl.x + pl.w > level.def.width) pl.x = level.def.width - pl.w;
-  pl.runPhase = pl.onGround && pl.vx !== 0 ? pl.runPhase + dt * 12 : pl.runPhase;
+  // The run cycle follows the actual speed, so feet don't slide when speeding up.
+  if (pl.onGround) pl.runPhase += dt * 11 * (Math.abs(pl.vx) / RUN_SPEED);
 
   // Mushroom springs.
   for (const s of level.strokes) {
@@ -660,8 +673,10 @@ export function render(ctx, game, viewW) {
 
   const level = game.level;
   const pl = level.player;
-  const target = Math.max(0, Math.min(pl.x - viewW * 0.4, level.def.width - viewW));
-  game.camX += (target - game.camX) * 0.12;
+  // Camera: eases towards the player with a little look-ahead, at the same pace on any screen.
+  const ahead = pl.face * viewW * 0.08 + pl.vx * 0.15;
+  const target = Math.max(0, Math.min(pl.x - viewW * 0.42 + ahead, level.def.width - viewW));
+  game.camX += (target - game.camX) * (1 - Math.exp(-(game.frameDt || 0.016) * 5));
   if (level.def.width <= viewW) game.camX = 0;
 
   draw.background(ctx, level.def.theme, game.camX, viewW, game.levelIndex, game.time, level.def.width);

@@ -980,26 +980,60 @@ export function player(ctx, pl, time) {
   const idle = heroImg('quieto');
   if (idle) {
     const cx = pl.x + pl.w / 2, feet = pl.y + pl.h;
-    const moving = pl.onGround && pl.vx !== 0;
-    let frame = idle;
-    if (!pl.onGround) frame = heroImg('saltar');
-    else if (moving) {
-      const step = Math.floor(pl.runPhase / Math.PI) % 2;
-      frame = heroImg(step ? 'correr-2' : 'correr-1');
-    }
-    const bob = moving ? -Math.abs(Math.sin(pl.runPhase)) * 3 : 0;
-    const breathe = pl.onGround && !moving ? 1 + Math.sin(time * 3) * 0.015 : 1;
-    const lean = moving && frame === idle ? 0.08 * pl.facing : 0;
+    const speed = Math.min(1, Math.abs(pl.vx) / 260);
+    const running = pl.onGround && speed > 0.15;
+    const k = 100 / idle.height; // one scale for every pose, from the standing one
+    const face = pl.face === undefined ? pl.facing : pl.face;
+    const sx = Math.sign(face || 1) * Math.max(0.15, Math.abs(face));
+
     if (pl.onGround) {
       ctx.fillStyle = 'rgba(20, 10, 30, 0.2)';
       ctx.beginPath();
-      ctx.ellipse(cx, feet, 15, 4, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, feet, 15 + speed * 3, 4, 0, 0, Math.PI * 2);
       ctx.fill();
     }
-    // One scale for every pose, taken from the standing one, so poses keep their sizes.
-    const h = frame.height * (100 / idle.height);
-    const shift = frame === idle ? 0 : -pl.facing * h * 0.08;
-    sprite(ctx, frame, cx + shift, feet + 3 + bob, h, pl.facing < 0, 1, breathe, lean);
+
+    // Squash and stretch: stretch while rising, squash on landing, breathe when still.
+    let sy = 1, wx = 1;
+    if (!pl.onGround) {
+      const st = Math.max(-0.08, Math.min(0.08, -pl.vy / 9000));
+      sy = 1 + st; wx = 1 - st * 0.7;
+    } else if (pl.land > 0) {
+      sy = 1 - pl.land * 0.16; wx = 1 + pl.land * 0.12;
+    } else if (!running) {
+      sy = 1 + Math.sin(time * 3) * 0.015;
+    }
+    const lean = (pl.onGround ? 0.07 : 0.04) * (pl.vx / 260);
+
+    const draw = (im, alpha, bob) => {
+      if (!im || alpha <= 0.01) return;
+      const h = im.height * k;
+      const shift = im === idle ? 0 : -Math.sign(face || 1) * h * 0.08;
+      ctx.globalAlpha = alpha;
+      sprite(ctx, im, cx + shift, feet + 3 + bob, h, false, sx * wx, sy, lean);
+      ctx.globalAlpha = 1;
+    };
+
+    if (!pl.onGround) {
+      draw(heroImg('saltar'), 1, 0);
+    } else if (running) {
+      // Two running poses with a soft cross-fade at each change of foot.
+      const cycle = pl.runPhase / Math.PI;
+      const step = Math.floor(cycle) % 2;
+      const f = cycle - Math.floor(cycle);
+      const fade = f > 0.72 ? (f - 0.72) / 0.28 : 0;
+      const bob = -Math.abs(Math.sin(pl.runPhase)) * 3.5 * speed;
+      const a = heroImg(step ? 'correr-2' : 'correr-1');
+      const b = heroImg(step ? 'correr-1' : 'correr-2');
+      draw(a, 1, bob);
+      draw(b, fade * 0.85, bob);
+    } else if (speed > 0.02) {
+      // Starting or stopping: blend between standing and running.
+      draw(idle, 1, 0);
+      draw(heroImg('correr-1'), speed / 0.15 * 0.6, 0);
+    } else {
+      draw(idle, 1, 0);
+    }
     return;
   }
   if (pl.onGround) {
