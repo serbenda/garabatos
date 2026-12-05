@@ -5,7 +5,7 @@
 
 import { img } from './assets.js';
 import { sprite, star, star5, glow, text, roundRect, paperFinish, FONT } from './draw.js';
-import { HERO, heroImg } from './hero.js';
+import { HERO, STORY, heroImg } from './hero.js';
 import { FRIEND_ORDER, drawKid } from './friends.js';
 
 const H = 540;
@@ -403,7 +403,7 @@ export function hasStory() {
 }
 
 export function storyPanels() {
-  return ['historia-1', 'historia-2', 'historia-3'].map((n) => img(n)).filter(Boolean);
+  return STORY.map((_, i) => img(`historia-${i + 1}`)).filter(Boolean);
 }
 
 export function renderStory(ctx, game, viewW) {
@@ -418,6 +418,14 @@ export function renderStory(ctx, game, viewW) {
   const w = im.width * s, h = im.height * s;
   ctx.globalAlpha = Math.min(1, t * 1.5);
   ctx.drawImage(im, (viewW - w) / 2, (H - h) / 2, w, h);
+  // Subtitle on a soft dark band, like a film.
+  const band = ctx.createLinearGradient(0, H - 130, 0, H);
+  band.addColorStop(0, 'rgba(15, 8, 30, 0)');
+  band.addColorStop(1, 'rgba(15, 8, 30, 0.75)');
+  ctx.fillStyle = band;
+  ctx.fillRect(0, H - 130, viewW, 130);
+  ctx.globalAlpha = Math.min(1, Math.max(0, (t - 0.6) * 1.5));
+  text(ctx, STORY[Math.min(game.storyIndex, STORY.length - 1)], viewW / 2, H - 58, viewW < 760 ? 20 : 26, '#fff8e6', 'center', 'rgba(15,8,30,0.9)');
   ctx.globalAlpha = 1;
   for (let i = 0; i < panels.length; i++) {
     ctx.fillStyle = i === game.storyIndex ? '#e0b43a' : 'rgba(255,255,255,0.5)';
