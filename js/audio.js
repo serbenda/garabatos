@@ -184,6 +184,29 @@ const SONGS = {
   lair: { bpm: 70, chords: [[57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]], scale: [0, 3, 5, 7, 10], root: 69, cutoff: 900 },
 };
 
+// Lucas's theme: a little music box tune of its own. It plays softly on the cover
+// and comes back whole, with a second voice, when the rainbow sky is painted at the end.
+// Each note: [MIDI, length in eighths]; null is a rest.
+const THEME = [
+  [76, 2], [79, 2], [84, 3], [83, 1],
+  [81, 4], [76, 2], [79, 2],
+  [77, 2], [81, 2], [84, 2], [81, 2],
+  [79, 6], [null, 2],
+  [76, 2], [79, 2], [84, 3], [86, 1],
+  [88, 4], [86, 2], [84, 2],
+  [81, 2], [84, 2], [83, 2], [86, 2],
+  [84, 8],
+];
+const THEME_CHORDS = [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62], [60, 64, 67], [57, 60, 64], [55, 59, 62], [60, 64, 67]];
+const THEME_AT = (() => {
+  const at = new Map();
+  let pos = 0;
+  for (const [n, len] of THEME) { if (n !== null) at.set(pos, [n, len]); pos += len; }
+  return at;
+})();
+SONGS.lucas = { bpm: 72, chords: THEME_CHORDS, theme: true, root: 72, scale: [0, 2, 4, 7, 9], cutoff: 1500 };
+SONGS.lucasFull = { bpm: 76, chords: THEME_CHORDS, theme: true, full: true, root: 72, scale: [0, 2, 4, 7, 9], cutoff: 2200 };
+
 let song = null, nextTime = 0, step = 0, casting = false, melody = 2;
 
 export function setMusic(name) {
@@ -217,6 +240,19 @@ function playStep(s, when, eighth) {
     tone({ freq: midi(chord[0] - 12), dur: eighth * 6, vol: 0.12, when, dest: musicBus, attack: 0.02 });
   }
   if (beat === 4) tone({ freq: midi(chord[0] - 12), dur: eighth * 3, vol: 0.07, when, dest: musicBus, attack: 0.02 });
+  if (song.theme) {
+    const note = THEME_AT.get(s % 64);
+    if (note) {
+      const [n, len] = note;
+      musicBox(midi(n), when, Math.max(1.1, len * eighth * 1.2));
+      // The whole version: a second voice an octave below, and a soft bell above.
+      if (song.full) {
+        tone({ freq: midi(n - 12), type: 'triangle', dur: len * eighth, vol: 0.05, when, dest: musicBus, wet: 0.6 });
+        if (len >= 3) tone({ freq: midi(n + 12), type: 'sine', dur: 1.4, vol: 0.02, when, dest: musicBus, wet: 0.8 });
+      }
+    }
+    return;
+  }
   // Music box melody: a gentle random walk on the scale, more notes while casting.
   const chance = casting ? 0.95 : beat % 2 === 0 ? 0.7 : 0.3;
   if (Math.random() < chance) {
@@ -227,8 +263,8 @@ function playStep(s, when, eighth) {
   }
 }
 
-function musicBox(freq, when) {
-  tone({ freq, type: 'sine', dur: 1.1, vol: 0.09, when, dest: musicBus, wet: 0.5 });
+function musicBox(freq, when, dur = 1.1) {
+  tone({ freq, type: 'sine', dur, vol: 0.09, when, dest: musicBus, wet: 0.5 });
   tone({ freq: freq * 2, type: 'sine', dur: 0.35, vol: 0.025, when, dest: musicBus });
 }
 

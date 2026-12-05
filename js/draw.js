@@ -606,6 +606,15 @@ export function hints(ctx, list, touch = false) {
 
 export function portal(ctx, p, time) {
   const cx = p.x, cy = p.y - 50;
+  // Locked by a little boss: the door is there but faded, with a closed padlock of light.
+  if (p.locked) {
+    ctx.save();
+    ctx.globalAlpha = 0.35;
+    portal(ctx, { ...p, locked: false }, time);
+    ctx.restore();
+    star5(ctx, cx, cy, 12 + Math.sin(time * 3) * 2, '#9a8ab8');
+    return;
+  }
   const painted = img('portal');
   if (painted) {
     glow(ctx, cx, cy, 100, 'rgba(230, 200, 255, 1)', 0.55 + Math.sin(time * 2) * 0.1);
@@ -656,6 +665,13 @@ export function portal(ctx, p, time) {
 // A cloud of colours that glides and carries Lucas.
 export function mover(ctx, m, theme, time) {
   const x1 = m.cx, x2 = m.cx + m.w, y = m.cy;
+  // A calmed storm cloud: white and smiling, you can ride it.
+  const skin = m.skin && img(m.skin);
+  if (skin) {
+    glow(ctx, x1 + m.w / 2, y + 10, m.w * 0.6, 'rgba(255, 250, 220, 1)', 0.3);
+    sprite(ctx, skin, x1 + m.w / 2, y + m.w * 0.62, m.w * 0.82);
+    return;
+  }
   const cloud = img(m.w < 200 ? 'plat-nubes-3' : 'plat-nubes-2');
   if (cloud) {
     slicedPlatform(ctx, cloud, x1, x2, y, 52);
@@ -1211,6 +1227,7 @@ export function enemy(ctx, e, time) {
     ctx.fill();
     return;
   }
+  if (FRAMED[e.kind]) return framedEnemy(ctx, e, time);
   if (e.state === 'squashed') {
     const painted = enemyImage(e);
     if (painted) {
@@ -1224,6 +1241,10 @@ export function enemy(ctx, e, time) {
     return;
   }
   enemyBody(ctx, e, time);
+  // Little bosses show how many hits are left.
+  if (e.big && e.state === 'alive') {
+    for (let k = 0; k < e.hp; k++) star5(ctx, e.x + e.w / 2 + (k - (e.hp - 1) / 2) * 18, e.y - 18, 6, '#f7d04a');
+  }
 }
 
 // Optional pose sheets (docs/ARTE.md). `ref` is the pose drawn at the base size.
@@ -1291,7 +1312,64 @@ export function inkShot(ctx, s, time) {
   ctx.fill();
 }
 
+// Goterones, Nubarrones and Sombritas: painted 6–8 frame sheets, picked by what they are doing.
+const FRAMED = {
+  goteron: {
+    h: 1.55, flip: (e) => e.dir < 0,
+    frame(e, time) {
+      if (e.state === 'squashed') return 8;
+      if (e.hurt > 0) return 4;
+      if (e.anim === 'crouch' || (e.anim === 'land' && e.animT < 0.2)) return 7;
+      if (e.anim === 'jump') return e.vy < 0 ? 6 : 1;
+      return [2, 3, 4, 5][Math.floor(time * 8 + e.baseX) % 4];
+    },
+  },
+  nubarron: {
+    h: 1.35, flip: (e) => e.dir > 0, float: true,
+    frame(e) {
+      if (e.hurt > 0) return 4;
+      if (e.mode === 'warn') return 2;
+      if (e.mode === 'rain') return 3;
+      return 1;
+    },
+  },
+  sombrita: {
+    h: 1.75, flip: (e) => e.dir < 0,
+    frame(e, time) {
+      if (e.state === 'squashed') return 8;
+      if (e.mode === 'arch' || e.hurt > 0) return 7;
+      if (e.mode === 'leap') return 6;
+      return [1, 2, 3, 4, 5][Math.floor(time * 10 + e.baseX) % 5];
+    },
+  },
+};
+
+function framedEnemy(ctx, e, time) {
+  const def = FRAMED[e.kind];
+  const im = img(`${e.kind}-${def.frame(e, time)}`);
+  const cx = e.x + e.w / 2;
+  if (!im) {
+    ctx.fillStyle = '#3a2a6b';
+    ctx.fillRect(e.x, e.y, e.w, e.h);
+    return;
+  }
+  const h = e.h * def.h;
+  const bottom = def.float ? e.y + e.h * 1.15 : e.y + e.h + 2;
+  ctx.save();
+  if (e.state === 'squashed') ctx.globalAlpha = Math.max(0, 1 - e.t / 0.6);
+  else if (e.hurt > 0 && Math.floor(time * 16) % 2) ctx.globalAlpha = 0.45;
+  if (e.big) glow(ctx, cx, e.y + e.h / 2, e.w, 'rgba(120, 60, 180, 1)', 0.25);
+  const wob = e.state === 'alive' && !def.float ? Math.sin(time * 6 + e.baseX) * 0.03 : 0;
+  sprite(ctx, im, cx, bottom, h, def.flip(e), 1 + wob, 1 - wob);
+  ctx.restore();
+  // Little bosses show how many hits are left.
+  if (e.big && e.state === 'alive') {
+    for (let i = 0; i < e.hp; i++) star5(ctx, cx + (i - (e.hp - 1) / 2) * 18, e.y - 18, 6, '#f7d04a');
+  }
+}
+
 function enemyBody(ctx, e, time) {
+  if (FRAMED[e.kind]) return framedEnemy(ctx, e, time);
   const cx = e.x + e.w / 2;
   const f = enemyFrame(e, time);
   if (f) {
@@ -1662,6 +1740,63 @@ export function blotPeek(ctx, camX, viewW, color, time) {
   sprite(ctx, im, x, y, 150, Math.sin(time * 0.3) > 0);
   ctx.filter = 'none';
   ctx.restore();
+}
+
+// A drawn whirlwind: soft blue swirls rising from the spiral, fading as it ends.
+export function wind(ctx, w, time) {
+  const a = Math.min(1, w.t / 0.6, (4.5 - w.t) / 0.3 + 0.2);
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, a) * 0.8;
+  ctx.lineCap = 'round';
+  const h = w.bottom - w.top;
+  for (let i = 0; i < 5; i++) {
+    const y = w.bottom - ((time * 160 + i * h / 5) % h);
+    const r = w.half * (0.45 + 0.55 * (1 - (w.bottom - y) / h));
+    ctx.strokeStyle = i % 2 ? 'rgba(150, 210, 255, 0.9)' : 'rgba(255, 255, 255, 0.9)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(w.x, y, r, r * 0.25, 0, time * 4 + i, time * 4 + i + Math.PI * 1.3);
+    ctx.stroke();
+  }
+  glow(ctx, w.x, w.bottom - 20, w.half * 1.4, 'rgba(160, 220, 255, 1)', 0.25 * Math.max(0, a));
+  ctx.restore();
+}
+
+// The friends you have met run across the page together, with hearts floating up.
+export function friendsRun(ctx, run, camX, viewW, drawOne) {
+  const n = run.kids.length;
+  for (let i = 0; i < n; i++) {
+    const x = camX - 120 + (run.t * 520) - i * 70;
+    if (x < camX - 150 || x > camX + viewW + 150) continue;
+    drawOne(run.kids[i], x, run.y, run.t + i);
+    const hy = run.y - 110 - ((run.t * 60 + i * 20) % 50);
+    ctx.globalAlpha = 0.8;
+    runHeart(ctx, x + 10, hy, 7);
+    ctx.globalAlpha = 1;
+  }
+}
+
+function runHeart(ctx, x, y, r) {
+  ctx.fillStyle = '#ff6b8a';
+  ctx.beginPath();
+  ctx.moveTo(x, y + r);
+  ctx.bezierCurveTo(x - r * 1.6, y - r * 0.2, x - r * 0.6, y - r * 1.4, x, y - r * 0.4);
+  ctx.bezierCurveTo(x + r * 0.6, y - r * 1.4, x + r * 1.6, y - r * 0.2, x, y + r);
+  ctx.fill();
+}
+
+// The rainbow dragon: hovers waiting with a soft glow, flaps faster while carrying you.
+export function dragon(ctx, d, time) {
+  const fps = d.state === 'wait' ? 7 : 12;
+  const n = Math.floor(time * fps);
+  const im = img(`dragon-${(n % 8) + 1}`);
+  ctx.save();
+  if (d.state === 'leave') ctx.globalAlpha = Math.max(0, 1 - d.t / 3);
+  glow(ctx, d.cx, d.cy - 10, 90, 'rgba(255, 220, 160, 1)', d.state === 'wait' ? 0.45 + Math.sin(time * 3) * 0.1 : 0.3);
+  if (im) sprite(ctx, im, d.cx + 10, d.cy + 40, 110, false);
+  else star(ctx, d.cx, d.cy, 14, '#f7d04a');
+  ctx.restore();
+  if (d.state === 'wait') star5(ctx, d.cx, d.cy - 80 + Math.sin(time * 4) * 4, 7, '#f7d04a');
 }
 
 // Chispa, the little spark that flies with Garabato.
