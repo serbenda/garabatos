@@ -4,6 +4,7 @@ import { LEVELS } from './levels.js';
 import * as draw from './draw.js';
 import * as fx from './fx.js';
 import * as finale from './finale.js';
+import * as film from './scenes.js';
 import { t as tx } from './i18n.js';
 import { makeFriends, updateFriends, drawFriends, drawHelpScene } from './friends.js';
 
@@ -128,12 +129,42 @@ export function startGame(game) {
   game.album = [];
   game.face = null;
   game.stars = 0;
+  if (film.hasFilm()) {
+    playFilm(game, [...film.prologueScenes(), ...film.chapterIntro(0)], { level: 0 });
+    return;
+  }
   if (finale.hasStory()) {
     game.storyIndex = 0;
     setState(game, 'story');
     return;
   }
   startLevel(game, 0);
+}
+
+// Plays painted scenes one after another, then carries on with `after`.
+function playFilm(game, scenes, after) {
+  game.scenes = scenes.filter((s) => s.img || s.title);
+  game.sceneIndex = 0;
+  game.filmAfter = after;
+  if (!game.scenes.length) return afterFilm(game);
+  setState(game, 'film');
+}
+
+function afterFilm(game) {
+  const a = game.filmAfter || {};
+  game.scenes = null;
+  if (a.level !== undefined) startLevel(game, a.level);
+  else if (a.state === 'redraw') { finale.startRedraw(game); setState(game, 'redraw'); }
+  else if (a.state === 'gift') startGift(game);
+  else setState(game, a.state || 'title');
+}
+
+export function nextScene(game) {
+  if (game.state !== 'film') return;
+  if (game.stateTime < 0.6) return;
+  game.sceneIndex += 1;
+  game.stateTime = 0;
+  if (game.sceneIndex >= game.scenes.length) afterFilm(game);
 }
 
 // Advances the wordless story; the last panel starts the first page.
@@ -151,7 +182,8 @@ export function finishFace(game) {
   const wasGift = game.state === 'gift';
   if (!finale.faceDone(game)) return false;
   game.sfx('portal');
-  setState(game, wasGift ? 'keepsake' : 'ending');
+  if (!wasGift && film.hasFilm()) playFilm(game, film.finaleReborn(), { state: 'sky' });
+  else setState(game, wasGift ? 'keepsake' : 'ending');
   return true;
 }
 
@@ -161,8 +193,18 @@ export function clearFace(game) {
 
 // A tap moves the ending scenes along once they have been seen for a moment.
 export function skipCredits(game) {
-  if (game.state === 'sky' && game.stateTime > 5) setState(game, 'credits');
-  else if (game.state === 'credits' && game.stateTime > 1.5) startGift(game);
+  if (game.state === 'sky' && game.stateTime > 5) afterSky(game);
+  else if (game.state === 'credits' && game.stateTime > 1.5) afterCredits(game);
+}
+
+function afterSky(game) {
+  if (film.hasFilm()) playFilm(game, film.finaleHome(), { state: 'credits' });
+  else setState(game, 'credits');
+}
+
+function afterCredits(game) {
+  if (film.hasFilm()) playFilm(game, film.dedication(), { state: 'gift' });
+  else startGift(game);
 }
 
 function startGift(game) {
@@ -292,17 +334,22 @@ export function update(game, frameDt) {
   } else if (game.state === 'help' && game.stateTime > HELP_TIME) {
     getUp(game);
   } else if (game.state === 'pageTurn' && game.stateTime > 1.4) {
-    if (game.levelIndex + 1 < LEVELS.length) startLevel(game, game.levelIndex + 1);
+    const next = game.levelIndex + 1;
+    if (film.hasFilm()) {
+      playFilm(game, [...film.chapterOutro(game.levelIndex), ...film.chapterIntro(next)], next < LEVELS.length ? { level: next } : { state: 'win' });
+    } else if (next < LEVELS.length) startLevel(game, next);
     else setState(game, 'win');
+  } else if (game.state === 'film' && game.scenes && game.stateTime > game.scenes[game.sceneIndex].time) {
+    nextScene(game);
   } else if (game.state === 'blank' && game.stateTime > 1.6) {
     finale.startRedraw(game);
     setState(game, 'redraw');
   } else if (game.state === 'ending' && game.stateTime > 3.6) {
     setState(game, 'sky');
   } else if (game.state === 'sky' && game.stateTime > SKY_TIME) {
-    setState(game, 'credits');
+    afterSky(game);
   } else if (game.state === 'credits' && game.stateTime > 10) {
-    startGift(game);
+    afterCredits(game);
   } else if (game.state === 'story' && game.stateTime > 6) {
     nextStoryPanel(game);
   }
@@ -669,7 +716,8 @@ function updateFinale(game, dt) {
     game.sfx('die');
   } else if (f.phase === 'tired' && f.t > 2.4) {
     f.phase = 'done';
-    setState(game, 'blank');
+    if (film.hasFilm()) playFilm(game, film.finaleBattle(), { state: 'redraw' });
+    else setState(game, 'blank');
   }
 }
 
@@ -751,6 +799,7 @@ export function render(ctx, game, viewW) {
     return;
   }
   if (game.state === 'story') return finale.renderStory(ctx, game, viewW);
+  if (game.state === 'film') return film.renderScene(ctx, game, viewW);
   if (game.state === 'redraw') return finale.renderRedraw(ctx, game, viewW);
   if (game.state === 'ending') return finale.renderEnding(ctx, game, viewW);
   if (game.state === 'sky') return finale.renderSky(ctx, game, viewW);

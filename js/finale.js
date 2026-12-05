@@ -93,6 +93,8 @@ export function startRedraw(game, mode = 'face') {
 }
 
 function redrawLayout(viewW) {
+  // With the film, the player draws the first thing of the new world in the middle of a blank page.
+  if (img('escena-26')) return { x: viewW / 2, bottom: 470, h: 0, fx: viewW / 2, fy: 285, r: 165, world: true };
   const h = 330;
   const x = viewW / 2 - 40;
   const bottom = 470;
@@ -156,6 +158,19 @@ export function renderRedraw(ctx, game, viewW) {
   if (!game.redraw) return;
   const L = redrawLayout(viewW);
   game.redraw.layout = L;
+  if (L.world) {
+    paper(ctx, viewW);
+    const bg = img('escena-26');
+    const sc = Math.max(viewW / bg.width, H / bg.height);
+    ctx.globalAlpha = 0.45;
+    ctx.drawImage(bg, (viewW - bg.width * sc) / 2, (H - bg.height * sc) / 2, bg.width * sc, bg.height * sc);
+    ctx.globalAlpha = 1;
+    glow(ctx, L.fx, L.fy, 120 + Math.sin(game.time * 3) * 10, 'rgba(255, 220, 140, 1)', 0.35);
+    drawFace(ctx, game.redraw.strokes, L.fx, L.fy, L.r, false);
+    if (game.redraw.strokes.length === 0) star(ctx, L.fx, L.fy + Math.sin(game.time * 4) * 6, 10, '#e0b43a');
+    text(ctx, tx('drawWorld'), viewW / 2, 52, viewW < 760 ? 22 : 30, '#3a2a6b', 'center', '#fbf6ea');
+    return;
+  }
   paper(ctx, viewW);
   const im = img('borron-herido') || img('borron');
   if (im) sprite(ctx, im, L.x, L.bottom, L.h);
@@ -209,10 +224,22 @@ export function renderCredits(ctx, game, viewW, background) {
   ctx.fillRect(0, 455, viewW, H - 455);
   const step = Math.floor(t * 8) % 2;
   // Everyone walks together: friends behind, Lucas and the Blot in front.
-  FRIEND_ORDER.forEach((who, i) => drawKid(ctx, who, viewW * 0.08 + i * 46, 462 - Math.abs(Math.sin(t * 7 + i)) * 4, 70, game.time + i, { wave: i % 2 === 0 }));
-  hero(ctx, viewW * 0.5, 462, 100, step ? 'garabato-correr-1' : 'garabato-correr-2');
-  friendBlot(ctx, viewW * 0.68, 464 - Math.abs(Math.sin(t * 6)) * 6, 170, false, game.face,
-    Math.floor(t * 3) % 2 ? 'borron-andar-2' : 'borron-andar-1');
+  const painted = img('lucas-correr-8');
+  if (painted) {
+    // Everyone walks together; the little one pulls the baby's flower wagon at the back.
+    const wagon = img(`bebe-carrito-${(Math.floor(t * 5) % 4) + 1}`);
+    const k = 100 / img('lucas-gestos-1').height;
+    if (wagon) sprite(ctx, wagon, viewW * 0.1, 466, wagon.height * k * 0.92);
+    FRIEND_ORDER.filter((w) => w !== 'amiga5').forEach((who, i) => drawKid(ctx, who, viewW * 0.26 + i * 64, 462, 88, game.time + i * 0.3, { run: true }));
+    const n = (Math.floor(t * 12) % 8) + 1;
+    const run = img(`lucas-correr-${n}`);
+    sprite(ctx, run, viewW * 0.26 + 5 * 64 + 40, 465, run.height * k);
+  } else {
+    FRIEND_ORDER.forEach((who, i) => drawKid(ctx, who, viewW * 0.08 + i * 46, 462 - Math.abs(Math.sin(t * 7 + i)) * 4, 70, game.time + i, { wave: i % 2 === 0 }));
+    hero(ctx, viewW * 0.5, 462, 100, step ? 'garabato-correr-1' : 'garabato-correr-2');
+    friendBlot(ctx, viewW * 0.68, 464 - Math.abs(Math.sin(t * 6)) * 6, 170, false, game.face,
+      Math.floor(t * 3) % 2 ? 'borron-andar-2' : 'borron-andar-1');
+  }
   const lines = [
     [0.8, tx('theEnd'), 72, 110],
     [5, HERO.dedication, 26, 200],
@@ -307,7 +334,7 @@ function hill(ctx, viewW) {
 function friendsOnHill(ctx, viewW, time, face) {
   const xs = FRIEND_ORDER.map((_, i) => viewW * 0.03 + i * 50);
   FRIEND_ORDER.forEach((who, i) => drawKid(ctx, who, xs[i] + 20, 462 - Math.sin(i) * 4, 78, time + i, { wave: true }));
-  if (face) friendBlot(ctx, viewW * 0.03 + FRIEND_ORDER.length * 50 + 45, 468, 84, false, face);
+  if (face && !img('escena-01')) friendBlot(ctx, viewW * 0.03 + FRIEND_ORDER.length * 50 + 45, 468, 84, false, face);
 }
 
 export function renderSky(ctx, game, viewW) {

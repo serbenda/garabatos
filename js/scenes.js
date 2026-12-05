@@ -1,75 +1,122 @@
-// Film-like scenes between chapters: the prologue, then a title card before each chapter
-// and a short scene when its colour comes back. Painted scenes are used when they exist
-// (historia-N, capitulo-N-inicio, capitulo-N-fin); otherwise the chapter's background is shown.
+// The film between the pages: painted scenes (assets escena-01 … escena-36) with a slow
+// camera, letterbox bars and one line of subtitle each, plus a title card for every chapter.
+// The whole script lives here so the story can be read, and changed, in one place.
 
 import { img } from './assets.js';
-import { text } from './draw.js';
-import { storyLines } from './hero.js';
-import { t as tx } from './i18n.js';
+import { text, FONT } from './draw.js';
+import { t as tx, tr } from './i18n.js';
 import { LEVELS } from './levels.js';
 
 const H = 540;
-const THEME_BG = { forest: 'bosque', clouds: 'nubes', lair: 'guarida' };
 
 // One colour of the rainbow comes back in each chapter.
 export const RAINBOW = ['#e8584f', '#f39a3c', '#f5cf45', '#6cc36a', '#4f9be0', '#9a6ad6'];
 
-function chapterBg(index) {
-  const def = LEVELS[index];
-  return img(`fondo-${def.bg || THEME_BG[def.theme]}`);
+// Subtitles. {name} is the hero's name inside the story (Garabato / Scribble);
+// Lucas is named only at the end.
+const LINES = {
+  1: { es: 'Había una vez un niño que lo llenaba todo de colores…', en: 'Once upon a time there was a boy who filled everything with colour…' },
+  2: { es: 'Una noche de tormenta, encontró un libro sin nombre.', en: 'One stormy night, he found a book with no name.' },
+  3: { es: 'Y el libro… se abrió.', en: 'And the book… opened.' },
+  4: { es: 'Pero algo estaba borrando sus colores.', en: 'But something was erasing its colours.' },
+  5: { es: 'De su arcoíris nació una lucecita: Chispa.', en: 'From his rainbow, a little light was born: Chispa.' },
+  6: { es: '«Solo un niño que dibuja puede devolverle los colores.»', en: '“Only a child who draws can bring its colours back.”' },
+  7: { es: 'Y {name} saltó dentro del libro.', en: 'And {name} jumped into the book.' },
+  8: { es: 'El Borrón se había llevado el rojo del bosque.', en: "The Blot had taken the forest's red." },
+  9: { es: '¡El rojo ha vuelto!', en: 'The red is back!' },
+  10: { es: 'Ella siempre iba la primera.', en: 'She was always the first to go.' },
+  11: { es: '¡El naranja ha vuelto!', en: 'The orange is back!' },
+  12: { es: '', en: '' },
+  13: { es: 'Allí se fabricaban las estrellas del cielo.', en: 'That is where the stars of the sky were made.' },
+  14: { es: '¡El amarillo ha vuelto!', en: 'The yellow is back!' },
+  15: { es: 'Ella conocía el nombre de cada estrella.', en: 'She knew the name of every star.' },
+  16: { es: 'Y entonces… el puente se rompió.', en: 'And then… the bridge broke.' },
+  17: { es: '¡Chispa!', en: 'Chispa!' },
+  18: { es: 'El dragón solo obedecía a la más pequeña. ¡El verde ha vuelto!', en: 'The dragon only listened to the littlest one. The green is back!' },
+  19: { es: '', en: '' },
+  20: { es: 'Todo estaba oscuro…', en: 'Everything was dark…' },
+  21: { es: '…hasta que apareció una luz. ¡El azul ha vuelto!', en: '…until a light appeared. The blue is back!' },
+  22: { es: 'Los mejores amigos dibujan estrellas juntos.', en: 'Best friends draw stars together.' },
+  23: { es: 'El Borrón lo quería borrar todo.', en: 'The Blot wanted to erase everything.' },
+  24: { es: 'Pero nadie se queda solo.', en: 'But no one is ever left alone.' },
+  25: { es: 'El Borrón puede quitar los colores… pero nunca podrá borrar lo que queremos.', en: 'The Blot can take away colours… but it can never erase what we love.' },
+  26: { es: 'Solo quedó una lucecita. Dibuja tú.', en: 'Only a little light was left. Now you draw.' },
+  27: { es: 'Y Garabatia volvió a nacer.', en: 'And Garabatia was born again.' },
+  28: { es: 'Garabatia tenía un nuevo guardián.', en: 'Garabatia had a new guardian.' },
+  29: { es: '«Ven a verme cuando quieras.»', en: '“Come and see me whenever you like.”' },
+  30: { es: '«Cada vez que abras el libro, estaré aquí.»', en: '“Every time you open the book, I will be here.”' },
+  31: { es: '', en: '' },
+  32: { es: 'Cuando veas un arcoíris… es Lucas dibujando para ti desde Garabatia.', en: "When you see a rainbow… it's Lucas drawing for you from Garabatia." },
+  33: { es: '', en: '' },
+  34: { es: 'Esta historia no se acaba nunca: sigue cada vez que alguien dibuja.', en: 'This story never ends: it goes on every time someone draws.' },
+  36: { es: 'Lucas, cada vez que veamos un arcoíris sabremos que estás dibujando. Te queremos.|Tus amigos de familia', en: "Lucas, every time we see a rainbow we'll know you're drawing. We love you.|Your family friends" },
+};
+
+// Which scenes open and close each chapter.
+const CHAPTERS = [
+  { intro: [8], outro: [9, 10] },
+  { intro: [], outro: [11, 12] },
+  { intro: [13], outro: [14, 15] },
+  { intro: [16, 17], outro: [18, 19] },
+  { intro: [20], outro: [21, 22] },
+  { intro: [23], outro: [] },
+];
+const WORLD_COLOUR = { bosque: 0, valle: 1, torre: 2, islas: 3, sombras: 4, castillo: 5 };
+
+function shot(n, extra = {}) {
+  const line = LINES[n] ? tr(LINES[n]).replace('{name}', tx('character')) : '';
+  const words = line.length;
+  return {
+    img: img(`escena-${String(n).padStart(2, '0')}`),
+    n,
+    line,
+    time: words ? Math.max(4.2, Math.min(8, 2.8 + words * 0.055)) : 4.5,
+    ...extra,
+  };
+}
+
+export function hasFilm() {
+  return Boolean(img('escena-01'));
 }
 
 export function prologueScenes() {
-  const lines = storyLines();
-  const out = [];
-  lines.forEach((line, i) => {
-    const im = img(`historia-${i + 1}`);
-    if (im) out.push({ img: im, line, time: 6 });
-  });
-  return out;
+  return [1, 2, 3, 4, 5, 6, 7].map((n) => shot(n));
 }
 
+// A title card for the chapter, laid over its first scene (or its painted world).
 export function chapterIntro(index) {
   if (index >= LEVELS.length) return [];
-  const ch = tx('chapters')[index];
-  return [{
-    img: img(`capitulo-${index + 1}-inicio`) || chapterBg(index),
-    painted: Boolean(img(`capitulo-${index + 1}-inicio`)),
-    kicker: tx('chapterN', { n: index + 1 }),
-    title: ch.title,
-    line: ch.intro,
+  const def = LEVELS[index];
+  const scenes = CHAPTERS[index].intro.map((n) => shot(n));
+  const card = {
+    img: scenes.length ? scenes[0].img : img(`fondo-${def.world}`),
+    kicker: tr({ es: `Capítulo ${index + 1}`, en: `Chapter ${index + 1}` }),
+    title: tr(def.title),
     colours: index,
     pulse: index,
-    time: 5.5,
-  }];
+    line: '',
+    time: 4,
+  };
+  return [card, ...scenes];
 }
 
 export function chapterOutro(index) {
-  const ch = tx('chapters')[index];
-  if (!ch || !ch.outro) return [];
-  return [{
-    img: img(`capitulo-${index + 1}-fin`) || chapterBg(index),
-    painted: Boolean(img(`capitulo-${index + 1}-fin`)),
-    line: ch.outro,
-    colours: index + 1,
-    burst: RAINBOW[index],
-    time: 5,
-  }];
+  const c = WORLD_COLOUR[LEVELS[index].world];
+  return CHAPTERS[index].outro.map((n, i) => shot(n, i === 0 ? { burst: RAINBOW[c], colours: c + 1 } : {}));
 }
 
-export function sceneTime(game) {
-  const s = game.scenes[game.sceneIndex];
-  return s ? s.time : 0;
-}
+export const finaleBattle = () => [24, 25, 26].map((n) => shot(n, n === 25 ? { colours: 6, burst: '#ffffff' } : {}));
+export const finaleReborn = () => [27, 28, 29, 30, 31].map((n) => shot(n));
+export const finaleHome = () => [32, 33, 34].map((n) => shot(n, n === 34 ? { time: 7 } : {}));
+export const dedication = () => [shot(36, { time: 10, dedication: true })];
 
 // A small rainbow arc: the colours already won are bright, the rest are faint.
 function rainbowArc(ctx, cx, cy, r, won, pulse, time) {
   ctx.save();
   ctx.lineCap = 'round';
   for (let i = 0; i < RAINBOW.length; i++) {
-    const rr = r - i * 7;
     const lit = i < won;
-    let alpha = lit ? 1 : 0.16;
+    let alpha = lit ? 1 : 0.18;
     if (i === pulse) alpha = 0.3 + 0.35 * (0.5 + 0.5 * Math.sin(time * 4));
     ctx.globalAlpha = alpha;
     ctx.strokeStyle = RAINBOW[i];
@@ -77,7 +124,7 @@ function rainbowArc(ctx, cx, cy, r, won, pulse, time) {
     ctx.shadowColor = RAINBOW[i];
     ctx.shadowBlur = lit ? 10 : 0;
     ctx.beginPath();
-    ctx.arc(cx, cy, rr, Math.PI, Math.PI * 2);
+    ctx.arc(cx, cy, r - i * 7, Math.PI, Math.PI * 2);
     ctx.stroke();
   }
   ctx.restore();
@@ -89,35 +136,36 @@ export function renderScene(ctx, game, viewW) {
   ctx.fillRect(0, 0, viewW, H);
   if (!s) return;
   const t = game.stateTime;
-  const fadeIn = Math.min(1, t * 1.4);
-  const fadeOut = Math.min(1, Math.max(0, (s.time - t) * 1.6));
+  const fadeIn = Math.min(1, t * 1.2);
+  const fadeOut = Math.min(1, Math.max(0, (s.time - t) * 1.4));
 
   // Slow film camera: zoom in and drift, alternating direction each scene.
   if (s.img) {
     const im = s.img;
-    const zoom = 1.04 + t * 0.014;
+    const zoom = 1.03 + t * 0.012;
     const sc = Math.max(viewW / im.width, H / im.height) * zoom;
     const w = im.width * sc, h = im.height * sc;
     const dir = game.sceneIndex % 2 ? 1 : -1;
-    const drift = Math.min(w - viewW, 60) * dir * (t / s.time - 0.5);
+    const drift = Math.min(w - viewW, 50) * dir * (t / s.time - 0.5);
     ctx.globalAlpha = fadeIn * fadeOut;
     ctx.drawImage(im, (viewW - w) / 2 + drift, (H - h) / 2, w, h);
     ctx.globalAlpha = 1;
   }
-
-  // Background-only cards are dimmed and tinted so the words carry the scene.
-  if (!s.painted && (s.title || s.burst)) {
-    ctx.fillStyle = `rgba(20, 12, 42, ${0.45 * fadeIn})`;
+  if (s.title) {
+    ctx.fillStyle = `rgba(20, 12, 42, ${0.5 * fadeIn})`;
+    ctx.fillRect(0, 0, viewW, H);
+  }
+  if (s.dedication) {
+    ctx.fillStyle = `rgba(10, 8, 30, ${0.35 * fadeIn})`;
     ctx.fillRect(0, 0, viewW, H);
   }
 
-  // A colour coming back: a soft glow of that colour washes the scene.
+  // A colour coming back washes the scene for a moment.
   if (s.burst) {
     const g = ctx.createRadialGradient(viewW / 2, H * 0.45, 10, viewW / 2, H * 0.45, viewW * 0.7);
-    const a = Math.min(1, t * 0.8) * 0.45 * fadeOut;
     g.addColorStop(0, s.burst);
     g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.globalAlpha = a;
+    ctx.globalAlpha = Math.max(0, 0.5 - t * 0.25) * fadeOut;
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, viewW, H);
     ctx.globalAlpha = 1;
@@ -125,26 +173,49 @@ export function renderScene(ctx, game, viewW) {
 
   // Letterbox bars, like a film.
   ctx.fillStyle = '#0c0718';
-  ctx.fillRect(0, 0, viewW, 34);
-  ctx.fillRect(0, H - 34, viewW, 34);
+  ctx.fillRect(0, 0, viewW, 30);
+  ctx.fillRect(0, H - 30, viewW, 30);
 
   const small = viewW < 760;
-  const words = Math.min(1, Math.max(0, (t - 0.5) * 1.4)) * fadeOut;
+  const words = Math.min(1, Math.max(0, (t - 0.6) * 1.3)) * fadeOut;
   ctx.globalAlpha = words;
   if (s.title) {
-    rainbowArc(ctx, viewW / 2, 150, 64, s.colours, s.pulse, t);
-    text(ctx, s.kicker, viewW / 2, 190, small ? 16 : 20, '#e6dcff', 'center', 'rgba(15,8,30,0.9)');
-    text(ctx, s.title, viewW / 2, 246, small ? 34 : 48, '#f7d04a', 'center', '#2b1d4f');
-  } else if (s.burst) {
-    rainbowArc(ctx, viewW / 2, 120, 64, s.colours, -1, t);
+    rainbowArc(ctx, viewW / 2, 170, 64, s.colours, s.pulse, t);
+    text(ctx, s.kicker, viewW / 2, 210, small ? 17 : 21, '#e6dcff', 'center', 'rgba(15,8,30,0.9)');
+    text(ctx, s.title, viewW / 2, 268, small ? 34 : 50, '#f7d04a', 'center', '#2b1d4f');
+  } else if (s.colours) {
+    rainbowArc(ctx, viewW / 2, 112, 54, s.colours, -1, t);
   }
-  if (s.line) {
-    const band = ctx.createLinearGradient(0, H - 150, 0, H - 34);
+  if (s.dedication) {
+    const [msg, sign] = s.line.split('|');
+    wrap(ctx, msg, viewW / 2, H * 0.36, Math.min(viewW - 80, 760), small ? 24 : 32, '#fff8e6');
+    ctx.globalAlpha = words * Math.min(1, Math.max(0, t - 2.5));
+    text(ctx, sign, viewW / 2, H * 0.66, small ? 22 : 28, '#f7d04a', 'center', 'rgba(15,8,30,0.9)');
+  } else if (s.line) {
+    const band = ctx.createLinearGradient(0, H - 150, 0, H - 30);
     band.addColorStop(0, 'rgba(15, 8, 30, 0)');
-    band.addColorStop(1, 'rgba(15, 8, 30, 0.7)');
+    band.addColorStop(1, 'rgba(15, 8, 30, 0.72)');
     ctx.fillStyle = band;
-    ctx.fillRect(0, H - 150, viewW, 116);
-    text(ctx, s.line, viewW / 2, H - 70, small ? 19 : 25, '#fff8e6', 'center', 'rgba(15,8,30,0.9)');
+    ctx.fillRect(0, H - 150, viewW, 120);
+    wrap(ctx, s.line, viewW / 2, H - 82, Math.min(viewW - 60, 900), small ? 19 : 25, '#fff8e6');
   }
   ctx.globalAlpha = 1;
+}
+
+// Centred text over as many lines as it needs.
+function wrap(ctx, str, cx, y, maxW, size, color) {
+  ctx.save();
+  ctx.font = `${size}px ${FONT}`;
+  const words = str.split(' ');
+  const lines = [];
+  let cur = '';
+  for (const w of words) {
+    const next = cur ? `${cur} ${w}` : w;
+    if (ctx.measureText(next).width > maxW && cur) { lines.push(cur); cur = w; } else cur = next;
+  }
+  if (cur) lines.push(cur);
+  ctx.restore();
+  const lh = size * 1.3;
+  const top = y - ((lines.length - 1) * lh) / 2;
+  lines.forEach((l, i) => text(ctx, l, cx, top + i * lh, size, color, 'center', 'rgba(15,8,30,0.9)'));
 }
