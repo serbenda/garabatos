@@ -2,7 +2,7 @@ import {
   WORLD_H, createGame, startGame, update, render,
   beginStroke, extendStroke, endStroke, undoStroke, togglePause, restartPage,
   nextStoryPanel, nextScene, finishFace, clearFace, skipCredits, keepsakeImage, knowsMove,
-  savedProgress, continueGame,
+  savedProgress, continueGame, startArcade,
 } from './game.js';
 import { loadAssets } from './assets.js';
 import * as audio from './audio.js';
@@ -65,6 +65,10 @@ function startOrContinue() {
   if (game.state === 'film') { nextScene(game); return true; }
   if (game.state === 'credits' || game.state === 'sky') { skipCredits(game); return true; }
   if (game.state === 'ending' || game.state === 'keepsake' || game.state === 'blank') return true;
+  if (game.state === 'arcadeOver') {
+    if (game.stateTime > 1) startArcade(game, game.arcade.who);
+    return true;
+  }
   if (game.state === 'title' || game.state === 'gameover' || game.state === 'win') {
     goFullscreen();
     startGame(game);
@@ -349,6 +353,45 @@ easyBtn.addEventListener('click', (e) => {
   try { localStorage.setItem(EASY_KEY, game.easy ? '1' : '0'); } catch { /* not kept */ }
   showEasy();
 });
+// ---------- arcade: choose who runs ----------
+
+const ARCADE_KIDS = ['lucas', 'hermano', 'amiga1', 'amigo2', 'amiga3', 'amiga4', 'amiga5'];
+const pick = document.getElementById('arcade-pick');
+const kidsBox = document.getElementById('arcade-kids');
+for (const who of ARCADE_KIDS) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  const im = document.createElement('img');
+  im.src = `assets/sprites/${who}-gestos-1.png`;
+  im.alt = '';
+  b.append(im);
+  b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    pick.hidden = true;
+    audio.initAudio();
+    goFullscreen();
+    startArcade(game, who);
+    audio.play('start');
+  });
+  kidsBox.append(b);
+}
+document.getElementById('btn-arcade').addEventListener('click', (e) => {
+  e.stopPropagation();
+  pick.hidden = false;
+  kidsBox.querySelector('button')?.focus();
+});
+document.getElementById('arcade-back').addEventListener('click', (e) => {
+  e.stopPropagation();
+  pick.hidden = true;
+});
+pick.addEventListener('pointerdown', (e) => e.stopPropagation());
+document.getElementById('btn-home').addEventListener('click', (e) => {
+  e.stopPropagation();
+  game.arcade = null;
+  game.state = 'title';
+  game.stateTime = 0;
+});
+
 // "Carry on the story": shown on the cover when a chapter was reached before.
 const continueBtn = document.getElementById('btn-continue');
 function showContinue() {
@@ -375,6 +418,10 @@ function applyLang() {
   showEasy();
   showContinue();
   const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+  set('btn-arcade', h.arcade);
+  set('arcade-pick-title', h.pick);
+  set('arcade-back', h.back);
+  set('btn-home', h.home);
   set('keepsake-h1', h.keepH1);
   set('keepsake-label', h.keepLabel);
   set('keepsake-save', h.keepSave);

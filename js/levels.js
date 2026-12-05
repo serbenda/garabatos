@@ -56,7 +56,7 @@ export const LEVELS = [
     world: 'valle',
     theme: 'forest',
     width: 3600,
-    moveHint: { x: 420, y: 200 },
+    moveHint: { x: 470, y: 340 },
     start: p(80, 360),
     terrain: [
       { style: 'ground', points: hills(-60, 900, 440, 40, 2) },
@@ -113,6 +113,8 @@ export const LEVELS = [
       { kind: 'nubarron', big: true, x: 3400, y: 175, range: 140 },
     ],
     friends: [{ who: 'amiga4', x: 380, gift: 'colors' }],
+    // An old wizard turned to grey stone; he wakes up when the page has its colours back.
+    wizard: p(3560, 400),
     portal: p(3760, 400),
     hints: [
       { x: 2080, y: 300, text: { es: 'Dibuja una espiral: ¡un remolino te sube!', en: 'Draw a spiral: a whirlwind lifts you up!' } },

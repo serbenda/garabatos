@@ -18,12 +18,20 @@ export function storyLines() {
 
 // Hero pictures: Lucas's own when they exist, otherwise the apprentice wizard.
 // The new sheets (lucas-correr-1..8, lucas-gestos-1..8, lucas-caido-1..6) win when present.
-const NEW_POSE = { quieto: 'lucas-gestos-1', saltar: 'lucas-gestos-6', caer: 'lucas-gestos-7', aterrizar: 'lucas-gestos-8', caido: 'lucas-caido-2' };
+// In the arcade any of the friends can be the one who runs: they share the same sheet layout.
+let who = 'lucas';
+export function setHero(name) {
+  who = img(`${name}-correr-8`) ? name : 'lucas';
+}
+export function heroName() {
+  return who;
+}
+const NEW_POSE = { quieto: 'gestos-1', saltar: 'gestos-6', caer: 'gestos-7', aterrizar: 'gestos-8', caido: 'caido-2' };
 export function heroFrames() {
-  return Boolean(img('lucas-correr-8'));
+  return Boolean(img(`${who}-correr-8`));
 }
 export function heroImg(pose) {
-  if (heroFrames()) return img(NEW_POSE[pose] || `lucas-${pose}`) || img('lucas-gestos-1');
+  if (heroFrames()) return img(`${who}-${NEW_POSE[pose] || pose}`) || img(`${who}-gestos-1`);
   if (img('lucas-quieto')) return img(`lucas-${pose}`) || img('lucas-quieto');
   return img(`garabato-${pose}`) || img('garabato-quieto');
 }

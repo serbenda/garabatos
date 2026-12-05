@@ -201,6 +201,97 @@ body:not([data-dash="on"]) #btn-dash { display: none; }
 body:not([data-state="title"]) #btn-continue { display: none; }
 #btn-continue:focus-visible { outline: 3px solid #26346e; outline-offset: 3px; }
 
+#btn-arcade {
+  position: fixed;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  right: max(18px, env(safe-area-inset-right));
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 22px;
+  box-shadow: 0 3px 0 rgba(40, 30, 80, 0.35);
+  border: 2px solid #2b2f5c;
+  background: #b9a6f0;
+  color: #2b2f5c;
+  font: bold 14px system-ui, sans-serif;
+  cursor: pointer;
+}
+body:not([data-state="title"]) #btn-arcade { display: none; }
+
+#btn-home {
+  position: fixed;
+  left: 50%;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  height: 44px;
+  padding: 0 22px;
+  border-radius: 22px;
+  border: 2px solid #2b2f5c;
+  background: rgba(253, 248, 236, 0.95);
+  color: #2b2f5c;
+  font: bold 15px system-ui, sans-serif;
+  cursor: pointer;
+}
+body:not([data-state="arcadeOver"]) #btn-home { display: none; }
+
+/* Choosing who runs in the arcade: just their pictures, no names. */
+#arcade-pick {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  padding: 20px;
+  background: rgba(38, 30, 70, 0.82);
+}
+#arcade-pick[hidden] { display: none; }
+#arcade-pick-title {
+  margin: 0;
+  color: #fbf6ea;
+  font: 30px "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+}
+#arcade-kids {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  max-width: 760px;
+}
+#arcade-kids button {
+  width: 92px;
+  height: 128px;
+  padding: 6px;
+  border-radius: 18px;
+  border: 3px solid #d9a93a;
+  background: radial-gradient(circle at 50% 70%, #fff6dc, #f1e0bb);
+  cursor: pointer;
+  display: grid;
+  place-items: end center;
+}
+#arcade-kids button img {
+  max-width: 100%;
+  max-height: 112px;
+  object-fit: contain;
+}
+#arcade-kids button:hover,
+#arcade-kids button:focus-visible { transform: translateY(-4px); outline: 3px solid #fbf6ea; outline-offset: 2px; }
+#arcade-back {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 20px;
+  border: 2px solid #fbf6ea;
+  background: transparent;
+  color: #fbf6ea;
+  font: bold 14px system-ui, sans-serif;
+  cursor: pointer;
+}
+@media (max-height: 430px) {
+  #arcade-kids button { width: 74px; height: 104px; }
+  #arcade-kids button img { max-height: 90px; }
+  #arcade-pick { gap: 10px; }
+}
+
 #btn-easy[aria-pressed="true"] { background: #f7d04a; border-color: #b8860b; }
 body:not([data-state="title"]) #btn-easy { visibility: hidden; }
 

@@ -7,6 +7,8 @@ import * as finale from './finale.js';
 import * as film from './scenes.js';
 import { t as tx } from './i18n.js';
 import { makeFriends, updateFriends, drawFriends, drawHelpScene, drawKid } from './friends.js';
+import { arcadePage } from './arcade.js';
+import { setHero } from './hero.js';
 
 export const WORLD_H = 540;
 const DT = 1 / 120;
@@ -96,12 +98,13 @@ function makeLevel(def) {
     segments: terrainSegs,
     ink: INK_MAX,
     drops: def.drops.map((d) => ({ x: d.x, y: d.y, taken: false })),
-    enemies: def.enemies.map((e) => makeEnemy(e)),
+    enemies: def.enemies.map((e) => makeEnemy(e, makeLevel.easy)),
     shots: [],
     friends,
     safe: { x: def.start.x, y: def.start.y },
     movers: (def.movers || []).map((m) => ({ ...m, cx: m.x, cy: m.y })),
     winds: [],
+    wizard: def.wizard ? { x: def.wizard.x, y: groundAt(terrainSegs, def.wizard.x, def.wizard.y) } : null,
     dragon: def.dragon ? { ...def.dragon, state: 'wait', t: 0, cx: def.dragon.x, cy: def.dragon.y } : null,
     portal: def.portal ? { x: def.portal.x, y: groundAt(terrainSegs, def.portal.x, def.portal.y) } : null,
     stars: (def.stars || []).map((s) => ({ x: s.x, y: s.y, taken: false })),
@@ -114,12 +117,12 @@ function makeLevel(def) {
   };
 }
 
-function makeEnemy(e) {
+function makeEnemy(e, easy = false) {
   const size = { tinterito: [30, 26], polilla: [34, 24], borron: [92, 80], goteron: [32, 32], nubarron: [96, 52], sombrita: [50, 30] }[e.kind];
   // A little boss is a big one that needs three hits; the page's portal waits for it.
   const k = e.big ? 1.9 : 1;
   return {
-    ...e, w: size[0] * k, h: size[1] * k, baseX: e.x, baseY: e.y, hp: e.big ? 3 : 1, hurt: 0,
+    ...e, w: size[0] * k, h: size[1] * k, baseX: e.x, baseY: e.y, hp: e.big ? (easy ? 2 : 3) : 1, hurt: 0,
     vx: 0, vy: 0, dir: -1, onGround: false, state: 'alive', t: Math.random() * 10,
     mode: 'patrol', anim: 'walk', animT: 0, cooldown: 1 + Math.random(),
   };
@@ -162,18 +165,20 @@ export function continueGame(game) {
   startLevel(game, saved.level);
 }
 
-export function startLevel(game, index) {
+export function startLevel(game, index, def = LEVELS[index]) {
+  makeLevel.easy = game.easy;
   game.levelIndex = index;
+  if (!def.arcade) { game.arcade = null; game.allMoves = false; setHero('lucas'); }
   // Stars found on this page only count once you finish it, so they are saved per page.
   game.starsAtPage = game.stars;
-  game.level = makeLevel(LEVELS[index]);
+  game.level = makeLevel(def);
   game.drawing = null;
   game.particles = [];
   game.camX = 0;
   game.camY = undefined;
   game.chispa = null;
   game.friendsRun = null;
-  saveProgress(game);
+  if (!game.arcade) saveProgress(game);
   setState(game, 'playing');
 }
 
@@ -329,8 +334,8 @@ export function endStroke(game, pointerId) {
   let kind = classifyStroke(points, game.easy);
   if (kind === 'none') return;
   // Drawings learned later in the story: a spiral of wind and a heart that calls your friends.
-  if (game.levelIndex >= WIND_PAGE && isSpiral(points)) return makeWind(game, points);
-  if (game.levelIndex >= HEART_PAGE && !level.heartUsed && isHeart(points)) return callFriends(game, points);
+  if ((game.allMoves || game.levelIndex >= WIND_PAGE) && isSpiral(points)) return makeWind(game, points);
+  if ((game.allMoves || game.levelIndex >= HEART_PAGE) && !level.heartUsed && isHeart(points)) return callFriends(game, points);
 
   const cost = pathLength(points) * INK_PER_PX;
   if (kind === 'loop') {
@@ -401,6 +406,8 @@ export function update(game, frameDt) {
     }
   } else if (game.state === 'help' && game.stateTime > HELP_TIME) {
     getUp(game);
+  } else if (game.state === 'pageTurn' && game.stateTime > 1.4 && game.arcade) {
+    nextArcadePage(game);
   } else if (game.state === 'pageTurn' && game.stateTime > 1.4) {
     const next = game.levelIndex + 1;
     if (film.hasFilm()) {
@@ -575,6 +582,7 @@ function stepPlaying(game, dt) {
     if (rectsOverlap(pl, { x: st.x - 16, y: st.y - 16, w: 32, h: 32 })) {
       st.taken = true;
       game.stars += 1;
+      if (game.arcade) game.arcade.score += 50;
       react(pl, 'cheer', 0.8);
       game.sfx('capture');
       sparkle(game, st.x, st.y, '#f7d04a', 16);
@@ -672,6 +680,11 @@ function updateEnemies(game, dt) {
     } else if (pl.invuln <= 0) {
       die(game, DEATH_BY[e.kind]);
       return;
+    }
+  }
+  if (game.arcade) {
+    for (const e of level.enemies) {
+      if (e.state !== 'alive' && !e.scored) { e.scored = true; game.arcade.score += e.big ? 500 : 100; }
     }
   }
   level.enemies = level.enemies.filter((e) =>
@@ -874,6 +887,7 @@ function updateFinale(game, dt) {
 
 function die(game, message) {
   buzz(game, 120);
+  if (game.arcade) return arcadeHit(game);
   game.sfx('die');
   game.deathMessage = message;
   const pl = game.level.player;
@@ -947,7 +961,7 @@ export function render(ctx, game, viewW) {
   game.viewZoom = 1;
   game.viewY = 0;
   if (game.state === 'title') {
-    draw.titleScreen(ctx, viewW, game.time, game.easy);
+    draw.titleScreen(ctx, viewW, game.time, game.easy, game.touch);
     // Your friend from last time waits for you on the cover.
     const face = finale.savedFace();
     if (face) finale.friendBlot(ctx, viewW - 120, WORLD_H - 92 - Math.abs(Math.sin(game.time * 3)) * 6, 120, true, face);
@@ -967,6 +981,14 @@ export function render(ctx, game, viewW) {
     return;
   }
   if (game.state === 'gameover') return draw.endScreen(ctx, viewW, game.time, 'gameover');
+  if (game.state === 'arcadeOver') {
+    renderPlaying(ctx, game, viewW);
+    return draw.arcadeOver(ctx, viewW, game.arcade, game.stateTime);
+  }
+  renderPlaying(ctx, game, viewW);
+}
+
+function renderPlaying(ctx, game, viewW) {
   if (game.state === 'win') return draw.endScreen(ctx, viewW, game.time, 'win');
 
   const level = game.level;
@@ -1014,6 +1036,7 @@ export function render(ctx, game, viewW) {
   if (game.drawing) draw.liveStroke(ctx, game.drawing.points, game.time);
   for (const w of level.winds) draw.wind(ctx, w, game.time);
   if (level.dragon) draw.dragon(ctx, level.dragon, game.time);
+  if (level.wizard) draw.wizard(ctx, level.wizard, level.color ?? 1, game.time);
   if (game.state !== 'help') drawFriends(ctx, game, game.time);
   for (const e of level.enemies) draw.enemy(ctx, e, game.time);
   for (const s of level.shots) draw.inkShot(ctx, s, game.time);
@@ -1035,7 +1058,8 @@ export function render(ctx, game, viewW) {
   draw.finish(ctx, viewW);
   if (game.drawing) draw.spellTint(ctx, viewW);
 
-  draw.hud(ctx, viewW, level.ink / INK_MAX, -1, level.def, game.stars);
+  draw.hud(ctx, viewW, level.ink / INK_MAX, -1, level.def, game.stars, Boolean(game.arcade));
+  if (game.arcade) draw.arcadeHud(ctx, viewW, arcadeScore(game), game.arcade.best, game.lives);
   if (game.stateTime < 2.2 && game.state === 'playing') draw.pageTitle(ctx, viewW, level.def, game.stateTime);
   if (learn && level.learnedAt && game.state === 'playing') {
     draw.moveCard(ctx, viewW, learn, game.time - level.learnedAt - 0.6, game.touch, friendKind(level));
@@ -1116,6 +1140,7 @@ export function knowsMove(game, id) {
 
 // The move this page teaches, if any.
 export function pageMove(game) {
+  if (game.arcade) return null;
   const m = MOVES.find((mv) => mv.page === game.levelIndex);
   return m && m.id !== 'walk' ? m.id : null;
 }
@@ -1406,7 +1431,8 @@ function callFriends(game, points) {
   const level = game.level;
   const b = bbox(points);
   level.heartUsed = true;
-  const kids = LEVELS.slice(0, game.levelIndex + 1).flatMap((def) => (def.friends || []).map((f) => f.who));
+  const kids = LEVELS.slice(0, game.arcade ? LEVELS.length : game.levelIndex + 1).flatMap((def) => (def.friends || []).map((f) => f.who))
+    .filter((k) => k !== heroOf(game));
   game.friendsRun = { t: 0, kids, y: level.player.y + level.player.h };
   game.lives = Math.min(5, game.lives + 1);
   for (const e of level.enemies) {
@@ -1426,4 +1452,71 @@ function callFriends(game, points) {
 
 function drawKidRun(ctx, kid, x, y, t) {
   drawKid(ctx, kid, x, y, 92, t, { run: true });
+}
+
+// ---------- arcade ----------
+
+const BEST_KEY = 'garabatos-record';
+
+export function arcadeBest() {
+  try { return Math.max(0, Number(localStorage.getItem(BEST_KEY)) || 0); } catch { return 0; }
+}
+
+function heroOf(game) {
+  return game.arcade ? game.arcade.who : 'lucas';
+}
+
+// Starts an endless run with the chosen child: every move and drawing, three lives.
+export function startArcade(game, who = 'lucas') {
+  setHero(who);
+  game.arcade = { who, page: 0, score: 0, base: 0, best: arcadeBest(), seed: Math.floor(Math.random() * 1e9) };
+  game.allMoves = true;
+  game.lives = START_LIVES;
+  game.stars = 0;
+  game.album = [];
+  startArcadePageNow(game);
+}
+
+function startArcadePageNow(game) {
+  const a = game.arcade;
+  const def = arcadePage(a.page, a.seed);
+  startLevel(game, a.page % 5, def);
+  game.arcade = a;
+  game.allMoves = true;
+  a.base = a.score;
+}
+
+function nextArcadePage(game) {
+  game.arcade.score += 300 + game.arcade.page * 50;
+  game.arcade.page += 1;
+  startArcadePageNow(game);
+}
+
+// The score shown: points earned plus how far you got on this page.
+function arcadeScore(game) {
+  const level = game.level;
+  return game.arcade.score + Math.floor((level.maxX || 0) / 10);
+}
+
+// Losing a life in the arcade: a quick flash, then back on your feet at the last calm spot.
+function arcadeHit(game) {
+  const level = game.level;
+  const pl = level.player;
+  splat(game, pl.x + pl.w / 2, pl.y + pl.h / 2);
+  game.sfx('die');
+  game.drawing = null;
+  game.lives -= 1;
+  game.hitStop = 0.25;
+  if (game.lives <= 0) {
+    const a = game.arcade;
+    a.final = arcadeScore(game);
+    a.record = a.final > a.best;
+    if (a.record) {
+      a.best = a.final;
+      try { localStorage.setItem(BEST_KEY, String(a.final)); } catch { /* not kept */ }
+    }
+    setState(game, 'arcadeOver');
+    return;
+  }
+  getUp(game);
 }
