@@ -5,6 +5,7 @@
 
 import { img } from './assets.js';
 import { sprite, star, text, roundRect, paperFinish, FONT } from './draw.js';
+import { HERO, heroImg } from './hero.js';
 
 const H = 540;
 const FACE_KEY = 'garabatos-face';
@@ -76,8 +77,8 @@ export function friendBlot(ctx, x, bottom, h, flip, face, pose = 'borron-andar-1
 }
 
 function hero(ctx, x, feet, h, frame, flip = false) {
-  const idle = img('garabato-quieto');
-  const im = img(frame) || idle;
+  const idle = heroImg('quieto');
+  const im = heroImg(frame.replace('garabato-', ''));
   if (!im) return;
   sprite(ctx, im, x, feet, im.height * (h / idle.height), flip);
 }
@@ -205,14 +206,14 @@ export function renderCredits(ctx, game, viewW, background) {
   friendBlot(ctx, viewW * 0.58, 464 - Math.abs(Math.sin(t * 6)) * 6, 170, false, game.face,
     Math.floor(t * 3) % 2 ? 'borron-andar-2' : 'borron-andar-1');
   const lines = [
-    [0.8, 'Fin', 72],
-    [3.2, 'Garabato y el Borrón siguieron dibujando juntos', 26],
-    [6.2, 'Gracias por redibujarlo', 30],
+    [0.8, 'Fin', 72, 120],
+    [3.2, `${HERO.name} y el Borrón siguieron dibujando juntos`, 26, 200],
+    [6.2, 'Gracias por redibujarlo', 30, 250],
+    [8.2, HERO.dedication, 24, 300],
   ];
-  for (const [at, str, size] of lines) {
+  for (const [at, str, size, y] of lines) {
     if (t < at) continue;
     ctx.globalAlpha = Math.min(1, (t - at) * 1.5);
-    const y = size > 50 ? 120 : size > 28 ? 250 : 200;
     text(ctx, str, viewW / 2, y, size, '#fff8e6', 'center', 'rgba(40, 25, 60, 0.85)');
   }
   ctx.globalAlpha = 1;
@@ -347,7 +348,7 @@ export function makeKeepsake(game, name) {
       g.stroke();
     });
   }
-  write('Garabatos', HH - 110, 32, '#9a8bb8');
+  write(HERO.dedication, HH - 110, 32, '#9a8bb8');
   return c.toDataURL('image/png');
 }
 

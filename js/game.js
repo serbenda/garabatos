@@ -254,7 +254,7 @@ export function update(game, frameDt) {
     setState(game, 'redraw');
   } else if (game.state === 'ending' && game.stateTime > 3.6) {
     setState(game, 'credits');
-  } else if (game.state === 'credits' && game.stateTime > 10) {
+  } else if (game.state === 'credits' && game.stateTime > 12) {
     setState(game, 'keepsake');
   } else if (game.state === 'story' && game.stateTime > 6) {
     nextStoryPanel(game);

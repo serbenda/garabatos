@@ -1,5 +1,6 @@
 import { backdropLayers, foregroundLayer, SKIES } from './backdrop.js';
 import { img } from './assets.js';
+import { HERO, heroImg } from './hero.js';
 
 // All the drawing. The look is an illustrated storybook: watercolour washes, pen outlines and magic ink.
 
@@ -639,19 +640,34 @@ export function inkDrop(ctx, d, time) {
   star(ctx, d.x + 10, y - 12, 3 + Math.sin(time * 5) * 1.5, GOLD);
 }
 
-// Magic ink: a golden ribbon traced by the wand, with a dark edge, a light core and twinkling glitter.
-function magicInk(ctx, points, time, width = 4) {
-  line(ctx, points, '#f5c84c', width + 8, 0.16);
-  line(ctx, points, '#8a5a10', width + 2);
-  line(ctx, points, '#f2b93b', width);
-  line(ctx, points.map((p) => ({ x: p.x - 0.5, y: p.y - 0.8 })), '#fff1bf', width * 0.35, 0.95);
+// Offsets a polyline sideways (along each point's normal) by d units.
+function offsetLine(points, d) {
+  return points.map((p, i) => {
+    const a = points[Math.max(0, i - 1)], b = points[Math.min(points.length - 1, i + 1)];
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const len = Math.hypot(dx, dy) || 1;
+    return { x: p.x - (dy / len) * d, y: p.y + (dx / len) * d };
+  });
+}
+
+const RAINBOW = ['#e8434b', '#f3913a', '#f7d04a', '#5cbf5a', '#3f8fe0', '#8a5ad6'];
+
+// Magic ink: everything drawn becomes a rainbow ribbon with twinkling glitter.
+function magicInk(ctx, points, time, width = 6) {
+  if (points.length < 2) return;
+  const band = Math.max(1.4, width * 0.42);
+  line(ctx, points, '#ffffff', band * RAINBOW.length + 4, 0.35);
+  RAINBOW.forEach((c, k) => {
+    const d = (k - (RAINBOW.length - 1) / 2) * band;
+    line(ctx, offsetLine(points, d), c, band + 0.6);
+  });
   let acc = 0;
   for (let i = 1; i < points.length; i++) {
     acc += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
     if (acc > 34) {
       acc = 0;
       const tw = Math.sin(time * 4 + i * 1.7);
-      if (tw > 0) star(ctx, points[i].x, points[i].y - 4, 1.5 + tw * 2.8, i % 3 ? '#fff6d0' : '#c9a8ff');
+      if (tw > 0) star(ctx, points[i].x, points[i].y - 6, 1.5 + tw * 2.8, '#fffbe6');
     }
   }
 }
@@ -961,15 +977,15 @@ function garabato(ctx, cx, feet, f, phase, moving, airborne, time) {
 }
 
 export function player(ctx, pl, time) {
-  const idle = img('garabato-quieto');
+  const idle = heroImg('quieto');
   if (idle) {
     const cx = pl.x + pl.w / 2, feet = pl.y + pl.h;
     const moving = pl.onGround && pl.vx !== 0;
     let frame = idle;
-    if (!pl.onGround) frame = img('garabato-saltar') || idle;
+    if (!pl.onGround) frame = heroImg('saltar');
     else if (moving) {
       const step = Math.floor(pl.runPhase / Math.PI) % 2;
-      frame = img(step ? 'garabato-correr-2' : 'garabato-correr-1') || idle;
+      frame = heroImg(step ? 'correr-2' : 'correr-1');
     }
     const bob = moving ? -Math.abs(Math.sin(pl.runPhase)) * 3 : 0;
     const breathe = pl.onGround && !moving ? 1 + Math.sin(time * 3) * 0.015 : 1;
@@ -1314,8 +1330,12 @@ export function hud(ctx, viewW, inkRatio, lives, def) {
   ctx.fill();
   if (inkRatio > 0.01) {
     const g = ctx.createLinearGradient(x, 0, x + w, 0);
-    g.addColorStop(0, inkRatio < 0.2 ? '#d0474a' : '#8a66e6');
-    g.addColorStop(1, inkRatio < 0.2 ? '#a02a3a' : '#4b2f9a');
+    if (inkRatio < 0.2) {
+      g.addColorStop(0, '#d0474a');
+      g.addColorStop(1, '#a02a3a');
+    } else {
+      ['#e8434b', '#f3913a', '#f7d04a', '#5cbf5a', '#3f8fe0', '#8a5ad6'].forEach((c, i) => g.addColorStop(i / 5, c));
+    }
     ctx.fillStyle = g;
     roundRect(ctx, x, y, Math.max(16, w * inkRatio), h, 8);
     ctx.fill();
@@ -1405,7 +1425,11 @@ const cover = typeof Image === 'undefined' ? null : new Image();
 if (cover) cover.src = 'cover.jpg';
 
 export function titleScreen(ctx, viewW, time) {
-  if (cover && cover.complete && cover.naturalWidth) {
+  const portrait = img('portada');
+  if (portrait) {
+    const s = Math.max(viewW / portrait.width, H / portrait.height) * (1.03 + Math.sin(time * 0.25) * 0.02);
+    ctx.drawImage(portrait, (viewW - portrait.width * s) / 2, (H - portrait.height * s) / 2, portrait.width * s, portrait.height * s);
+  } else if (cover && cover.complete && cover.naturalWidth) {
     const zoom = 1.03 + Math.sin(time * 0.25) * 0.02;
     const s = Math.max(viewW / cover.naturalWidth, H / cover.naturalHeight) * zoom;
     const w = cover.naturalWidth * s, h = cover.naturalHeight * s;
@@ -1449,15 +1473,16 @@ export function titleScreen(ctx, viewW, time) {
     ctx.restore();
     x += w;
   }
-  text(ctx, 'El Borrón se está comiendo el libro de cuentos. ¡Dibuja con tu varita para salvarlo!',
+  text(ctx, `El Borrón se está comiendo el libro de cuentos. ¡Ayuda a ${HERO.name} a salvarlo con sus arcoíris!`,
     viewW / 2, 126, viewW < 760 ? 14 : 19, '#fff6e0', 'center', 'rgba(25,18,50,0.8)');
 
   const small = viewW < 760;
-  text(ctx, 'Raya → puente   ·   Zigzag → seta saltarina   ·   Círculo → burbuja', viewW / 2, H - 92, small ? 14 : 19, '#fff6e0', 'center', 'rgba(25,18,50,0.8)');
+  text(ctx, 'Raya → puente de arcoíris   ·   Zigzag → seta saltarina   ·   Círculo → burbuja', viewW / 2, H - 92, small ? 14 : 19, '#fff6e0', 'center', 'rgba(25,18,50,0.8)');
   text(ctx, '← → andar · ↑ saltar · ratón o dedo: dibujar · Z deshacer · P pausa', viewW / 2, H - 64, small ? 12 : 15, '#e6dcff', 'center', 'rgba(25,18,50,0.8)');
   if (Math.sin(time * 4) > -0.3) {
     text(ctx, 'Pulsa Enter o toca la pantalla para empezar', viewW / 2, H - 28, small ? 18 : 24, '#f2c14e', 'center', '#2b1d4f');
   }
+  text(ctx, HERO.dedication, viewW / 2, 158, small ? 13 : 16, '#ffe9f2', 'center', 'rgba(25,18,50,0.8)');
 }
 
 export function endScreen(ctx, viewW, time, kind) {

@@ -27,7 +27,7 @@ export const LEVELS = [
     hints: [
       { x: 90, y: 300, text: '← →  andar     ↑  saltar' },
       { x: 780, y: 300, text: 'Salta encima de los Tinteritos' },
-      { x: 1180, y: 250, text: 'Dibuja una raya para cruzar' },
+      { x: 1180, y: 250, text: 'Dibuja un arcoíris para cruzar' },
       { x: 1700, y: 250, text: 'Dibuja un zigzag: ¡seta saltarina!' },
       { x: 2790, y: 300, text: 'Rodéalos con un círculo: ¡burbuja!' },
     ],
@@ -59,7 +59,7 @@ export const LEVELS = [
     portal: p(3760, 400),
     hints: [
       { x: 100, y: 300, text: 'No mires abajo…' },
-      { x: 1110, y: 200, text: 'Si te quedas sin tinta, busca gotas' },
+      { x: 1110, y: 200, text: 'Si te quedas sin colores, busca gotas' },
       { x: 3200, y: 280, text: 'Z o ↶ borra tu último garabato' },
     ],
   },
@@ -88,7 +88,7 @@ export const LEVELS = [
     hints: [
       { x: 100, y: 300, text: 'Cuidado con las zarzas' },
       { x: 2230, y: 250, text: 'Al Borrón no se le puede pisar…' },
-      { x: 2230, y: 300, text: 'Para su tinta con una raya' },
+      { x: 2230, y: 300, text: 'Para su tinta con un arcoíris' },
     ],
   },
   {
@@ -108,7 +108,7 @@ export const LEVELS = [
     ],
     portal: null,
     hints: [
-      { x: 100, y: 250, text: 'Para su tinta con rayas' },
+      { x: 100, y: 250, text: 'Para su tinta con arcoíris' },
       { x: 100, y: 300, text: 'Aquí no se pierde: ¡inténtalo!' },
     ],
   },
