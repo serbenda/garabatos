@@ -116,6 +116,7 @@ export function startLevel(game, index) {
   game.drawing = null;
   game.particles = [];
   game.camX = 0;
+  game.camY = undefined;
   setState(game, 'playing');
 }
 
@@ -791,6 +792,9 @@ function updateParticles(game, dt) {
 // ---------- camera and render ----------
 
 export function render(ctx, game, viewW) {
+  // Only the playing camera zooms; every other screen maps 1:1.
+  game.viewZoom = 1;
+  game.viewY = 0;
   if (game.state === 'title') {
     draw.titleScreen(ctx, viewW, game.time, game.easy);
     // Your friend from last time waits for you on the cover.
@@ -816,17 +820,30 @@ export function render(ctx, game, viewW) {
 
   const level = game.level;
   const pl = level.player;
+  // On short screens (phones) the camera moves closer, so Garabato and the drawings
+  // are big enough for a finger, and it follows him up and down too.
+  const z = game.zoom || 1;
+  const vw = viewW / z, vh = WORLD_H / z;
+  const ease = 1 - Math.exp(-(game.frameDt || 0.016) * 5);
   // Camera: eases towards the player with a little look-ahead, at the same pace on any screen.
-  const ahead = pl.face * viewW * 0.08 + pl.vx * 0.15;
+  const ahead = pl.face * vw * 0.08 + pl.vx * 0.15;
   const focus = game.state === 'help' ? level.safe.x : pl.x;
-  const target = Math.max(0, Math.min(focus - viewW * 0.42 + ahead, level.def.width - viewW));
-  game.camX += (target - game.camX) * (1 - Math.exp(-(game.frameDt || 0.016) * 5));
-  if (level.def.width <= viewW) game.camX = 0;
+  const target = Math.max(0, Math.min(focus - vw * 0.42 + ahead, level.def.width - vw));
+  game.camX += (target - game.camX) * ease;
+  if (level.def.width <= vw) game.camX = 0;
+  const focusY = game.state === 'help' ? level.safe.y : pl.y + pl.h / 2;
+  const targetY = Math.max(0, Math.min(focusY - vh * 0.6, WORLD_H - vh));
+  game.camY = z === 1 ? 0 : (game.camY ?? targetY) + (targetY - (game.camY ?? targetY)) * ease;
+  game.viewZoom = z;
+  game.viewY = game.camY;
 
-  draw.background(ctx, level.def.theme, game.camX, viewW, game.levelIndex, game.time, level.def.width, level.def.world);
+  ctx.save();
+  ctx.scale(z, z);
+  ctx.translate(0, -game.camY);
+  draw.background(ctx, level.def.theme, game.camX, vw, game.levelIndex, game.time, level.def.width, level.def.world);
   ctx.save();
   ctx.translate(-game.camX, 0);
-  draw.hints(ctx, level.def.hints);
+  draw.hints(ctx, level.def.hints, game.touch);
   for (const t of level.def.terrain) draw.terrain(ctx, t, level.def.theme, level.def.world);
   for (const th of level.def.thorns) draw.thorns(ctx, th);
   if (level.portal) draw.portal(ctx, level.portal, game.time);
@@ -842,7 +859,8 @@ export function render(ctx, game, viewW) {
   else if (pl.invuln <= 0 || Math.floor(game.time * 12) % 2 === 0) draw.player(ctx, pl, game.time);
   for (const p of game.particles) draw.particle(ctx, p);
   ctx.restore();
-  draw.foreground(ctx, level.def.theme, game.camX, viewW, game.levelIndex, level.def.width);
+  draw.foreground(ctx, level.def.theme, game.camX, vw, game.levelIndex, level.def.width);
+  ctx.restore();
 
   const theme = level.def.theme;
   const lights = sceneLights(game, viewW);
@@ -855,7 +873,7 @@ export function render(ctx, game, viewW) {
 
   draw.hud(ctx, viewW, level.ink / INK_MAX, -1, level.def, game.stars);
   if (game.stateTime < 2.2 && game.state === 'playing') draw.pageTitle(ctx, viewW, level.def, game.stateTime);
-  if (game.state === 'paused') draw.banner(ctx, viewW, tx('pause'), 1);
+  if (game.state === 'paused') draw.banner(ctx, viewW, tx(game.touch ? 'pauseTouch' : 'pause'), 1);
   if (game.state === 'pageTurn') draw.pageTurn(ctx, viewW, game.stateTime / 1.4);
   if (game.state === 'blank') {
     // The page goes blank around the Blot.
@@ -868,9 +886,12 @@ export function render(ctx, game, viewW) {
 function sceneLights(game, viewW) {
   const level = game.level;
   const cam = game.camX;
+  const z = game.viewZoom || 1, camY = game.viewY || 0;
   const lights = [];
+  // Lights are in screen space, so they follow the camera's zoom.
   const add = (x, y, r, color) => {
-    if (x - cam > -r && x - cam < viewW + r) lights.push({ x: x - cam, y, r, color });
+    const sx = (x - cam) * z, sy = (y - camY) * z, sr = r * z;
+    if (sx > -sr && sx < viewW + sr) lights.push({ x: sx, y: sy, r: sr, color });
   };
   const pl = level.player;
   if (game.state !== 'dead') {
