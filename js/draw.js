@@ -1342,8 +1342,10 @@ export function hud(ctx, viewW, inkRatio, lives, def) {
   ctx.fillStyle = 'rgba(253, 248, 236, 0.8)';
   roundRect(ctx, 12, 10, 262, 40, 12);
   ctx.fill();
-  roundRect(ctx, viewW - 130, 10, 118, 40, 12);
-  ctx.fill();
+  if (lives >= 0) {
+    roundRect(ctx, viewW - 130, 10, 118, 40, 12);
+    ctx.fill();
+  }
 
   // Ink bottle.
   ctx.fillStyle = '#e9e2f7';
@@ -1382,7 +1384,7 @@ export function hud(ctx, viewW, inkRatio, lives, def) {
   roundRect(ctx, x, y, w, h, 8);
   ctx.stroke();
 
-  for (let i = 0; i < 3; i++) heart(ctx, viewW - 36 - i * 34, 30, i < lives);
+  if (lives >= 0) for (let i = 0; i < 3; i++) heart(ctx, viewW - 36 - i * 34, 30, i < lives);
   text(ctx, `${def.name} · ${def.title}`, viewW / 2, 30, 18, '#4a3a78', 'center', 'rgba(253,248,236,0.85)');
 }
 

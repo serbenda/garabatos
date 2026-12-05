@@ -23,6 +23,9 @@ export const LEVELS = [
       { kind: 'tinterito', x: 950, y: 380, minX: 760, maxX: 1110 },
       { kind: 'tinterito', x: 3020, y: 380, minX: 2820, maxX: 3120 },
     ],
+    friends: [
+      { who: 'alaia', x: 470, y: 442, gift: 'colors', line: '¡Lucas! Toma mis colores para tus arcoíris' },
+    ],
     portal: p(3220, 440),
     hints: [
       { x: 90, y: 300, text: '← →  andar     ↑  saltar' },
@@ -56,9 +59,13 @@ export const LEVELS = [
       { kind: 'polilla', x: 2880, y: 170, range: 90 },
       { kind: 'tinterito', x: 3400, y: 340, minX: 3200, maxX: 3600 },
     ],
+    friends: [
+      { who: 'lola', x: 260, y: 438, gift: 'colors', line: 'Te guardamos una estrella para el camino' },
+      { who: 'paloma', x: 1900, y: 420, gift: 'colors', line: '¡No mires abajo, mira las estrellas!' },
+    ],
     portal: p(3760, 400),
     hints: [
-      { x: 100, y: 300, text: 'No mires abajo…' },
+      { x: 330, y: 230, text: 'No mires abajo…' },
       { x: 1110, y: 200, text: 'Si te quedas sin colores, busca gotas' },
       { x: 3200, y: 280, text: 'Z o ↶ borra tu último garabato' },
     ],
@@ -84,6 +91,9 @@ export const LEVELS = [
       { kind: 'borron', x: 2650, y: 340, minX: 2350, maxX: 2950 },
       { kind: 'tinterito', x: 3600, y: 320, minX: 3400, maxX: 3750 },
     ],
+    friends: [
+      { who: 'lucasm', x: 1980, y: 230, gift: 'colors', line: '¡Vamos, Lucas! ¡Tú puedes con el Borrón!' },
+    ],
     portal: p(3920, 380),
     hints: [
       { x: 100, y: 300, text: 'Cuidado con las zarzas' },
@@ -106,10 +116,13 @@ export const LEVELS = [
     enemies: [
       { kind: 'borron', boss: true, x: 1150, y: 340, minX: 1000, maxX: 1420 },
     ],
+    friends: [
+      { who: 'mateo', x: 250, y: 438, gift: 'colors', line: 'Estoy contigo, hermano' },
+    ],
     portal: null,
     hints: [
-      { x: 100, y: 250, text: 'Para su tinta con arcoíris' },
-      { x: 100, y: 300, text: 'Aquí no se pierde: ¡inténtalo!' },
+      { x: 470, y: 230, text: 'Para su tinta con arcoíris' },
+      { x: 470, y: 280, text: 'Aquí no se pierde: ¡inténtalo!' },
     ],
   },
 ];

@@ -6,6 +6,7 @@
 import { img } from './assets.js';
 import { sprite, star, text, roundRect, paperFinish, FONT } from './draw.js';
 import { HERO, heroImg } from './hero.js';
+import { FRIEND_ORDER, drawKid } from './friends.js';
 
 const H = 540;
 const FACE_KEY = 'garabatos-face';
@@ -85,8 +86,9 @@ function hero(ctx, x, feet, h, frame, flip = false) {
 
 // ---------- states ----------
 
-export function startRedraw(game) {
-  game.redraw = { strokes: [], current: null, layout: null };
+// mode 'face': a new face for the Blot. mode 'gift': a drawing for Lucas.
+export function startRedraw(game, mode = 'face') {
+  game.redraw = { strokes: [], current: null, layout: null, mode };
 }
 
 function redrawLayout(viewW) {
@@ -131,8 +133,12 @@ function compact(strokes) {
 
 export function faceDone(game) {
   if (!game.redraw || game.redraw.strokes.length === 0) return false;
-  game.face = compact(game.redraw.strokes);
-  saveFace(game.face);
+  if (game.redraw.mode === 'gift') {
+    game.gift = compact(game.redraw.strokes);
+  } else {
+    game.face = compact(game.redraw.strokes);
+    saveFace(game.face);
+  }
   game.redraw = null;
   return true;
 }
@@ -194,7 +200,6 @@ export function renderEnding(ctx, game, viewW) {
 export function renderCredits(ctx, game, viewW, background) {
   const t = game.stateTime;
   background(ctx, 'forest', t * 70, viewW, 0, game.time, 6000);
-  // Ground band.
   const g = ctx.createLinearGradient(0, 455, 0, H);
   g.addColorStop(0, '#7a9a3c');
   g.addColorStop(0.15, '#5f7d2e');
@@ -202,14 +207,14 @@ export function renderCredits(ctx, game, viewW, background) {
   ctx.fillStyle = g;
   ctx.fillRect(0, 455, viewW, H - 455);
   const step = Math.floor(t * 8) % 2;
-  hero(ctx, viewW * 0.36, 462, 100, step ? 'garabato-correr-1' : 'garabato-correr-2');
-  friendBlot(ctx, viewW * 0.58, 464 - Math.abs(Math.sin(t * 6)) * 6, 170, false, game.face,
+  // Everyone walks together: friends behind, Lucas and the Blot in front.
+  FRIEND_ORDER.forEach((who, i) => drawKid(ctx, who, viewW * 0.08 + i * 46, 462 - Math.abs(Math.sin(t * 7 + i)) * 4, 70, game.time + i, { wave: i % 2 === 0 }));
+  hero(ctx, viewW * 0.5, 462, 100, step ? 'garabato-correr-1' : 'garabato-correr-2');
+  friendBlot(ctx, viewW * 0.68, 464 - Math.abs(Math.sin(t * 6)) * 6, 170, false, game.face,
     Math.floor(t * 3) % 2 ? 'borron-andar-2' : 'borron-andar-1');
   const lines = [
-    [0.8, 'Fin', 72, 120],
-    [3.2, `${HERO.name} y el Borrón siguieron dibujando juntos`, 26, 200],
-    [6.2, 'Gracias por redibujarlo', 30, 250],
-    [8.2, HERO.dedication, 24, 300],
+    [0.8, 'Fin', 72, 110],
+    [5, HERO.dedication, 26, 200],
   ];
   for (const [at, str, size, y] of lines) {
     if (t < at) continue;
@@ -217,6 +222,162 @@ export function renderCredits(ctx, game, viewW, background) {
     text(ctx, str, viewW / 2, y, size, '#fff8e6', 'center', 'rgba(40, 25, 60, 0.85)');
   }
   ctx.globalAlpha = 1;
+}
+
+// ---------- Lucas paints the sky ----------
+
+const RAINBOW = ['#e8434b', '#f3913a', '#f7d04a', '#5cbf5a', '#3f8fe0', '#8a5ad6'];
+
+function nightSky(ctx, w, h, night) {
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  const mix = (a, b) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * night)).join(',')})`;
+  g.addColorStop(0, mix([92, 84, 160], [14, 12, 42]));
+  g.addColorStop(0.6, mix([238, 150, 150], [44, 32, 92]));
+  g.addColorStop(1, mix([255, 205, 140], [88, 60, 120]));
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+}
+
+// Fixed positions for the stars Lucas draws, so they are the same every time.
+function skyStars(w, count) {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const a = Math.sin(i * 12.9898) * 43758.5453, b = Math.sin(i * 78.233) * 12345.678;
+    out.push({ x: (a - Math.floor(a)) * w, y: 20 + (b - Math.floor(b)) * 260, c: i % 3 ? '#fff6d8' : RAINBOW[i % 6], s: 2 + (i % 4) });
+  }
+  return out;
+}
+
+// The big rainbow from the hill to the sky, as a quadratic curve.
+function arcPoint(viewW, u) {
+  const p0 = { x: viewW * 0.46, y: 478 }, c = { x: viewW * 0.6, y: 10 }, p2 = { x: viewW * 0.9, y: 110 };
+  const v = 1 - u;
+  return { x: v * v * p0.x + 2 * v * u * c.x + u * u * p2.x, y: v * v * p0.y + 2 * v * u * c.y + u * u * p2.y };
+}
+
+function rainbowArc(ctx, viewW, upTo, band = 7) {
+  const pts = [];
+  for (let u = 0; u <= upTo; u += 0.01) pts.push(arcPoint(viewW, u));
+  if (pts.length < 2) return;
+  ctx.lineCap = 'round';
+  RAINBOW.forEach((col, k) => {
+    const d = (k - 2.5) * band;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = band + 1;
+    ctx.globalAlpha = 0.9;
+    ctx.beginPath();
+    pts.forEach((p, i) => {
+      const q = pts[Math.min(pts.length - 1, i + 1)], r = pts[Math.max(0, i - 1)];
+      const dx = q.x - r.x, dy = q.y - r.y, len = Math.hypot(dx, dy) || 1;
+      const x = p.x - (dy / len) * d, y = p.y + (dx / len) * d;
+      if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    });
+    ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+}
+
+function hill(ctx, viewW) {
+  ctx.fillStyle = '#1f2f2a';
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  ctx.lineTo(0, 470);
+  ctx.quadraticCurveTo(viewW * 0.25, 430, viewW * 0.5, 468);
+  ctx.quadraticCurveTo(viewW * 0.75, 500, viewW, 480);
+  ctx.lineTo(viewW, H);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function friendsOnHill(ctx, viewW, time, face) {
+  const xs = FRIEND_ORDER.map((_, i) => viewW * 0.03 + i * 50);
+  FRIEND_ORDER.forEach((who, i) => drawKid(ctx, who, xs[i] + 20, 462 - Math.sin(i) * 4, 78, time + i, { wave: true }));
+  if (face) friendBlot(ctx, viewW * 0.03 + FRIEND_ORDER.length * 50 + 45, 468, 84, false, face);
+}
+
+export function renderSky(ctx, game, viewW) {
+  const t = game.stateTime;
+  nightSky(ctx, viewW, H, Math.min(1, t / 6));
+  const stars = skyStars(viewW, 70);
+  // Stars appear one by one once Lucas reaches the top.
+  stars.forEach((st, i) => {
+    const at = 8.5 + i * 0.07;
+    if (t < at) return;
+    const k = Math.min(1, (t - at) * 2);
+    const tw = 0.7 + 0.3 * Math.sin(game.time * 3 + i);
+    star(ctx, st.x, st.y, st.s * k * tw + (k < 1 ? (1 - k) * 6 : 0), st.c);
+  });
+  const draw = Math.max(0, Math.min(1, (t - 1) / 3));
+  rainbowArc(ctx, viewW, draw);
+  hill(ctx, viewW);
+  friendsOnHill(ctx, viewW, game.time, game.face);
+  // Lucas climbs the rainbow, then stays at the top drawing stars.
+  const u = Math.max(0, Math.min(1, (t - 4) / 4.5));
+  const p = arcPoint(viewW, Math.max(0.001, u));
+  const climbing = t > 4 && u < 1;
+  const frame = !climbing && t > 8.5 ? 'saltar' : Math.floor(t * 8) % 2 ? 'correr-1' : 'correr-2';
+  const im = heroImg(t < 4 ? 'quieto' : frame);
+  if (im) {
+    const idle = heroImg('quieto');
+    const h = im.height * (70 / idle.height);
+    const bob = t > 8.5 ? Math.sin(t * 3) * 4 : 0;
+    const at = t < 4 ? arcPoint(viewW, 0) : p;
+    sprite(ctx, im, at.x, at.y - 2 + bob, h);
+    if (t > 8.5) {
+      for (let i = 0; i < 5; i++) {
+        const a = game.time * 4 + i * 1.3;
+        star(ctx, at.x + 20 + Math.cos(a) * 26, at.y - 60 + Math.sin(a) * 18, 3, RAINBOW[i]);
+      }
+    }
+  }
+  const lines = [[10, 'Cuando veas un arcoíris o una estrella,', 26, 200], [11.8, `es ${HERO.name} dibujando para ti.`, 32, 240]];
+  for (const [at, str, size, y] of lines) {
+    if (t < at) continue;
+    ctx.globalAlpha = Math.min(1, (t - at) * 1.2);
+    text(ctx, str, viewW * 0.3, y, size, '#fff8e6', 'center', 'rgba(20, 12, 40, 0.85)');
+  }
+  ctx.globalAlpha = 1;
+}
+
+export function renderGift(ctx, game, viewW) {
+  if (!game.redraw) return;
+  const r = 165;
+  const L = { fx: viewW / 2, fy: 300, r };
+  game.redraw.layout = L;
+  nightSky(ctx, viewW, H, 1);
+  skyStars(viewW, 50).forEach((st, i) => star(ctx, st.x, st.y * 0.5, st.s * (0.7 + 0.3 * Math.sin(game.time * 3 + i)), st.c));
+  text(ctx, `Haz un dibujo para ${HERO.name}`, viewW / 2, 58, 32, '#f7d04a', 'center', 'rgba(20,12,40,0.9)');
+  ctx.fillStyle = '#fffaf0';
+  roundRect(ctx, L.fx - r, L.fy - r, r * 2, r * 2, 18);
+  ctx.fill();
+  ctx.strokeStyle = '#e0b43a';
+  ctx.lineWidth = 4;
+  roundRect(ctx, L.fx - r, L.fy - r, r * 2, r * 2, 18);
+  ctx.stroke();
+  giftStrokes(ctx, game.redraw.strokes, L.fx, L.fy, r, 6);
+  if (game.redraw.strokes.length === 0) {
+    text(ctx, 'Lo que quieras: un sol, un corazón, a ti…', L.fx, L.fy, 18, '#9a8bb8');
+  }
+}
+
+// Each stroke of the gift gets the next rainbow colour.
+function giftStrokes(ctx, strokes, cx, cy, r, width) {
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  strokes.forEach((s, i) => {
+    ctx.strokeStyle = RAINBOW[i % RAINBOW.length];
+    ctx.fillStyle = ctx.strokeStyle;
+    ctx.lineWidth = width;
+    if (s.length === 1) {
+      ctx.beginPath();
+      ctx.arc(cx + s[0][0] * r, cy + s[0][1] * r, width * 0.7, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
+    ctx.beginPath();
+    s.forEach(([x, y], k) => (k ? ctx.lineTo(cx + x * r, cy + y * r) : ctx.moveTo(cx + x * r, cy + y * r)));
+    ctx.stroke();
+  });
 }
 
 // ---------- story panels ----------
@@ -259,7 +420,7 @@ function dateText() {
   return `${d.getDate()} de ${months[d.getMonth()]} de ${d.getFullYear()}`;
 }
 
-// A4 page at 150 dpi with the redrawn Blot, Garabato, the player's name and their drawings.
+// A4 page at 150 dpi: Lucas on his rainbow in a sky full of stars, and the player's drawing for him.
 export function makeKeepsake(game, name) {
   const W = 1240, HH = 1754;
   const c = document.createElement('canvas');
@@ -268,8 +429,6 @@ export function makeKeepsake(game, name) {
   const g = c.getContext('2d');
   g.fillStyle = '#fbf6ea';
   g.fillRect(0, 0, W, HH);
-
-  // Golden double border with stars in the corners.
   g.strokeStyle = '#c9a227';
   g.lineWidth = 6;
   g.strokeRect(50, 50, W - 100, HH - 100);
@@ -284,71 +443,57 @@ export function makeKeepsake(game, name) {
     g.fillStyle = color;
     g.fillText(str, W / 2, y);
   };
-  write('El Borrón redibujado', 190, 88, '#3a2a6b');
-  write('Un dibujo triste se puede volver a dibujar.', 280, 38, '#6a5a8c');
+  write(`Un dibujo para ${HERO.name}`, 180, 84, '#3a2a6b');
 
-  // Scene in a rounded window with the painted forest.
-  const sx = 120, sy = 340, sw = W - 240, sh = 660;
+  // The sky scene, drawn at the size of the game screen and scaled into a window.
+  const sx = 120, sy = 260, sw = W - 240, sh = 560;
   g.save();
   roundRect(g, sx, sy, sw, sh, 36);
   g.clip();
-  const bg = img('fondo-bosque');
-  if (bg) {
-    const s = sh / (bg.height * 0.8);
-    g.drawImage(bg, sx - 120, sy, bg.width * s, bg.height * s);
-  } else {
-    g.fillStyle = '#cfe6b8';
-    g.fillRect(sx, sy, sw, sh);
-  }
-  const ground = g.createLinearGradient(0, sy + sh - 120, 0, sy + sh);
-  ground.addColorStop(0, 'rgba(60, 50, 20, 0)');
-  ground.addColorStop(1, 'rgba(60, 50, 20, 0.45)');
-  g.fillStyle = ground;
-  g.fillRect(sx, sy, sw, sh);
-  hero(g, sx + sw * 0.3, sy + sh - 40, 330, 'garabato-quieto');
-  friendBlot(g, sx + sw * 0.64, sy + sh - 36, 440, true, game.face);
+  g.translate(sx, sy);
+  const k = sh / H;
+  g.scale(k, k);
+  const vw = sw / k;
+  nightSky(g, vw, H, 1);
+  skyStars(vw, 80).forEach((st) => star(g, st.x, st.y, st.s, st.c));
+  rainbowArc(g, vw, 1);
+  hill(g, vw);
+  friendsOnHill(g, vw, 0, game.face);
+  const top = arcPoint(vw, 1);
+  const im = heroImg('saltar');
+  if (im) sprite(g, im, top.x, top.y, im.height * (70 / heroImg('quieto').height));
   g.restore();
   g.strokeStyle = '#3a2a6b';
   g.lineWidth = 4;
   roundRect(g, sx, sy, sw, sh, 36);
   g.stroke();
 
-  write(name ? `Dibujado por ${name}` : 'Dibujado por', 1090, 54, '#3a2a6b');
+  // The player's drawing on a card.
+  const r = 230, cx = W / 2, cy = 1135;
+  g.save();
+  g.shadowColor = 'rgba(0,0,0,0.18)';
+  g.shadowBlur = 20;
+  g.fillStyle = '#ffffff';
+  roundRect(g, cx - r, cy - r, r * 2, r * 2, 24);
+  g.fill();
+  g.restore();
+  g.strokeStyle = '#e0b43a';
+  g.lineWidth = 5;
+  roundRect(g, cx - r, cy - r, r * 2, r * 2, 24);
+  g.stroke();
+  if (game.gift) giftStrokes(g, game.gift, cx, cy, r * 0.97, 9);
+
+  write(name ? `Para ${HERO.name}, de ${name}` : `Para ${HERO.name}, de`, 1430, 54, '#3a2a6b');
   if (!name) {
     g.strokeStyle = '#6a5a8c';
     g.lineWidth = 2;
     g.beginPath();
-    g.moveTo(W / 2 - 260, 1140);
-    g.lineTo(W / 2 + 260, 1140);
+    g.moveTo(W / 2 + 30, 1460);
+    g.lineTo(W / 2 + 300, 1460);
     g.stroke();
   }
-  write(dateText(), 1185, 34, '#6a5a8c');
-
-  // The player's own drawings from the journey.
-  const album = (game.album || []).slice(-8);
-  if (album.length) {
-    write('Tus garabatos del viaje', 1270, 40, '#3a2a6b');
-    const cols = Math.min(4, album.length), bw = 230, bh = 150, gap = 26;
-    const startX = W / 2 - (cols * bw + (cols - 1) * gap) / 2;
-    album.forEach((pts, i) => {
-      const x = startX + (i % cols) * (bw + gap);
-      const y = 1310 + Math.floor(i / cols) * (bh + gap);
-      g.fillStyle = 'rgba(224, 180, 58, 0.12)';
-      roundRect(g, x, y, bw, bh, 16);
-      g.fill();
-      g.strokeStyle = ['#e8434b', '#f3913a', '#e0b43a', '#5cbf5a', '#3f8fe0', '#8a5ad6'][i % 6];
-      g.lineWidth = 6;
-      g.lineCap = 'round';
-      g.lineJoin = 'round';
-      g.beginPath();
-      pts.forEach(([px, py], k) => {
-        const X = x + 20 + px * (bw - 40), Y = y + 20 + py * (bh - 40);
-        if (k) g.lineTo(X, Y); else g.moveTo(X, Y);
-      });
-      g.stroke();
-    });
-  }
+  write(dateText(), 1500, 34, '#6a5a8c');
+  write('Cuando veas un arcoíris o una estrella, es él dibujando para ti.', 1575, 30, '#6a5a8c');
   write(HERO.dedication, HH - 110, 32, '#9a8bb8');
   return c.toDataURL('image/png');
 }
-

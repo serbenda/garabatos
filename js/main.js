@@ -37,7 +37,7 @@ function toWorld(e) {
 function startOrContinue() {
   audio.initAudio();
   if (game.state === 'story') { nextStoryPanel(game); return true; }
-  if (game.state === 'credits') { skipCredits(game); return true; }
+  if (game.state === 'credits' || game.state === 'sky') { skipCredits(game); return true; }
   if (game.state === 'ending' || game.state === 'keepsake' || game.state === 'blank') return true;
   if (game.state === 'title' || game.state === 'gameover' || game.state === 'win') {
     startGame(game);
@@ -181,7 +181,7 @@ function syncUi() {
   if (game.state === shownState) return;
   shownState = game.state;
   document.body.dataset.state = game.state;
-  finaleUi.hidden = game.state !== 'redraw';
+  finaleUi.hidden = game.state !== 'redraw' && game.state !== 'gift';
   keepsake.hidden = game.state !== 'keepsake';
   if (game.state === 'keepsake') refreshKeepsake();
 }
@@ -228,7 +228,7 @@ function frame(now) {
   update(game, dt);
   const music = {
     title: 'title', story: 'title', win: 'clouds', gameover: 'lair', blank: 'title', redraw: 'title',
-    ending: 'clouds', credits: 'forest', keepsake: 'clouds',
+    ending: 'clouds', sky: 'title', credits: 'forest', gift: 'title', keepsake: 'title',
   }[game.state] || game.level?.def.theme;
   syncUi();
   audio.setMusic(music);

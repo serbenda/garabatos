@@ -4,6 +4,7 @@ import { LEVELS } from './levels.js';
 import * as draw from './draw.js';
 import * as fx from './fx.js';
 import * as finale from './finale.js';
+import { makeFriends, updateFriends, drawFriends, drawHelpScene } from './friends.js';
 
 export const WORLD_H = 540;
 const DT = 1 / 120;
@@ -17,6 +18,8 @@ const DROP_INK = 25;
 const CAPTURE_REFUND = 10;
 const START_LIVES = 3;
 const SLOW_MOTION = 0.35;
+const SKY_TIME = 17;
+export const HELP_TIME = 3.4;
 const ACCEL = 1700;
 const DECEL = 2400;
 const SHOT_GRAVITY = 320;
@@ -58,10 +61,12 @@ function makeLevel(def) {
     drops: def.drops.map((d) => ({ x: d.x, y: d.y, taken: false })),
     enemies: def.enemies.map((e) => makeEnemy(e)),
     shots: [],
+    friends: makeFriends(def),
+    safe: { x: def.start.x, y: def.start.y },
     finale: def.finale ? { phase: 'fight', blocked: 0, t: 0 } : null,
     player: {
       x: def.start.x, y: def.start.y, w: 22, h: 46, vx: 0, vy: 0,
-      onGround: false, jumping: false, facing: 1, face: 1, land: 0, coyote: 0, jumpBuffer: 0, runPhase: 0, knock: 0, knockVx: 0,
+      onGround: false, jumping: false, facing: 1, face: 1, land: 0, invuln: 0, coyote: 0, jumpBuffer: 0, runPhase: 0, knock: 0, knockVx: 0,
     },
   };
 }
@@ -110,11 +115,13 @@ export function nextStoryPanel(game) {
 }
 
 // The player pressed "done" on the Blot's new face.
+// "Done" on the Blot's new face, or on the drawing for Lucas.
 export function finishFace(game) {
-  if (game.state !== 'redraw') return false;
+  if (game.state !== 'redraw' && game.state !== 'gift') return false;
+  const wasGift = game.state === 'gift';
   if (!finale.faceDone(game)) return false;
   game.sfx('portal');
-  setState(game, 'ending');
+  setState(game, wasGift ? 'keepsake' : 'ending');
   return true;
 }
 
@@ -122,8 +129,15 @@ export function clearFace(game) {
   finale.faceClear(game);
 }
 
+// A tap moves the ending scenes along once they have been seen for a moment.
 export function skipCredits(game) {
-  if (game.state === 'credits' && game.stateTime > 1.5) setState(game, 'keepsake');
+  if (game.state === 'sky' && game.stateTime > 5) setState(game, 'credits');
+  else if (game.state === 'credits' && game.stateTime > 1.5) startGift(game);
+}
+
+function startGift(game) {
+  finale.startRedraw(game, 'gift');
+  setState(game, 'gift');
 }
 
 export function keepsakeImage(game, name) {
@@ -139,7 +153,7 @@ function rebuildSegments(level) {
 // ---------- drawing ----------
 
 export function beginStroke(game, worldPoint, pointerId) {
-  if (game.state === 'redraw') {
+  if (game.state === 'redraw' || game.state === 'gift') {
     game.drawing = { points: [], pointerId, face: true };
     finale.faceBegin(game, { x: worldPoint.x - game.camX, y: worldPoint.y });
     return;
@@ -245,10 +259,8 @@ export function update(game, frameDt) {
       t -= dt;
       if (game.state !== 'playing') break;
     }
-  } else if (game.state === 'dead' && game.stateTime > 1.3) {
-    game.lives -= 1;
-    if (game.lives <= 0) setState(game, 'gameover');
-    else startLevel(game, game.levelIndex);
+  } else if (game.state === 'help' && game.stateTime > HELP_TIME) {
+    getUp(game);
   } else if (game.state === 'pageTurn' && game.stateTime > 1.4) {
     if (game.levelIndex + 1 < LEVELS.length) startLevel(game, game.levelIndex + 1);
     else setState(game, 'win');
@@ -256,9 +268,11 @@ export function update(game, frameDt) {
     finale.startRedraw(game);
     setState(game, 'redraw');
   } else if (game.state === 'ending' && game.stateTime > 3.6) {
+    setState(game, 'sky');
+  } else if (game.state === 'sky' && game.stateTime > SKY_TIME) {
     setState(game, 'credits');
-  } else if (game.state === 'credits' && game.stateTime > 12) {
-    setState(game, 'keepsake');
+  } else if (game.state === 'credits' && game.stateTime > 10) {
+    startGift(game);
   } else if (game.state === 'story' && game.stateTime > 6) {
     nextStoryPanel(game);
   }
@@ -305,10 +319,17 @@ function stepPlaying(game, dt) {
 
   const wasGround = pl.onGround;
   const fallSpeed = pl.vy;
+  pl.invuln = Math.max(0, pl.invuln - dt);
   stepBody(pl, dt, level.segments);
   if (!wasGround && pl.onGround && fallSpeed > 380) dust(game, pl.x + pl.w / 2, pl.y + pl.h);
   if (!wasGround && pl.onGround && fallSpeed > 380) game.sfx('land');
   if (!wasGround && pl.onGround) pl.land = Math.min(1, fallSpeed / 900);
+  // Remember the last calm spot on the ground: that is where friends help Lucas up.
+  if (pl.onGround && pl.knock <= 0) {
+    const calm = level.enemies.every((e) => e.state !== 'alive' || Math.abs(e.x + e.w / 2 - (pl.x + pl.w / 2)) > 170)
+      && level.def.thorns.every((th) => pl.x + pl.w < th.x1 - 40 || pl.x > th.x2 + 40);
+    if (calm) level.safe = { x: pl.x, y: pl.y };
+  }
   if (pl.vx !== 0 && Math.random() < dt * 18) mote(game, pl.x + pl.w / 2 + pl.facing * 22, pl.y - 4);
   if (pl.x < 0) pl.x = 0;
   if (pl.x + pl.w > level.def.width) pl.x = level.def.width - pl.w;
@@ -343,10 +364,11 @@ function stepPlaying(game, dt) {
   }
 
   updateEnemies(game, dt);
+  updateFriends(game, dt, (f) => sparkle(game, f.x, f.y - 60, '#f7d04a', 22));
 
   // Hazards.
   for (const th of level.def.thorns) {
-    if (rectsOverlap(pl, { x: th.x1, y: th.y - 14, w: th.x2 - th.x1, h: 60 })) return die(game, '¡Ay! Las zarzas pinchan');
+    if (pl.invuln <= 0 && rectsOverlap(pl, { x: th.x1, y: th.y - 14, w: th.x2 - th.x1, h: 60 })) return die(game, '¡Ay! Las zarzas pinchan');
   }
   if (pl.y > WORLD_H + 80) return die(game, 'Te has caído de la página');
 
@@ -396,7 +418,7 @@ function updateEnemies(game, dt) {
       e.t = 0;
       pl.vy = -STOMP_BOUNCE;
       splat(game, e.x + e.w / 2, e.y + e.h);
-    } else {
+    } else if (pl.invuln <= 0) {
       die(game, DEATH_BY[e.kind]);
       return;
     }
@@ -561,6 +583,7 @@ function updateShots(game, dt) {
         knockBack(game, s.vx > 0 ? 1 : -1);
         continue;
       }
+      if (pl.invuln > 0) continue;
       die(game, '¡Ay! Te ha manchado la tinta del Borrón');
       return;
     }
@@ -602,7 +625,23 @@ function die(game, message) {
   const pl = game.level.player;
   splat(game, pl.x + pl.w / 2, pl.y + pl.h / 2);
   game.drawing = null;
-  setState(game, 'dead');
+  setState(game, 'help');
+}
+
+// After a fall, Mateo gives Lucas his hand and he gets up at the last calm spot.
+function getUp(game) {
+  const level = game.level;
+  const pl = level.player;
+  Object.assign(pl, { x: level.safe.x, y: level.safe.y, vx: 0, vy: 0, knock: 0, invuln: 2.2, land: 0 });
+  level.shots = [];
+  for (const e of level.enemies) {
+    if (Math.abs(e.x - pl.x) < 320) {
+      e.cooldown = Math.max(e.cooldown, 2.5);
+      if (e.mode === 'crouch' || e.mode === 'dive' || e.mode === 'spit') e.mode = e.kind === 'polilla' ? 'return' : 'patrol';
+    }
+  }
+  game.sfx('capture');
+  setState(game, 'playing');
 }
 
 // ---------- particles ----------
@@ -660,12 +699,13 @@ export function render(ctx, game, viewW) {
   if (game.state === 'story') return finale.renderStory(ctx, game, viewW);
   if (game.state === 'redraw') return finale.renderRedraw(ctx, game, viewW);
   if (game.state === 'ending') return finale.renderEnding(ctx, game, viewW);
-  if (game.state === 'credits' || game.state === 'keepsake') {
-    finale.renderCredits(ctx, game, viewW, draw.background);
-    if (game.state === 'keepsake') {
-      ctx.fillStyle = 'rgba(20, 12, 35, 0.55)';
-      ctx.fillRect(0, 0, viewW, WORLD_H);
-    }
+  if (game.state === 'sky') return finale.renderSky(ctx, game, viewW);
+  if (game.state === 'gift') return finale.renderGift(ctx, game, viewW);
+  if (game.state === 'credits') return finale.renderCredits(ctx, game, viewW, draw.background);
+  if (game.state === 'keepsake') {
+    finale.renderSky(ctx, { stateTime: SKY_TIME, time: game.time, face: game.face }, viewW);
+    ctx.fillStyle = 'rgba(20, 12, 35, 0.5)';
+    ctx.fillRect(0, 0, viewW, WORLD_H);
     return;
   }
   if (game.state === 'gameover') return draw.endScreen(ctx, viewW, game.time, 'gameover');
@@ -675,7 +715,8 @@ export function render(ctx, game, viewW) {
   const pl = level.player;
   // Camera: eases towards the player with a little look-ahead, at the same pace on any screen.
   const ahead = pl.face * viewW * 0.08 + pl.vx * 0.15;
-  const target = Math.max(0, Math.min(pl.x - viewW * 0.42 + ahead, level.def.width - viewW));
+  const focus = game.state === 'help' ? level.safe.x : pl.x;
+  const target = Math.max(0, Math.min(focus - viewW * 0.42 + ahead, level.def.width - viewW));
   game.camX += (target - game.camX) * (1 - Math.exp(-(game.frameDt || 0.016) * 5));
   if (level.def.width <= viewW) game.camX = 0;
 
@@ -689,9 +730,11 @@ export function render(ctx, game, viewW) {
   for (const d of level.drops) if (!d.taken) draw.inkDrop(ctx, d, game.time);
   for (const s of level.strokes) draw.stroke(ctx, s, game.time);
   if (game.drawing) draw.liveStroke(ctx, game.drawing.points, game.time);
+  drawFriends(ctx, game, game.time);
   for (const e of level.enemies) draw.enemy(ctx, e, game.time);
   for (const s of level.shots) draw.inkShot(ctx, s, game.time);
-  if (game.state !== 'dead') draw.player(ctx, pl, game.time);
+  if (game.state === 'help') drawHelp(ctx, game);
+  else if (pl.invuln <= 0 || Math.floor(game.time * 12) % 2 === 0) draw.player(ctx, pl, game.time);
   for (const p of game.particles) draw.particle(ctx, p);
   ctx.restore();
   draw.foreground(ctx, level.def.theme, game.camX, viewW, game.levelIndex, level.def.width);
@@ -705,9 +748,8 @@ export function render(ctx, game, viewW) {
   draw.finish(ctx, viewW);
   if (game.drawing) draw.spellTint(ctx, viewW);
 
-  draw.hud(ctx, viewW, level.ink / INK_MAX, game.lives, level.def);
+  draw.hud(ctx, viewW, level.ink / INK_MAX, -1, level.def);
   if (game.stateTime < 2.2 && game.state === 'playing') draw.pageTitle(ctx, viewW, level.def, game.stateTime);
-  if (game.state === 'dead') draw.banner(ctx, viewW, game.deathMessage, game.stateTime);
   if (game.state === 'paused') draw.banner(ctx, viewW, 'Pausa — pulsa P para seguir', 1);
   if (game.state === 'pageTurn') draw.pageTurn(ctx, viewW, game.stateTime / 1.4);
   if (game.state === 'blank') {
@@ -741,6 +783,10 @@ function sceneLights(game, viewW) {
   }
   for (const e of level.enemies) if (e.kind === 'polilla') add(e.x + e.w / 2, e.y + e.h / 2, 70, 'rgba(200, 150, 255, 0.25)');
   return lights;
+}
+
+function drawHelp(ctx, game) {
+  drawHelpScene(ctx, game.level.safe, game.stateTime, HELP_TIME, game.time);
 }
 
 export function togglePause(game) {
