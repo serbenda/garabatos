@@ -224,12 +224,27 @@ document.getElementById('keepsake-again').addEventListener('click', () => {
 // ---------- language ----------
 
 const langBtn = document.getElementById('btn-lang');
+const easyBtn = document.getElementById('btn-easy');
+const EASY_KEY = 'garabatos-peques';
+try { game.easy = localStorage.getItem(EASY_KEY) === '1'; } catch { /* storage may be blocked */ }
+function showEasy() {
+  easyBtn.setAttribute('aria-pressed', String(game.easy));
+}
+easyBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  game.easy = !game.easy;
+  try { localStorage.setItem(EASY_KEY, game.easy ? '1' : '0'); } catch { /* not kept */ }
+  showEasy();
+});
 function applyLang() {
   const h = t('html');
   document.documentElement.lang = getLang();
   document.title = t('gameTitle');
   langBtn.textContent = getLang() === 'es' ? 'EN' : 'ES';
   langBtn.setAttribute('aria-label', h.lang);
+  easyBtn.textContent = h.easy;
+  easyBtn.title = h.easyHint;
+  showEasy();
   const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
   set('keepsake-h1', h.keepH1);
   set('keepsake-label', h.keepLabel);

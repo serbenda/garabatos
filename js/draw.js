@@ -1499,7 +1499,7 @@ export function pageTurn(ctx, viewW, p) {
 const cover = typeof Image === 'undefined' ? null : new Image();
 if (cover) cover.src = 'cover.jpg';
 
-export function titleScreen(ctx, viewW, time) {
+export function titleScreen(ctx, viewW, time, easy = false) {
   const portrait = img('portada');
   if (portrait) {
     const s = Math.max(viewW / portrait.width, H / portrait.height) * (1.03 + Math.sin(time * 0.25) * 0.02);
@@ -1557,6 +1557,7 @@ export function titleScreen(ctx, viewW, time) {
   if (Math.sin(time * 4) > -0.3) {
     text(ctx, tx('start'), viewW / 2, H - 28, small ? 18 : 24, '#f2c14e', 'center', '#2b1d4f');
   }
+  if (easy) text(ctx, tx('easyOn'), viewW / 2, 158, small ? 12 : 15, '#ffe9a8', 'center', 'rgba(25,18,50,0.85)');
 }
 
 export function endScreen(ctx, viewW, time, kind) {

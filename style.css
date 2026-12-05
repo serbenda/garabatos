@@ -109,6 +109,24 @@ html, body {
   cursor: pointer;
 }
 
+#btn-easy {
+  position: fixed;
+  top: max(160px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  min-width: 40px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 20px;
+  border: 2px solid #2b2f5c;
+  background: rgba(253, 248, 236, 0.8);
+  color: #2b2f5c;
+  font: bold 13px system-ui, sans-serif;
+  cursor: pointer;
+}
+#btn-easy[aria-pressed="true"] { background: #f7d04a; border-color: #b8860b; }
+body:not([data-state="title"]) #btn-easy { visibility: hidden; }
+
+#btn-easy:focus-visible,
 #btn-lang:focus-visible,
 #btn-sound:focus-visible,
 #touch-controls button:focus-visible {

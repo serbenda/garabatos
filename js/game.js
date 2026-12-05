@@ -49,6 +49,7 @@ export function createGame() {
     face: null,          // the face the player drew for the Blot
     redraw: null,
     storyIndex: 0,
+    easy: false,         // little ones mode: endless ink, slower monsters, forgiving shapes
   };
 }
 
@@ -201,8 +202,8 @@ export function extendStroke(game, worldPoint, pointerId) {
   const last = d.points[d.points.length - 1];
   const len = dist(last, worldPoint);
   if (len < 2) return;
-  const cost = len * INK_PER_PX;
-  if (cost >= game.level.ink) {
+  const cost = game.easy ? 0 : len * INK_PER_PX;
+  if (cost >= game.level.ink && cost > 0) {
     game.level.ink = 0;
     d.points.push(worldPoint);
     endStroke(game, pointerId);
@@ -223,7 +224,7 @@ export function endStroke(game, pointerId) {
   }
   const level = game.level;
   const points = resample(d.points, 6);
-  let kind = classifyStroke(points);
+  let kind = classifyStroke(points, game.easy);
   if (kind === 'none') return;
 
   const cost = pathLength(points) * INK_PER_PX;
@@ -415,7 +416,8 @@ function stepPlaying(game, dt) {
     }
   }
 
-  updateEnemies(game, dt);
+  // Little ones mode: monsters move more slowly.
+  updateEnemies(game, game.easy ? dt * 0.55 : dt);
   updateFriends(game, dt, (f) => sparkle(game, f.x, f.y - 60, '#f7d04a', 22));
 
   // Hazards.
@@ -684,7 +686,7 @@ function die(game, message) {
 function getUp(game) {
   const level = game.level;
   const pl = level.player;
-  Object.assign(pl, { x: level.safe.x, y: level.safe.y, vx: 0, vy: 0, knock: 0, invuln: 2.2, land: 0 });
+  Object.assign(pl, { x: level.safe.x, y: level.safe.y, vx: 0, vy: 0, knock: 0, invuln: game.easy ? 4 : 2.2, land: 0 });
   level.shots = [];
   for (const e of level.enemies) {
     if (Math.abs(e.x - pl.x) < 320) {
@@ -742,7 +744,7 @@ function updateParticles(game, dt) {
 
 export function render(ctx, game, viewW) {
   if (game.state === 'title') {
-    draw.titleScreen(ctx, viewW, game.time);
+    draw.titleScreen(ctx, viewW, game.time, game.easy);
     // Your friend from last time waits for you on the cover.
     const face = finale.savedFace();
     if (face) finale.friendBlot(ctx, viewW - 120, WORLD_H - 92 - Math.abs(Math.sin(game.time * 3)) * 6, 120, true, face);

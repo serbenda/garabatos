@@ -70,15 +70,17 @@ export function pointInPolygon(p, poly) {
 //   'spring' a zigzag (bounces the player high)
 //   'line'   anything else (a platform you can stand on)
 //   'none'   too short to count
-export function classifyStroke(points) {
+// easy: more forgiving, for little hands (wider gap still counts as a loop, fewer zigzags).
+export function classifyStroke(points, easy = false) {
   if (points.length < 2) return 'none';
   const len = pathLength(points);
   if (len < 30) return 'none';
   const b = bbox(points);
   const gap = dist(points[0], points[points.length - 1]);
-  if (len > 120 && b.w > 30 && b.h > 30 && gap < Math.max(28, len * 0.18)) return 'loop';
+  const gapOk = easy ? Math.max(60, len * 0.35) : Math.max(28, len * 0.18);
+  if (len > (easy ? 90 : 120) && b.w > 30 && b.h > 30 && gap < gapOk) return 'loop';
   const diag = Math.hypot(b.w, b.h);
-  if (countReversals(points) >= 4 && len > diag * 2.2) return 'spring';
+  if (countReversals(points) >= (easy ? 3 : 4) && len > diag * (easy ? 1.8 : 2.2)) return 'spring';
   return 'line';
 }
 

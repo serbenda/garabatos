@@ -3,6 +3,7 @@
 const STRINGS = {
   es: {
     gameTitle: 'Garabatos',
+    easyOn: 'Modo peques: tinta sin fin, monstruos lentos y dibujos que siempre salen',
     character: 'Garabato',
     subtitle: 'El Borrón se está comiendo los colores del cuento. ¡Devuélveselos dibujando arcoíris!',
     shapes: 'Raya → puente de arcoíris   ·   Zigzag → seta saltarina   ·   Círculo → burbuja',
@@ -47,10 +48,13 @@ const STRINGS = {
       mute: 'Silenciar',
       unmute: 'Activar sonido',
       lang: 'Cambiar a inglés',
+      easy: 'Peques',
+      easyHint: 'Modo para los más pequeños',
     },
   },
   en: {
     gameTitle: 'Scribbles',
+    easyOn: 'Little ones mode: endless ink, slow monsters and drawings that always work',
     character: 'Scribble',
     subtitle: "The Blot is eating the story's colours. Bring them back by drawing rainbows!",
     shapes: 'Line → rainbow bridge   ·   Zigzag → bouncy mushroom   ·   Circle → bubble',
@@ -95,6 +99,8 @@ const STRINGS = {
       mute: 'Mute',
       unmute: 'Turn sound on',
       lang: 'Cambiar a español',
+      easy: 'Little ones',
+      easyHint: 'Mode for the youngest players',
     },
   },
 };
