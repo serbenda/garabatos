@@ -1,6 +1,6 @@
 import { backdropLayers, foregroundLayer, SKIES } from './backdrop.js';
 import { img } from './assets.js';
-import { HERO, heroImg } from './hero.js';
+import { HERO, heroImg, heroFrames } from './hero.js';
 import { t as tx, tr } from './i18n.js';
 
 // All the drawing. The look is an illustrated storybook: watercolour washes, pen outlines and magic ink.
@@ -162,8 +162,8 @@ function paperFinish(ctx, viewW) {
 
 // ---------- background ----------
 
-export function background(ctx, theme, camX, viewW, seed = 0, time = 0, width = 4200) {
-  const painted = img(`fondo-${THEME_NAME[theme]}`);
+export function background(ctx, theme, camX, viewW, seed = 0, time = 0, width = 4200, world = null) {
+  const painted = img(`fondo-${world || THEME_NAME[theme]}`);
   if (painted) {
     // The painting is shown a bit larger so its own ground falls off the bottom,
     // and mist hides the rest: holes in the level must read as holes.
@@ -173,7 +173,7 @@ export function background(ctx, theme, camX, viewW, seed = 0, time = 0, width = 
     fog.addColorStop(1, FOG[theme]);
     ctx.fillStyle = fog;
     ctx.fillRect(0, H * 0.6, viewW, H * 0.4);
-    const near = img(`cerca-${THEME_NAME[theme]}`);
+    const near = world ? null : img(`cerca-${THEME_NAME[theme]}`);
     if (near) tiled(ctx, near, camX * 0.7, H - 170, 170, viewW);
     ambient(ctx, theme, camX, viewW, time);
     return;
@@ -278,17 +278,19 @@ function flatSpans(pts, fn) {
 // It is cut out once and used to paint the level's ground, so both match.
 const STRIP_FROM = { forest: 0.76, clouds: 0.82, lair: 0.71 };
 const strips = {};
-function groundStrip(theme) {
-  if (strips[theme] !== undefined) return strips[theme];
-  const painted = img(`fondo-${THEME_NAME[theme]}`);
+function groundStrip(theme, world) {
+  const key = world || theme;
+  if (strips[key] !== undefined) return strips[key];
+  const painted = img(`fondo-${world || THEME_NAME[theme]}`);
   if (!painted) return null;
-  const y0 = Math.round(painted.height * STRIP_FROM[theme]);
+  // The new world paintings keep their walkable ground in the bottom fifth.
+  const y0 = Math.round(painted.height * (world ? 0.8 : STRIP_FROM[theme]));
   const c = document.createElement('canvas');
   c.width = painted.width;
   c.height = painted.height - y0;
   c.getContext('2d').drawImage(painted, 0, y0, c.width, c.height, 0, 0, c.width, c.height);
-  strips[theme] = { canvas: c, scale: (H * 1.25) / painted.height };
-  return strips[theme];
+  strips[key] = { canvas: c, scale: (H * 1.25) / painted.height };
+  return strips[key];
 }
 
 function paintedGround(ctx, pts, theme, strip) {
@@ -330,10 +332,10 @@ function paintedGround(ctx, pts, theme, strip) {
   line(ctx, pts.map((p) => ({ x: p.x, y: p.y - 1 })), 'rgba(255, 240, 200, 0.5)', 2);
 }
 
-export function terrain(ctx, t, theme) {
+export function terrain(ctx, t, theme, world = null) {
   const pts = t.points;
-  if (t.style === 'cloud') return cloudPlatform(ctx, pts);
-  const strip = groundStrip(theme);
+  if (t.style === 'cloud') return cloudPlatform(ctx, pts, world);
+  const strip = groundStrip(theme, world);
   if (strip) return paintedGround(ctx, pts, theme, strip);
   const P = GROUND[theme];
   const top = Math.min(...pts.map((p) => p.y));
@@ -412,8 +414,30 @@ export function terrain(ctx, t, theme) {
   groundDecor(ctx, pts, theme);
 }
 
-function cloudPlatform(ctx, pts) {
+// A painted platform stretched to any width: both ends keep their shape, the middle stretches.
+function slicedPlatform(ctx, im, x1, x2, y, height) {
+  const w = x2 - x1 + 36;
+  const h = height;
+  const s = h / im.height;
+  const capSrc = Math.min(im.width * 0.3, (w / 2) / s);
+  const cap = capSrc * s;
+  const left = x1 - 18;
+  ctx.drawImage(im, 0, 0, capSrc, im.height, left, y - h * 0.14, cap, h);
+  ctx.drawImage(im, im.width - capSrc, 0, capSrc, im.height, left + w - cap, y - h * 0.14, cap, h);
+  if (w > cap * 2) ctx.drawImage(im, capSrc, 0, im.width - capSrc * 2, im.height, left + cap - 0.5, y - h * 0.14, w - cap * 2 + 1, h);
+}
+
+function platformImage(world, width) {
+  if (!world) return null;
+  const long = img(`plat-${world}-1`), short = img(`plat-${world}-2`);
+  if (width < 260 && short) return short;
+  return long || short;
+}
+
+function cloudPlatform(ctx, pts, world = null) {
   const x1 = pts[0].x, x2 = pts[pts.length - 1].x, y = pts[0].y;
+  const plat = platformImage(world, x2 - x1);
+  if (plat) return slicedPlatform(ctx, plat, x1, x2, y, Math.min(90, 26 + (x2 - x1) * 0.12));
   const painted = img('nube');
   if (painted) {
     const w = x2 - x1 + 40;
@@ -629,6 +653,15 @@ export function portal(ctx, p, time) {
 // A cloud of colours that glides and carries Lucas.
 export function mover(ctx, m, theme, time) {
   const x1 = m.cx, x2 = m.cx + m.w, y = m.cy;
+  const cloud = img(m.w < 200 ? 'plat-nubes-3' : 'plat-nubes-2');
+  if (cloud) {
+    slicedPlatform(ctx, cloud, x1, x2, y, 52);
+    for (let i = 0; i < 3; i++) {
+      const a = time * 2 + i * 2.1;
+      star(ctx, x1 + m.w * (0.2 + 0.3 * i), y - 6 + Math.sin(a) * 3, 2.5 + Math.sin(a) * 1, '#fff6d0');
+    }
+    return;
+  }
   ['#e8434b', '#f3913a', '#f7d04a', '#5cbf5a', '#3f8fe0', '#8a5ad6'].forEach((c, i) => {
     ctx.globalAlpha = 0.35;
     ctx.fillStyle = c;
@@ -1040,12 +1073,25 @@ export function player(ctx, pl, time) {
     const draw = (im, alpha, bob) => {
       if (!im || alpha <= 0.01) return;
       const h = im.height * k;
-      const shift = im === idle ? 0 : -Math.sign(face || 1) * h * 0.08;
+      const shift = im === idle || heroFrames() ? 0 : -Math.sign(face || 1) * h * 0.08;
       ctx.globalAlpha = alpha;
       sprite(ctx, im, cx + shift, feet + 3 + bob, h, false, sx * wx, sy, lean);
       ctx.globalAlpha = 1;
     };
 
+    if (heroFrames()) {
+      // Painted 8-frame animation: run cycle, breathing, jump, fall and landing.
+      if (!pl.onGround) draw(heroImg(pl.vy < 0 ? 'saltar' : 'caer'), 1, 0);
+      else if (pl.land > 0.15) draw(heroImg('aterrizar'), 1, 0);
+      else if (running || speed > 0.05) {
+        const n = Math.floor((pl.runPhase / (Math.PI * 2)) * 8);
+        draw(img(`lucas-correr-${(((n % 8) + 8) % 8) + 1}`), 1, 0);
+      } else {
+        draw(idle, 1, 0);
+        draw(img('lucas-gestos-2'), 0.5 + 0.5 * Math.sin(time * 2.2), 0);
+      }
+      return;
+    }
     if (!pl.onGround) {
       draw(heroImg('saltar'), 1, 0);
     } else if (running) {

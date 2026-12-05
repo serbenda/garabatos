@@ -11,13 +11,18 @@ export async function loadAssets() {
   } catch {
     return;
   }
-  await Promise.all(Object.entries(manifest).map(([name, file]) => new Promise((resolve) => {
+  const load = ([name, file]) => new Promise((resolve) => {
     if (typeof file !== 'string' || !/^[a-z]+\/[a-z0-9-]+\.(png|jpg)$/.test(file)) return resolve();
     const im = new Image();
     im.onload = () => { images[name] = im; resolve(); };
     im.onerror = resolve;
     im.src = `assets/${file}`;
-  })));
+  });
+  // Film scenes are big and only needed between pages: they load in the background.
+  const later = (name) => /^(escena-|portada-todos|hoja-oficial)/.test(name);
+  const entries = Object.entries(manifest);
+  await Promise.all(entries.filter(([n]) => !later(n)).map(load));
+  (async () => { for (const e of entries.filter(([n]) => later(n))) await load(e); })();
 }
 
 export function img(name) {

@@ -774,11 +774,11 @@ export function render(ctx, game, viewW) {
   game.camX += (target - game.camX) * (1 - Math.exp(-(game.frameDt || 0.016) * 5));
   if (level.def.width <= viewW) game.camX = 0;
 
-  draw.background(ctx, level.def.theme, game.camX, viewW, game.levelIndex, game.time, level.def.width);
+  draw.background(ctx, level.def.theme, game.camX, viewW, game.levelIndex, game.time, level.def.width, level.def.world);
   ctx.save();
   ctx.translate(-game.camX, 0);
   draw.hints(ctx, level.def.hints);
-  for (const t of level.def.terrain) draw.terrain(ctx, t, level.def.theme);
+  for (const t of level.def.terrain) draw.terrain(ctx, t, level.def.theme, level.def.world);
   for (const th of level.def.thorns) draw.thorns(ctx, th);
   if (level.portal) draw.portal(ctx, level.portal, game.time);
   for (const m of level.movers) draw.mover(ctx, m, level.def.theme, game.time);

@@ -135,7 +135,31 @@ function moves(mode, time) {
   return { hop, sx, sy, rot };
 }
 
+// Painted frames from the new sheets (<who>-gestos-1..8, <who>-correr-1..8, hermano-mano-1..6).
+function kidFrame(who, mode, time) {
+  if (!img(`${who}-gestos-1`)) return null;
+  const at = (n, fps) => Math.floor(time * fps) % n;
+  if (mode === 'run' && img(`${who}-correr-8`)) return img(`${who}-correr-${at(8, 14) + 1}`);
+  if (mode === 'reach') return img('hermano-mano-4') && who === 'hermano' ? img('hermano-mano-4') : img(`${who}-gestos-3`);
+  if (mode === 'wave') return img(`${who}-gestos-${3 + at(2, 3)}`);
+  if (mode === 'cheer') return img(`${who}-gestos-${[5, 6, 6, 8][at(4, 6)]}`);
+  return img(`${who}-gestos-${1 + (Math.sin(time * 2.2) > 0.6 ? 1 : 0)}`);
+}
+
 export function drawKid(ctx, who, cx, feet, h, time, { flip = false, wave = false, reach = false, cheer = false, run = false } = {}) {
+  const mode0 = reach ? 'reach' : run ? 'run' : cheer ? 'cheer' : wave ? 'wave' : 'idle';
+  const frame = kidFrame(who, mode0, time + cx * 0.013);
+  const hero = img('lucas-gestos-1');
+  if (frame && hero) {
+    // Same pixel scale as the hero, so everyone keeps the heights they were painted with.
+    const k = (100 / hero.height) * (h / 92);
+    ctx.fillStyle = 'rgba(20, 10, 30, 0.18)';
+    ctx.beginPath();
+    ctx.ellipse(cx, feet, 14, 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    sprite(ctx, frame, cx, feet + 3, frame.height * k, flip);
+    return;
+  }
   const painted = (reach && img(`amigo-${who}-mano`)) || img(`amigo-${who}`);
   h *= FRIENDS[who].scale || 1;
   const mode = reach ? 'reach' : run ? 'run' : cheer ? 'cheer' : wave ? 'wave' : 'idle';
@@ -274,7 +298,14 @@ export function drawHelpScene(ctx, spot, t, total, time) {
   const ease = up * up * (3 - 2 * up);
   const lying = heroImg('caido');
   const stand = heroImg('quieto');
-  if (lying && stand) {
+  const seq = img('lucas-caido-6') && img('lucas-gestos-1');
+  if (seq) {
+    // Painted sequence: sitting sad, looking up, reaching for the hand, pulled up, standing happy.
+    const n = t < 1.1 ? 2 : t < 1.5 ? 3 : t < 1.9 ? 4 : t < 2.4 ? 5 : 6;
+    const im = img(`lucas-caido-${n}`);
+    const k2 = 100 / img('lucas-gestos-1').height;
+    sprite(ctx, im, lx, feet + 3, im.height * k2, true);
+  } else if (lying && stand) {
     // Painted: sitting on the ground reaching up, then standing (a quick cross-fade with a little hop).
     const sitH = lying.height * (100 / stand.height);
     if (up < 1) {

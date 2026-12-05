@@ -21,7 +21,8 @@ function hills(x1, x2, y, amp, bumps = 1) {
 export const LEVELS = [
   {
     name: { es: 'Página 1', en: 'Page 1' },
-    title: { es: 'El Bosque de Tinta', en: 'The Ink Forest' },
+    title: { es: 'El Bosque Encantado', en: 'The Enchanted Forest' },
+    world: 'bosque',
     theme: 'forest',
     width: 3300,
     start: p(80, 360),
@@ -51,6 +52,7 @@ export const LEVELS = [
   {
     name: { es: 'Página 2', en: 'Page 2' },
     title: { es: 'El Valle de los Arcoíris', en: 'Rainbow Valley' },
+    world: 'valle',
     theme: 'forest',
     width: 3600,
     start: p(80, 360),
@@ -79,7 +81,8 @@ export const LEVELS = [
   },
   {
     name: { es: 'Página 3', en: 'Page 3' },
-    title: { es: 'La Torre de las Nubes', en: 'The Cloud Tower' },
+    title: { es: 'La Torre de las Estrellas', en: 'The Tower of Stars' },
+    world: 'torre',
     theme: 'clouds',
     width: 3850,
     start: p(80, 380),
@@ -110,6 +113,7 @@ export const LEVELS = [
   {
     name: { es: 'Página 4', en: 'Page 4' },
     title: { es: 'Las Islas del Cielo', en: 'The Sky Islands' },
+    world: 'islas',
     theme: 'clouds',
     width: 3860,
     start: p(80, 380),
@@ -140,7 +144,8 @@ export const LEVELS = [
   },
   {
     name: { es: 'Página 5', en: 'Page 5' },
-    title: { es: 'La Guarida del Borrón', en: "The Blot's Lair" },
+    title: { es: 'El Bosque de las Sombras', en: 'The Forest of Shadows' },
+    world: 'sombras',
     theme: 'lair',
     width: 4050,
     start: p(80, 380),
@@ -170,7 +175,8 @@ export const LEVELS = [
   },
   {
     name: { es: 'Última página', en: 'Last page' },
-    title: { es: 'El Borrón', en: 'The Blot' },
+    title: { es: 'El Castillo del Borrón', en: "The Blot's Castle" },
+    world: 'castillo',
     theme: 'lair',
     width: 1500,
     finale: true,
