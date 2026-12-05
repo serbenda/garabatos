@@ -25,6 +25,14 @@ export const HELP_TIME = 3.4;
 const ACCEL = 1700;
 const DECEL = 2400;
 const SHOT_GRAVITY = 320;
+// Moves learned page by page.
+const GLIDE_FALL = 120;
+const DASH_TIME = 0.2;
+const DASH_SPEED = 760;
+const POUND_SPEED = 1100;
+const POUND_REACH = 170;
+const SUPER_CHARGE = 0.5;
+const SUPER_SPEED = 1080;
 const DEATH_BY = {
   tinterito: '¡Ay! Un Tinterito te ha manchado',
   polilla: '¡Ay! La polilla te ha pillado',
@@ -41,7 +49,7 @@ export function createGame() {
     stateTime: 0,
     camX: 0,
     level: null,
-    input: { left: false, right: false, jump: false, jumpPressed: false },
+    input: { left: false, right: false, jump: false, jumpPressed: false, down: false, downPressed: false, dashPressed: false },
     drawing: null,       // stroke being drawn: { points, pointerId }
     particles: [],
     sfx: () => {},       // sound hook, set by main.js
@@ -322,6 +330,7 @@ export function undoStroke(game) {
 export function update(game, frameDt) {
   game.frameDt = frameDt;
   game.time += frameDt;
+  game.shake = Math.max(0, (game.shake || 0) - frameDt);
   game.stateTime += frameDt;
   if (game.state === 'playing') {
     // While the magic quill is drawing, time slows down so you can aim.
@@ -365,7 +374,7 @@ function stepPlaying(game, dt) {
   // Horizontal control.
   // Speed eases in and out instead of jumping straight to full speed.
   const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-  const target = dir * RUN_SPEED;
+  const target = dir * RUN_SPEED * (pl.charge > 0.05 ? 0.25 : 1);
   const speeding = dir !== 0 && (pl.vx === 0 || Math.sign(pl.vx) === dir);
   const rate = (speeding ? ACCEL : DECEL) * (pl.onGround ? 1 : 0.65);
   pl.vx += Math.max(-rate * dt, Math.min(rate * dt, target - pl.vx));
@@ -380,20 +389,69 @@ function stepPlaying(game, dt) {
   }
 
   // Jump with coyote time and input buffer.
+  const can = (move) => knowsMove(game, move);
   pl.coyote = pl.onGround ? 0.1 : Math.max(0, pl.coyote - dt);
   if (input.jumpPressed) { pl.jumpBuffer = 0.12; input.jumpPressed = false; }
   else pl.jumpBuffer = Math.max(0, pl.jumpBuffer - dt);
+  if (pl.onGround) { pl.airJumps = 0; pl.airDash = 0; }
+  // Super jump (page 6): hold down on the ground to gather light, then jump.
+  if (can('super') && pl.onGround && input.down) pl.charge = Math.min(SUPER_CHARGE, (pl.charge || 0) + dt);
+  else if (!input.down || !pl.onGround) pl.charge = Math.max(0, (pl.charge || 0) - dt * 3);
   if (pl.jumpBuffer > 0 && pl.coyote > 0) {
-    pl.vy = -JUMP_SPEED;
-    game.sfx('jump');
-    pl.jumping = true;
+    const big = can('super') && pl.charge >= SUPER_CHARGE * 0.6;
+    pl.vy = big ? -SUPER_SPEED : -JUMP_SPEED;
+    game.sfx(big ? 'spring' : 'jump');
+    if (big) sparkle(game, pl.x + pl.w / 2, pl.y + pl.h, '#f7d04a', 20);
+    pl.charge = 0;
+    pl.jumping = !big;
     pl.onGround = false;
     pl.coyote = 0;
     pl.jumpBuffer = 0;
+  } else if (pl.jumpBuffer > 0 && can('double') && !pl.onGround && pl.airJumps < 1 && !pl.pound && pl.vy > -JUMP_SPEED * 0.6) {
+    // Double jump (page 2): jump again in the air, from a little puff of rainbow.
+    pl.vy = -JUMP_SPEED * 0.88;
+    pl.airJumps += 1;
+    pl.jumping = true;
+    pl.jumpBuffer = 0;
+    game.sfx('jump');
+    for (const c of ['#ff6b6b', '#f7d04a', '#5cc9a7', '#6b8cff', '#b06bff']) sparkle(game, pl.x + pl.w / 2, pl.y + pl.h, c, 3);
   }
   // Short hop when the jump button is released early (only for normal jumps, not springs).
   if (pl.vy >= 0) pl.jumping = false;
   if (pl.jumping && !input.jump && pl.vy < -300) pl.vy = -300;
+  // Glide (page 3): keep jump held while falling and the cape opens.
+  pl.gliding = can('glide') && !pl.onGround && input.jump && pl.vy > 0 && !pl.pound && !(pl.dash > 0);
+  if (pl.gliding) {
+    pl.vy = Math.min(pl.vy, GLIDE_FALL);
+    if (Math.random() < dt * 14) mote(game, pl.x + pl.w / 2 - pl.facing * 18, pl.y + 10);
+  }
+  // Star dash (page 4): a quick burst sideways, once per jump.
+  if (input.dashPressed) {
+    input.dashPressed = false;
+    if (can('dash') && !(pl.dash > 0) && (pl.onGround || pl.airDash < 1) && !pl.pound) {
+      pl.dash = DASH_TIME;
+      if (!pl.onGround) pl.airDash += 1;
+      game.sfx('capture');
+    }
+  }
+  if (pl.dash > 0) {
+    pl.dash -= dt;
+    pl.vx = pl.facing * DASH_SPEED;
+    pl.vy = Math.min(pl.vy, 0) * 0.5;
+    if (Math.random() < dt * 40) sparkle(game, pl.x + pl.w / 2 - pl.facing * 10, pl.y + pl.h / 2, '#f7d04a', 1);
+  }
+  // Star stomp (page 5): press down in the air to drop like a stone.
+  if (input.downPressed) {
+    input.downPressed = false;
+    if (can('pound') && !pl.onGround && !pl.pound) {
+      pl.pound = true;
+      pl.dash = 0;
+      pl.vx = 0;
+      pl.vy = POUND_SPEED;
+      pl.jumping = false;
+    }
+  }
+  if (pl.pound) { pl.vx = 0; pl.vy = Math.max(pl.vy, POUND_SPEED); }
 
   const wasGround = pl.onGround;
   const fallSpeed = pl.vy;
@@ -414,6 +472,11 @@ function stepPlaying(game, dt) {
   if (!wasGround && pl.onGround && fallSpeed > 380) dust(game, pl.x + pl.w / 2, pl.y + pl.h);
   if (!wasGround && pl.onGround && fallSpeed > 380) game.sfx('land');
   if (!wasGround && pl.onGround) pl.land = Math.min(1, fallSpeed / 900);
+  if (pl.pound && pl.onGround) {
+    pl.pound = false;
+    pl.land = 1;
+    poundWave(game, pl.x + pl.w / 2, pl.y + pl.h);
+  }
   // Remember the last calm spot on the ground: that is where friends help Lucas up.
   if (pl.onGround && pl.knock <= 0 && !pl.onMover) {
     const calm = level.enemies.every((e) => e.state !== 'alive' || Math.abs(e.x + e.w / 2 - (pl.x + pl.w / 2)) > 170)
@@ -425,6 +488,10 @@ function stepPlaying(game, dt) {
   if (pl.x + pl.w > level.def.width) pl.x = level.def.width - pl.w;
   // The run cycle follows the actual speed, so feet don't slide when speeding up.
   if (pl.onGround) pl.runPhase += dt * 11 * (Math.abs(pl.vx) / RUN_SPEED);
+  // Soft blends between poses, so starting, stopping, jumping and landing never snap.
+  const running = pl.onGround && Math.abs(pl.vx) > RUN_SPEED * 0.12;
+  pl.runMix = (pl.runMix ?? 0) + ((running ? 1 : 0) - (pl.runMix ?? 0)) * (1 - Math.exp(-dt * 14));
+  pl.airMix = (pl.airMix ?? 0) + ((pl.onGround ? 0 : 1) - (pl.airMix ?? 0)) * (1 - Math.exp(-dt * (pl.onGround ? 16 : 22)));
 
   // Mushroom springs.
   for (const s of level.strokes) {
@@ -820,6 +887,7 @@ export function render(ctx, game, viewW) {
 
   const level = game.level;
   const pl = level.player;
+  const learn = pageMove(game);
   // On short screens (phones) the camera moves closer, so Garabato and the drawings
   // are big enough for a finger, and it follows him up and down too.
   const z = game.zoom || 1;
@@ -840,10 +908,15 @@ export function render(ctx, game, viewW) {
   ctx.save();
   ctx.scale(z, z);
   ctx.translate(0, -game.camY);
+  if (game.shake > 0) ctx.translate((Math.random() - 0.5) * game.shake * 30, (Math.random() - 0.5) * game.shake * 30);
   draw.background(ctx, level.def.theme, game.camX, vw, game.levelIndex, game.time, level.def.width, level.def.world);
   ctx.save();
   ctx.translate(-game.camX, 0);
   draw.hints(ctx, level.def.hints, game.touch);
+  if (learn && level.def.moveHint) {
+    const h = draw.moveHint(learn);
+    if (h) draw.hints(ctx, [{ ...level.def.moveHint, ...h }], game.touch);
+  }
   for (const t of level.def.terrain) draw.terrain(ctx, t, level.def.theme, level.def.world);
   for (const th of level.def.thorns) draw.thorns(ctx, th);
   if (level.portal) draw.portal(ctx, level.portal, game.time);
@@ -873,6 +946,7 @@ export function render(ctx, game, viewW) {
 
   draw.hud(ctx, viewW, level.ink / INK_MAX, -1, level.def, game.stars);
   if (game.stateTime < 2.2 && game.state === 'playing') draw.pageTitle(ctx, viewW, level.def, game.stateTime);
+  if (learn && game.state === 'playing') draw.moveCard(ctx, viewW, learn, game.stateTime - 2.3, game.touch);
   if (game.state === 'paused') draw.banner(ctx, viewW, tx(game.touch ? 'pauseTouch' : 'pause'), 1);
   if (game.state === 'pageTurn') draw.pageTurn(ctx, viewW, game.stateTime / 1.4);
   if (game.state === 'blank') {
@@ -922,4 +996,47 @@ export function togglePause(game) {
 
 export function restartPage(game) {
   if (game.state === 'playing' || game.state === 'paused') startLevel(game, game.levelIndex);
+}
+
+// ---------- moves learned page by page ----------
+
+// Every page teaches one new move, and it stays learned for the rest of the story.
+export const MOVES = [
+  { id: 'walk', page: 0 },
+  { id: 'double', page: 1 },
+  { id: 'glide', page: 2 },
+  { id: 'dash', page: 3 },
+  { id: 'pound', page: 4 },
+  { id: 'super', page: 5 },
+];
+
+export function knowsMove(game, id) {
+  const m = MOVES.find((mv) => mv.id === id);
+  return Boolean(m) && (game.allMoves || game.levelIndex >= m.page);
+}
+
+// The move this page teaches, if any.
+export function pageMove(game) {
+  const m = MOVES.find((mv) => mv.page === game.levelIndex);
+  return m && m.id !== 'walk' ? m.id : null;
+}
+
+// Landing a star stomp sends a ring of light that lifts nearby monsters away in bubbles.
+function poundWave(game, x, y) {
+  const level = game.level;
+  game.sfx('land');
+  dust(game, x - 20, y);
+  dust(game, x + 20, y);
+  for (let i = 0; i < 14; i++) sparkle(game, x + (i - 7) * 14, y - 4, '#f7d04a', 1);
+  game.shake = 0.25;
+  for (const e of level.enemies) {
+    if (e.state !== 'alive' || e.boss) continue;
+    const ex = e.x + e.w / 2, ey = e.y + e.h / 2;
+    if (Math.abs(ex - x) < POUND_REACH && Math.abs(ey - y) < 120) {
+      e.state = 'bubble';
+      e.t = 0;
+      game.sfx('capture');
+      sparkle(game, ex, ey, '#c9a227', 14);
+    }
+  }
 }

@@ -56,6 +56,7 @@ export const LEVELS = [
     world: 'valle',
     theme: 'forest',
     width: 3600,
+    moveHint: { x: 260, y: 270 },
     start: p(80, 360),
     terrain: [
       { style: 'ground', points: hills(-60, 900, 440, 40, 2) },
@@ -68,7 +69,7 @@ export const LEVELS = [
       { x: 2330, y: 420, w: 110, dx: 0, dy: -200, period: 5 },
     ],
     thorns: [],
-    stars: [p(200, 330), p(600, 320), p(1060, 300), p(1850, 230), p(2385, 150), p(2700, 120), p(3300, 330), p(3450, 300)],
+    stars: [p(200, 330), p(600, 320), p(700, 175), p(1060, 300), p(1850, 230), p(2385, 150), p(2700, 120), p(3300, 330), p(3450, 300)],
     drops: [p(450, 360), p(1450, 370), p(2200, 380), p(3150, 370)],
     enemies: [
       { kind: 'tinterito', x: 700, y: 360, minX: 500, maxX: 850 },
@@ -86,6 +87,7 @@ export const LEVELS = [
     world: 'torre',
     theme: 'clouds',
     width: 3850,
+    moveHint: { x: 260, y: 270 },
     start: p(80, 380),
     terrain: [
       { style: 'ground', points: [p(-60, 440), p(250, 436), p(500, 440)] },
@@ -118,6 +120,7 @@ export const LEVELS = [
     world: 'islas',
     theme: 'clouds',
     width: 3860,
+    moveHint: { x: 260, y: 270 },
     start: p(80, 380),
     terrain: [
       { style: 'ground', points: hills(-60, 420, 440, 16, 1) },
@@ -150,6 +153,7 @@ export const LEVELS = [
     world: 'sombras',
     theme: 'lair',
     width: 4050,
+    moveHint: { x: 260, y: 270 },
     start: p(80, 380),
     terrain: [
       { style: 'ground', points: hills(-60, 700, 440, 24, 1) },
@@ -182,13 +186,14 @@ export const LEVELS = [
     theme: 'lair',
     width: 1500,
     finale: true,
+    moveHint: { x: 260, y: 270 },
     start: p(80, 380),
     terrain: [
       { style: 'ground', points: [p(-60, 440), p(400, 436), p(900, 440), p(1560, 440)] },
     ],
     movers: [],
     thorns: [],
-    stars: [p(700, 350)],
+    stars: [p(700, 350), p(420, 110)],
     drops: [p(300, 390), p(600, 390), p(450, 300)],
     enemies: [
       { kind: 'borron', boss: true, x: 1150, y: 340, minX: 1000, maxX: 1420 },

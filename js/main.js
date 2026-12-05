@@ -1,7 +1,7 @@
 import {
   WORLD_H, createGame, startGame, update, render,
   beginStroke, extendStroke, endStroke, undoStroke, togglePause, restartPage,
-  nextStoryPanel, nextScene, finishFace, clearFace, skipCredits, keepsakeImage,
+  nextStoryPanel, nextScene, finishFace, clearFace, skipCredits, keepsakeImage, knowsMove,
 } from './game.js';
 import { loadAssets } from './assets.js';
 import * as audio from './audio.js';
@@ -79,7 +79,9 @@ const KEYS = {
   ArrowLeft: 'left', KeyA: 'left',
   ArrowRight: 'right', KeyD: 'right',
   ArrowUp: 'jump', KeyW: 'jump', Space: 'jump',
+  ArrowDown: 'down', KeyS: 'down',
 };
+const DASH_KEYS = ['KeyX', 'KeyK', 'ShiftLeft', 'ShiftRight'];
 
 window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement) return;
@@ -87,9 +89,11 @@ window.addEventListener('keydown', (e) => {
   if (action) {
     e.preventDefault();
     if (action === 'jump' && !game.input.jump && !e.repeat) game.input.jumpPressed = true;
+    if (action === 'down' && !game.input.down && !e.repeat) game.input.downPressed = true;
     game.input[action] = true;
   }
   if (e.repeat) return;
+  if (DASH_KEYS.includes(e.code)) game.input.dashPressed = true;
   if (e.code === 'Enter') startOrContinue();
   if (e.code === 'KeyP' || e.code === 'Escape') togglePause(game);
   if (e.code === 'KeyZ' || e.code === 'Backspace') undoStroke(game);
@@ -105,7 +109,7 @@ window.addEventListener('keyup', (e) => {
 
 window.addEventListener('blur', () => {
   releaseStick();
-  game.input.left = game.input.right = game.input.jump = false;
+  game.input.left = game.input.right = game.input.jump = game.input.down = false;
   if (game.state === 'playing') togglePause(game);
 });
 
@@ -159,14 +163,18 @@ function moveStick(x, y) {
     stick.jumped = false;
     game.input.jump = false;
   }
+  // Thumb down: star stomp in the air, gather light for a super jump on the ground.
+  const down = dy > STICK_JUMP * 0.8;
+  if (down && !game.input.down) game.input.downPressed = true;
+  game.input.down = down;
   stick.kx = Math.max(-STICK_REACH, Math.min(STICK_REACH, dx));
-  stick.ky = Math.max(-STICK_REACH, Math.min(STICK_REACH * 0.4, dy));
+  stick.ky = Math.max(-STICK_REACH, Math.min(STICK_REACH, dy));
   placeStick();
 }
 
 function releaseStick() {
   if (!stick) return;
-  game.input.left = game.input.right = false;
+  game.input.left = game.input.right = game.input.down = false;
   if (stick.jumped) game.input.jump = false;
   stick = null;
   placeStick();
@@ -252,6 +260,10 @@ function holdButton(id, action) {
   el.addEventListener('pointerleave', release);
 }
 holdButton('btn-jump', 'jump');
+document.getElementById('btn-dash').addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  game.input.dashPressed = true;
+});
 document.getElementById('btn-undo').addEventListener('pointerdown', (e) => {
   e.preventDefault();
   undoStroke(game);
@@ -274,7 +286,11 @@ function refreshKeepsake() {
 }
 
 // Shows the HTML parts that belong to the current state.
+let shownDash = null;
 function syncUi() {
+  // The dash button appears once the dash has been learned.
+  const dash = game.state === 'playing' && knowsMove(game, 'dash') ? 'on' : 'off';
+  if (dash !== shownDash) { shownDash = dash; document.body.dataset.dash = dash; }
   if (game.state === shownState) return;
   shownState = game.state;
   document.body.dataset.state = game.state;

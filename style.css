@@ -60,6 +60,16 @@ html, body {
   font-size: 24px !important;
 }
 
+#btn-dash {
+  width: 64px !important;
+  height: 64px !important;
+  margin-bottom: 26px;
+  font-size: 30px !important;
+  color: #b8860b !important;
+}
+
+body:not([data-dash="on"]) #btn-dash { display: none; }
+
 /* The thumb stick: a faint ring waits bottom left, and jumps to wherever the thumb lands. */
 #stick {
   position: absolute;
