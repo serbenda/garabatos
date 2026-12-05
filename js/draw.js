@@ -1120,7 +1120,11 @@ export function player(ctx, pl, time) {
         const ph = time % 4.7;
         const blink = ph < 0.4 ? Math.sin((ph / 0.4) * Math.PI) : 0;
         if (runMix < 0.98) {
-          mix(idle, img('lucas-gestos-2'), blink);
+          // Little reactions: a wave for friends (or when bored), a cheer for a star.
+          const r = pl.react;
+          if (r && r.pose === 'wave') mix(img('lucas-gestos-3'), img('lucas-gestos-4'), 0.5 - 0.5 * Math.cos(time * 7));
+          else if (r && r.pose === 'cheer') mix(img('lucas-gestos-5'), img('lucas-gestos-6'), 0.5 - 0.5 * Math.cos(time * 12));
+          else mix(idle, img('lucas-gestos-2'), blink);
         }
         if (runMix > 0.02) {
           ctx.save();
@@ -1602,7 +1606,13 @@ export function moveHint(id, touch) {
     touch: { es: `${m.name.es}: ${m.touch.es}`, en: `${m.name.en}: ${m.touch.en}` } } : null;
 }
 
-export function moveCard(ctx, viewW, id, t, touch) {
+const TAUGHT_BY = {
+  amiga: { es: 'Un regalo de tu amiga', en: 'A present from your friend' },
+  amigo: { es: 'Un regalo de tu amigo', en: 'A present from your friend' },
+  hermano: { es: 'Un regalo de tu hermano', en: 'A present from your brother' },
+};
+
+export function moveCard(ctx, viewW, id, t, touch, from = 'amiga') {
   const m = MOVE_TEXT[id];
   if (!m || t < 0 || t > 5) return;
   const a = t < 0.4 ? t / 0.4 : t > 4.4 ? Math.max(0, 1 - (t - 4.4) / 0.6) : 1;
@@ -1622,10 +1632,53 @@ export function moveCard(ctx, viewW, id, t, touch) {
   ctx.lineWidth = 2.5;
   ctx.stroke();
   star5(ctx, x + 34, y + 38, 13, '#e0a020');
-  text(ctx, tr({ es: '¡Movimiento nuevo!', en: 'New move!' }), x + 58, y + 30, 18, '#8a6a2a', 'left');
+  text(ctx, `${tr({ es: '¡Movimiento nuevo!', en: 'New move!' })}  ·  ${tr(TAUGHT_BY[from] || TAUGHT_BY.amiga)}`, x + 58, y + 30, 18, '#8a6a2a', 'left');
   text(ctx, tr(m.name), x + 58, y + 58, 30, '#3a2a6b', 'left');
   text(ctx, tr(touch ? m.touch : m.keys), viewW / 2, y + 88, 18, '#5a4a7c', 'center');
   ctx.globalAlpha = 1;
+}
+
+// The page without its colours: a grey wash that fades as the colours come back.
+export function washOut(ctx, camX, viewW, color) {
+  if (color >= 0.99) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'saturation';
+  ctx.globalAlpha = Math.min(1, (1 - color) * 1.05);
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(camX - 40, -40, viewW + 80, H + 80);
+  ctx.restore();
+}
+
+// While the page is grey, the Blot watches from far away, and sinks out of sight as colour returns.
+export function blotPeek(ctx, camX, viewW, color, time) {
+  const im = img('borron-1') || img('borron');
+  if (!im || color > 0.85) return;
+  const a = Math.min(0.5, (0.85 - color) * 0.8);
+  const x = camX + viewW * 0.82 + Math.sin(time * 0.4) * 30;
+  const y = 360 + color * 160 + Math.sin(time * 1.1) * 6;
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.filter = 'blur(1.5px)';
+  sprite(ctx, im, x, y, 150, Math.sin(time * 0.3) > 0);
+  ctx.filter = 'none';
+  ctx.restore();
+}
+
+// Chispa, the little spark that flies with Garabato.
+export function chispa(ctx, c, time) {
+  const f = time * 10;
+  const n = Math.floor(f);
+  const a = img(`chispa-${(n % 8) + 1}`), b = img(`chispa-${((n + 1) % 8) + 1}`);
+  glow(ctx, c.x, c.y, c.seek ? 46 : 32, 'rgba(255, 220, 120, 1)', c.seek ? 0.55 : 0.35);
+  if (!a) { star(ctx, c.x, c.y, 7, '#f7d04a'); return; }
+  const bottom = c.y + 18;
+  sprite(ctx, a, c.x, bottom, 38, c.dir < 0);
+  const t = f - n;
+  if (b && t > 0.5) {
+    ctx.globalAlpha = (t - 0.5) * 1.4;
+    sprite(ctx, b, c.x, bottom, 38, c.dir < 0);
+    ctx.globalAlpha = 1;
+  }
 }
 
 export function banner(ctx, viewW, msg, t) {

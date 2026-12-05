@@ -26,7 +26,7 @@ const ACCEL = 1700;
 const DECEL = 2400;
 const SHOT_GRAVITY = 320;
 // Moves learned page by page.
-const GLIDE_FALL = 120;
+const GLIDE_FALL = 100;
 const DASH_TIME = 0.2;
 const DASH_SPEED = 760;
 const POUND_SPEED = 1100;
@@ -125,6 +125,7 @@ export function startLevel(game, index) {
   game.particles = [];
   game.camX = 0;
   game.camY = undefined;
+  game.chispa = null;
   setState(game, 'playing');
 }
 
@@ -515,6 +516,7 @@ function stepPlaying(game, dt) {
     if (rectsOverlap(pl, { x: st.x - 16, y: st.y - 16, w: 32, h: 32 })) {
       st.taken = true;
       game.stars += 1;
+      react(pl, 'cheer', 0.8);
       game.sfx('capture');
       sparkle(game, st.x, st.y, '#f7d04a', 16);
     }
@@ -533,7 +535,23 @@ function stepPlaying(game, dt) {
 
   // Little ones mode: monsters move more slowly.
   updateEnemies(game, game.easy ? dt * 0.55 : dt);
-  updateFriends(game, dt, (f) => sparkle(game, f.x, f.y - 60, '#f7d04a', 22));
+  updateFriends(game, dt, (f) => {
+    sparkle(game, f.x, f.y - 60, '#f7d04a', 22);
+    const move = pageMove(game);
+    if (move && !level.learnedAt) {
+      level.learnedAt = game.time;
+      f.demo = move;
+      f.demoT = -0.8;
+    }
+    react(pl, 'wave', 1.6);
+  });
+  updateColor(game, dt);
+  updateChispa(game, dt);
+  // Garabato gets bored if you leave him alone: he waves at you.
+  const still = pl.onGround && pl.vx === 0 && !input.left && !input.right && !game.drawing;
+  pl.idleT = still ? (pl.idleT || 0) + dt : 0;
+  if (pl.idleT > 7) { react(pl, 'wave', 2.2); pl.idleT = -3; }
+  if (pl.react) { pl.react.t -= dt; if (pl.react.t <= 0) pl.react = null; }
 
   // Hazards.
   for (const th of level.def.thorns) {
@@ -913,14 +931,17 @@ export function render(ctx, game, viewW) {
   ctx.save();
   ctx.translate(-game.camX, 0);
   draw.hints(ctx, level.def.hints, game.touch);
-  if (learn && level.def.moveHint) {
+  if (learn && level.def.moveHint && level.learnedAt) {
     const h = draw.moveHint(learn);
     if (h) draw.hints(ctx, [{ ...level.def.moveHint, ...h }], game.touch);
   }
+  if (!level.def.finale) draw.blotPeek(ctx, game.camX, vw, level.color ?? 1, game.time);
   for (const t of level.def.terrain) draw.terrain(ctx, t, level.def.theme, level.def.world);
   for (const th of level.def.thorns) draw.thorns(ctx, th);
   if (level.portal) draw.portal(ctx, level.portal, game.time);
   for (const m of level.movers) draw.mover(ctx, m, level.def.theme, game.time);
+  // The Blot has eaten the colours: the page starts grey and comes back to life as you go.
+  draw.washOut(ctx, game.camX, vw, level.color ?? 1);
   for (const st of level.stars) if (!st.taken) draw.hiddenStar(ctx, st, game.time);
   for (const d of level.drops) if (!d.taken) draw.inkDrop(ctx, d, game.time);
   for (const s of level.strokes) draw.stroke(ctx, s, game.time);
@@ -930,6 +951,7 @@ export function render(ctx, game, viewW) {
   for (const s of level.shots) draw.inkShot(ctx, s, game.time);
   if (game.state === 'help') drawHelp(ctx, game);
   else if (pl.invuln <= 0 || Math.floor(game.time * 12) % 2 === 0) draw.player(ctx, pl, game.time);
+  if (game.chispa && game.state !== 'help') draw.chispa(ctx, game.chispa, game.time);
   for (const p of game.particles) draw.particle(ctx, p);
   ctx.restore();
   draw.foreground(ctx, level.def.theme, game.camX, vw, game.levelIndex, level.def.width);
@@ -946,7 +968,9 @@ export function render(ctx, game, viewW) {
 
   draw.hud(ctx, viewW, level.ink / INK_MAX, -1, level.def, game.stars);
   if (game.stateTime < 2.2 && game.state === 'playing') draw.pageTitle(ctx, viewW, level.def, game.stateTime);
-  if (learn && game.state === 'playing') draw.moveCard(ctx, viewW, learn, game.stateTime - 2.3, game.touch);
+  if (learn && level.learnedAt && game.state === 'playing') {
+    draw.moveCard(ctx, viewW, learn, game.time - level.learnedAt - 0.6, game.touch, friendKind(level));
+  }
   if (game.state === 'paused') draw.banner(ctx, viewW, tx(game.touch ? 'pauseTouch' : 'pause'), 1);
   if (game.state === 'pageTurn') draw.pageTurn(ctx, viewW, game.stateTime / 1.4);
   if (game.state === 'blank') {
@@ -1012,7 +1036,10 @@ export const MOVES = [
 
 export function knowsMove(game, id) {
   const m = MOVES.find((mv) => mv.id === id);
-  return Boolean(m) && (game.allMoves || game.levelIndex >= m.page);
+  if (!m) return false;
+  if (game.allMoves || game.levelIndex > m.page || m.page === 0) return true;
+  // On its own page, a move is learned from the friend who waits there.
+  return game.levelIndex === m.page && Boolean(game.level?.learnedAt);
 }
 
 // The move this page teaches, if any.
@@ -1039,4 +1066,53 @@ function poundWave(game, x, y) {
       sparkle(game, ex, ey, '#c9a227', 14);
     }
   }
+}
+
+// ---------- colour, Chispa and Garabato's little reactions ----------
+
+function react(pl, pose, time) {
+  pl.react = { pose, t: time };
+}
+
+// Who taught the move, for the card: "a present from your friend / your brother".
+function friendKind(level) {
+  const f = level.friends.find((fr) => fr.demo);
+  if (!f) return 'amiga';
+  return f.who === 'hermano' ? 'hermano' : f.who.startsWith('amigo') ? 'amigo' : 'amiga';
+}
+
+// Colour comes back as you go further, and with a big wave when you meet your friend.
+function updateColor(game, dt) {
+  const level = game.level;
+  const pl = level.player;
+  level.maxX = Math.max(level.maxX || 0, pl.x);
+  const met = level.friends.length ? level.friends.filter((f) => f.met).length / level.friends.length : 1;
+  const target = Math.min(1, 0.15 + 0.55 * (level.maxX / level.def.width) + 0.3 * met);
+  level.color = level.color ?? 0.15;
+  level.color += (target - level.color) * (1 - Math.exp(-dt * 1.4));
+}
+
+// Chispa, the little spark, flies with Garabato. When a hidden star is near, she goes
+// and waits by it, glowing, so little players can find them.
+function updateChispa(game, dt) {
+  const level = game.level;
+  const pl = level.player;
+  if (!game.chispa) game.chispa = { x: pl.x - 30, y: pl.y - 30, dir: 1, seek: null };
+  const c = game.chispa;
+  const px = pl.x + pl.w / 2, py = pl.y;
+  let near = null, best = 240;
+  for (const st of level.stars) {
+    if (st.taken) continue;
+    const d = Math.hypot(st.x - px, (st.y - py) * 1.3);
+    if (d < best) { best = d; near = st; }
+  }
+  c.seek = near;
+  const tx = near ? near.x + Math.cos(game.time * 3) * 22 : px - pl.facing * 42 + Math.sin(game.time * 1.7) * 10;
+  const ty = near ? near.y - 10 + Math.sin(game.time * 3) * 12 : py - 22 + Math.sin(game.time * 2.3) * 9;
+  const k = 1 - Math.exp(-dt * (near ? 3 : 4.5));
+  const nx = c.x + (tx - c.x) * k;
+  if (Math.abs(nx - c.x) > 0.2) c.dir = Math.sign(nx - c.x);
+  c.x = nx;
+  c.y += (ty - c.y) * k;
+  if (Math.random() < dt * (near ? 14 : 6)) mote(game, c.x, c.y + 6);
 }

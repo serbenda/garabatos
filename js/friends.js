@@ -28,6 +28,11 @@ export function updateFriends(game, dt, onMeet) {
   for (const f of level.friends) {
     f.t += dt;
     f.talk = Math.max(0, f.talk - dt);
+    if (f.demo) {
+      f.demoT += dt;
+      // Steps a little ahead so the move can be seen clearly.
+      f.shift = (f.shift || 0) + (75 - (f.shift || 0)) * (1 - Math.exp(-dt * 4));
+    }
     if (f.met) continue;
     if (Math.abs(pl.x + pl.w / 2 - f.x) < 70 && Math.abs(pl.y + pl.h - f.y) < 90) {
       f.met = true;
@@ -205,12 +210,64 @@ export function drawKid(ctx, who, cx, feet, h, time, { flip = false, wave = fals
 
 export function drawFriends(ctx, game, time) {
   const pl = game.level.player;
-  for (const f of game.level.friends) {
+  for (const f0 of game.level.friends) {
+    const f = { ...f0, x: f0.x + (f0.shift || 0) };
     const flip = pl.x + pl.w / 2 < f.x;
-    drawKid(ctx, f.who, f.x, f.y, 92, time + f.t, { flip, wave: !f.met, cheer: f.talk > 0 });
+    // The friend shows the new move twice, then cheers.
+    const d = f.demo && f.demoT > 0 && f.demoT < DEMO_TIME * 2 ? demoMove(f.demo, f.demoT % DEMO_TIME) : null;
+    if (d) {
+      if (d.glow) {
+        ctx.fillStyle = `rgba(255, 215, 110, ${d.glow * 0.5})`;
+        ctx.beginPath();
+        ctx.ellipse(f.x + d.dx, f.y, 30 + d.glow * 30, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.save();
+      ctx.translate(f.x + d.dx, f.y + d.dy);
+      ctx.rotate(d.rot);
+      ctx.scale(1 / (d.sy || 1) ** 0.5, d.sy || 1);
+      drawKid(ctx, f.who, 0, 0, 92, time + f.t, { flip, cheer: d.air, wave: !d.air });
+      ctx.restore();
+    } else {
+      drawKid(ctx, f.who, f.x, f.y, 92, time + f.t, { flip, wave: !f.met, cheer: f.talk > 0 });
+    }
     if (f.talk > 0) bubble(ctx, f.x, f.y - 118, time, Math.min(1, f.talk * 2), Math.min(1, (4.5 - f.talk) * 2.5));
     else if (!f.met) star(ctx, f.x, f.y - 128 + Math.sin(time * 4) * 4, 6, '#f7d04a');
   }
+}
+
+// How a friend shows each move: offsets from where they stand, over one DEMO_TIME loop.
+const DEMO_TIME = 2.2;
+function demoMove(move, u) {
+  const arc = (v, h) => -Math.sin(Math.PI * Math.max(0, Math.min(1, v))) * h;
+  let dx = 0, dy = 0, rot = 0, sy = 1, air = false, glow = 0;
+  if (move === 'double') {
+    if (u < 0.4) dy = arc(u / 0.8, 60);
+    else if (u < 1.3) { const v = (u - 0.4) / 0.9; dy = -(1 - v) * 60 + arc(v, 75); }
+    air = u < 1.3;
+  } else if (move === 'glide') {
+    if (u < 0.35) dy = -(u / 0.35) * 95;
+    else if (u < 1.8) { const v = (u - 0.35) / 1.45; dy = -95 * (1 - v); dx = v * 40; rot = Math.sin(u * 7) * 0.08; }
+    else dx = 40 * (1 - (u - 1.8) / 0.4);
+    air = u < 1.8;
+  } else if (move === 'dash') {
+    if (u < 0.25) dy = arc(u / 0.5, 30);
+    if (u > 0.2 && u < 0.45) { dx = ((u - 0.2) / 0.25) * 90; rot = 0.15; }
+    else if (u >= 0.45) dx = 90 * Math.max(0, 1 - (u - 0.45) / 1.2);
+    air = u < 0.5;
+  } else if (move === 'pound') {
+    if (u < 0.35) dy = -(Math.sin((u / 0.35) * Math.PI / 2)) * 90;
+    else if (u < 0.5) dy = -90;
+    else if (u < 0.6) dy = -90 * (1 - (u - 0.5) / 0.1);
+    else if (u < 0.8) sy = 0.85;
+    glow = u > 0.6 && u < 0.9 ? 1 - (u - 0.6) / 0.3 : 0;
+    air = u < 0.6;
+  } else if (move === 'super') {
+    if (u < 0.7) { sy = 0.86; glow = u / 0.7; }
+    else if (u < 1.7) dy = arc((u - 0.7) / 1, 150);
+    air = u >= 0.7 && u < 1.7;
+  }
+  return { dx, dy, rot, sy, air, glow };
 }
 
 // A speech bubble made of a magic cloud, with pictures instead of words: a beating heart
