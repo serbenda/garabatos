@@ -136,8 +136,13 @@ body:not([data-dash="on"]) #btn-dash { display: none; }
   #touch-controls { display: block; }
 }
 
+/* Upright phones: bigger controls in the space under the page. */
 @media (pointer: coarse) and (orientation: portrait) {
-  #rotate-hint { display: grid; }
+  #touch-controls button { width: 96px; height: 96px; font-size: 42px; }
+  #btn-dash { width: 72px !important; height: 72px !important; }
+  #btn-undo { width: 58px !important; height: 58px !important; }
+  .pad.right { right: max(22px, env(safe-area-inset-right)); bottom: max(34px, env(safe-area-inset-bottom)); }
+  #stick { left: calc(max(22px, env(safe-area-inset-left)) + 66px); top: calc(100% - max(34px, env(safe-area-inset-bottom)) - 66px); width: 132px; height: 132px; margin: -66px 0 0 -66px; }
 }
 
 #btn-sound {
