@@ -7,7 +7,7 @@ import { heroImg } from './hero.js';
 
 // Ids describe who each one is, without names. Pictures: assets amigo-<id> (and amigo-hermano-mano).
 export const FRIENDS = {
-  hermano: { hair: '#5a3a22', shirt: '#3f8fe0', skin: '#f1c8a6', long: false },   // his brother, brown hair
+  hermano: { hair: '#5a3a22', shirt: '#3f8fe0', skin: '#f1c8a6', long: false, scale: 0.9 }, // his brother, brown hair, a bit shorter
   amiga1: { hair: '#2b1a12', shirt: '#e8607a', skin: '#f3c9a8', long: true },     // dark hair
   amigo2: { hair: '#e9c55a', shirt: '#4fb06a', skin: '#f6d2b4', long: false },    // blond
   amiga3: { hair: '#2e1c12', shirt: '#f3a23a', skin: '#f1c6a2', long: true },     // dark hair
