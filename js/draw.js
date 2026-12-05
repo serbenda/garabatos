@@ -1,6 +1,6 @@
 import { backdropLayers, foregroundLayer, SKIES } from './backdrop.js';
 import { img } from './assets.js';
-import { HERO, heroImg, heroFrames } from './hero.js';
+import { HERO, heroImg, heroFrames, heroName } from './hero.js';
 import { t as tx, tr } from './i18n.js';
 
 // All the drawing. The look is an illustrated storybook: watercolour washes, pen outlines and magic ink.
@@ -261,11 +261,18 @@ const GROUND = {
   lair: { top: '#6c5ab0', topDark: '#3a2a74', blade: '#93e9df', hi: '#c9fff7', earth: ['#3c2b5e', '#160f2a'], strata: 'rgba(0, 0, 0, 0.3)', stone: '#5c4b84' },
 };
 
+// The outline of a piece of ground. Its two ends round off into a soft shoulder
+// instead of a straight cut, like the edge of a hill.
 function groundPath(ctx, pts, down = H + 40) {
+  const a = pts[0], b = pts[pts.length - 1];
+  const inset = 16;
   ctx.beginPath();
-  ctx.moveTo(pts[0].x, down);
+  ctx.moveTo(a.x + inset, down);
+  ctx.lineTo(a.x + inset, a.y + 120);
+  ctx.bezierCurveTo(a.x + inset, a.y + 60, a.x - 6, a.y + 40, a.x, a.y);
   for (const p of pts) ctx.lineTo(p.x, p.y);
-  ctx.lineTo(pts[pts.length - 1].x, down);
+  ctx.bezierCurveTo(b.x + 6, b.y + 40, b.x - inset, b.y + 60, b.x - inset, b.y + 120);
+  ctx.lineTo(b.x - inset, down);
   ctx.closePath();
 }
 
@@ -292,7 +299,32 @@ function groundStrip(theme, world) {
   c.width = painted.width;
   c.height = painted.height - y0;
   c.getContext('2d').drawImage(painted, 0, y0, c.width, c.height, 0, 0, c.width, c.height);
-  strips[key] = { canvas: c, scale: (H * 1.25) / painted.height };
+  // The earth below the grass, mirrored top to bottom so it tiles without seams: fills cliffs and depth.
+  const e0 = Math.round(c.height * 0.62);
+  const eh = c.height - e0;
+  const earth = document.createElement('canvas');
+  earth.width = c.width;
+  earth.height = eh * 2;
+  const ex = earth.getContext('2d');
+  ex.drawImage(c, 0, e0, c.width, eh, 0, 0, c.width, eh);
+  ex.save();
+  ex.translate(0, eh * 2);
+  ex.scale(1, -1);
+  ex.drawImage(c, 0, e0, c.width, eh, 0, 0, c.width, eh);
+  ex.restore();
+  // The earth's own colours, near the grass and deeper down, for a clean painted fill.
+  const probe = document.createElement('canvas');
+  probe.width = 1;
+  probe.height = 2;
+  const pc = probe.getContext('2d');
+  pc.drawImage(c, 0, e0, c.width, eh, 0, 0, 1, 2);
+  let tones = null;
+  try {
+    const d = pc.getImageData(0, 0, 1, 2).data;
+    tones = [`rgb(${d[0]}, ${d[1]}, ${d[2]})`, `rgb(${d[4]}, ${d[5]}, ${d[6]})`,
+      `rgba(${d[0]}, ${d[1]}, ${d[2]}, 0)`];
+  } catch { /* fall back to the tiled earth */ }
+  strips[key] = { canvas: c, earth, tones, scale: (H * 1.25) / painted.height };
   return strips[key];
 }
 
@@ -303,13 +335,59 @@ function paintedGround(ctx, pts, theme, strip) {
   ctx.save();
   groundPath(ctx, pts);
   ctx.clip();
-  // Body: the same painting repeated and darkened, so cliffs and depth stay textured.
-  const body = ctx.createPattern(strip.canvas, 'repeat');
-  body.setTransform(new DOMMatrix().translate(0, top).scale(strip.scale));
-  ctx.fillStyle = body;
-  ctx.fillRect(left, top - 2, width, H - top + 44);
-  ctx.fillStyle = 'rgba(14, 8, 20, 0.8)';
-  ctx.fillRect(left, top - 2, width, H - top + 44);
+  // Body: the earth's own colours as a soft painted gradient, with a few buried stones,
+  // so tall ground and cliffs read as one calm shape instead of a repeated texture.
+  if (strip.tones) {
+    const eg = ctx.createLinearGradient(0, top, 0, H);
+    eg.addColorStop(0, strip.tones[0]);
+    eg.addColorStop(1, strip.tones[1]);
+    ctx.fillStyle = eg;
+  } else {
+    const body = ctx.createPattern(strip.earth || strip.canvas, 'repeat');
+    body.setTransform(new DOMMatrix().translate(0, top).scale(strip.scale));
+    ctx.fillStyle = body;
+  }
+  ctx.fillRect(left - 20, top - 2, width + 40, H - top + 44);
+  for (let x = left + 30; x < left + width - 20; x += 54) {
+    for (let y = top + 70; y < H; y += 66) {
+      const r = hash(Math.round(x) * 1.7 + y * 0.31);
+      if (r > 0.45) continue;
+      const sx = x + r * 30, sy = y + r * 26;
+      ctx.fillStyle = 'rgba(20, 10, 25, 0.16)';
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, 10 + r * 16, 6 + r * 7, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 240, 220, 0.12)';
+      ctx.beginPath();
+      ctx.ellipse(sx - 3, sy - 3, 5 + r * 7, 2.5, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  const deep = ctx.createLinearGradient(0, top, 0, H);
+  deep.addColorStop(0, 'rgba(14, 8, 20, 0.18)');
+  deep.addColorStop(1, 'rgba(14, 8, 20, 0.62)');
+  ctx.fillStyle = deep;
+  ctx.fillRect(left - 20, top - 2, width + 40, H - top + 44);
+  // Shade along the two rounded ends and under each cliff, for depth.
+  for (const [x, dir] of [[pts[0].x, 1], [pts[pts.length - 1].x, -1]]) {
+    const g = ctx.createLinearGradient(x, 0, x + dir * 60, 0);
+    g.addColorStop(0, 'rgba(14, 8, 20, 0.45)');
+    g.addColorStop(1, 'rgba(14, 8, 20, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(Math.min(x, x + dir * 60), top - 2, 60, H - top + 44);
+  }
+  for (let i = 1; i < pts.length; i++) {
+    const p0 = pts[i - 1], p1 = pts[i];
+    if (Math.abs(p1.y - p0.y) <= Math.abs(p1.x - p0.x)) continue;
+    // A cliff: light on its face, fading to shadow at the foot.
+    const lower = p0.y > p1.y ? p0 : p1, upper = p0.y > p1.y ? p1 : p0;
+    const dir = lower === p0 ? 1 : -1;
+    const g = ctx.createLinearGradient(upper.x, 0, upper.x + dir * 50, 0);
+    g.addColorStop(0, 'rgba(255, 236, 200, 0.18)');
+    g.addColorStop(1, 'rgba(255, 236, 200, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(Math.min(upper.x, upper.x + dir * 50), upper.y, 50, lower.y - upper.y);
+  }
   // Walkable surface: the painted band, sheared along every floor segment so slopes stay smooth.
   const band = ctx.createPattern(strip.canvas, 'repeat-x');
   band.setTransform(new DOMMatrix().scale(strip.scale));
@@ -323,13 +401,22 @@ function paintedGround(ctx, pts, theme, strip) {
     ctx.transform(1, slope, 0, 1, 0, 0);
     ctx.fillStyle = band;
     ctx.fillRect(a.x - 1, 0, b.x - a.x + 2, stripH);
+    // The painted band melts into the earth below it.
     const fade = ctx.createLinearGradient(0, stripH * 0.55, 0, stripH);
-    fade.addColorStop(0, 'rgba(14, 8, 20, 0)');
-    fade.addColorStop(1, 'rgba(14, 8, 20, 0.8)');
+    fade.addColorStop(0, strip.tones ? strip.tones[2] : 'rgba(14, 8, 20, 0)');
+    fade.addColorStop(1, strip.tones ? strip.tones[0] : 'rgba(14, 8, 20, 0.8)');
     ctx.fillStyle = fade;
     ctx.fillRect(a.x - 1, stripH * 0.55, b.x - a.x + 2, stripH * 0.45 + 1);
     ctx.restore();
   });
+  ctx.restore();
+  // A soft ink outline down the sides and cliffs, as in a storybook illustration.
+  ctx.save();
+  groundPath(ctx, pts);
+  ctx.strokeStyle = 'rgba(40, 24, 50, 0.45)';
+  ctx.lineWidth = 2.2;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
   ctx.restore();
   // A soft rim of light along the walkable edge.
   line(ctx, pts.map((p) => ({ x: p.x, y: p.y - 1 })), 'rgba(255, 240, 200, 0.5)', 2);
@@ -1066,7 +1153,8 @@ export function player(ctx, pl, time) {
     const cx = pl.x + pl.w / 2, feet = pl.y + pl.h;
     const speed = Math.min(1, Math.abs(pl.vx) / 260);
     const running = pl.onGround && speed > 0.15;
-    const k = 100 / idle.height; // one scale for every pose, from the standing one
+    // One scale for every pose, from Lucas standing, so each child keeps their painted height.
+    const k = 100 / (img('lucas-gestos-1') || idle).height;
     const face = pl.face === undefined ? pl.facing : pl.face;
     const sx = Math.sign(face || 1) * Math.max(0.15, Math.abs(face));
 
@@ -1129,7 +1217,7 @@ export function player(ctx, pl, time) {
       const ground = () => {
         const fr = (pl.runPhase / (Math.PI * 2)) * 8;
         const n = Math.floor(fr);
-        const frame = (i) => img(`lucas-correr-${(((i % 8) + 8) % 8) + 1}`);
+        const frame = (i) => img(`${heroName()}-correr-${(((i % 8) + 8) % 8) + 1}`);
         const step = smooth((fr - n - 0.5) / 0.5);
         const bob = -Math.abs(Math.sin(pl.runPhase)) * 1.5 * speed;
         // Breathing, with a blink now and then.
@@ -1138,9 +1226,9 @@ export function player(ctx, pl, time) {
         if (runMix < 0.98) {
           // Little reactions: a wave for friends (or when bored), a cheer for a star.
           const r = pl.react;
-          if (r && r.pose === 'wave') mix(img('lucas-gestos-3'), img('lucas-gestos-4'), 0.5 - 0.5 * Math.cos(time * 7));
-          else if (r && r.pose === 'cheer') mix(img('lucas-gestos-5'), img('lucas-gestos-6'), 0.5 - 0.5 * Math.cos(time * 12));
-          else mix(idle, img('lucas-gestos-2'), blink);
+          if (r && r.pose === 'wave') mix(img(`${heroName()}-gestos-3`), img(`${heroName()}-gestos-4`), 0.5 - 0.5 * Math.cos(time * 7));
+          else if (r && r.pose === 'cheer') mix(img(`${heroName()}-gestos-5`), img(`${heroName()}-gestos-6`), 0.5 - 0.5 * Math.cos(time * 12));
+          else mix(idle, img(`${heroName()}-gestos-2`), blink);
         }
         if (runMix > 0.02) {
           ctx.save();
@@ -1570,7 +1658,7 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-export function hud(ctx, viewW, inkRatio, lives, def, stars = 0) {
+export function hud(ctx, viewW, inkRatio, lives, def, stars = 0, arcade = false) {
   // Parchment label behind the HUD for contrast on any page.
   ctx.fillStyle = 'rgba(253, 248, 236, 0.8)';
   roundRect(ctx, 12, 10, 262, 40, 12);
@@ -1625,7 +1713,41 @@ export function hud(ctx, viewW, inkRatio, lives, def, stars = 0) {
   ctx.stroke();
 
   if (lives >= 0) for (let i = 0; i < 3; i++) heart(ctx, viewW - 36 - i * 34, 30, i < lives);
-  text(ctx, `${tr(def.name)} · ${tr(def.title)}`, viewW / 2, 30, 18, '#4a3a78', 'center', 'rgba(253,248,236,0.85)');
+  if (!arcade) text(ctx, `${tr(def.name)} · ${tr(def.title)}`, viewW / 2, 30, 18, '#4a3a78', 'center', 'rgba(253,248,236,0.85)');
+}
+
+// Arcade: score in the middle of the top, the record under it, and three hearts.
+export function arcadeHud(ctx, viewW, score, best, lives) {
+  // Right of the star counter, centred when there is room.
+  const w = 230, x = Math.max(370, viewW / 2 - w / 2);
+  ctx.fillStyle = 'rgba(253, 248, 236, 0.85)';
+  roundRect(ctx, x, 10, w, 40, 12);
+  ctx.fill();
+  text(ctx, String(score).padStart(5, '0'), x + 16, 31, 22, '#3a2a6b', 'left');
+  for (let i = 0; i < 3; i++) heart(ctx, x + w - 26 - i * 30, 30, i < lives);
+  if (best > 0) text(ctx, `${tr({ es: 'Récord', en: 'Best' })} ${best}`, x + w / 2, 62, 14, '#5a4a7c', 'center', 'rgba(253,248,236,0.85)');
+}
+
+// End of an arcade run: the score, the record, and how to play again.
+export function arcadeOver(ctx, viewW, a, t) {
+  const k = Math.min(1, t / 0.4);
+  ctx.fillStyle = `rgba(30, 20, 50, ${0.45 * k})`;
+  ctx.fillRect(0, 0, viewW, H);
+  ctx.globalAlpha = k;
+  const w = Math.min(viewW - 40, 460), x = viewW / 2 - w / 2, y = 120 + (1 - k) * 20;
+  ctx.fillStyle = 'rgba(253, 248, 236, 0.97)';
+  roundRect(ctx, x, y, w, 250, 22);
+  ctx.fill();
+  ctx.strokeStyle = '#d9a93a';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  text(ctx, tr({ es: '¡Qué carrera!', en: 'What a run!' }), viewW / 2, y + 46, 30, '#3a2a6b', 'center');
+  text(ctx, String(a.final ?? a.score), viewW / 2, y + 108, 56, '#e0a020', 'center', 'rgba(120, 80, 10, 0.25)');
+  text(ctx, a.record ? tr({ es: '¡Nuevo récord!', en: 'New best!' }) : `${tr({ es: 'Récord', en: 'Best' })} ${a.best}`,
+    viewW / 2, y + 158, 20, a.record ? '#c0507a' : '#5a4a7c', 'center');
+  if (a.record) for (let i = 0; i < 5; i++) star5(ctx, viewW / 2 - 100 + i * 50, y + 186 + Math.sin(t * 4 + i) * 3, 7, '#f7d04a');
+  if (t > 1) text(ctx, tr({ es: 'Toca para correr otra vez', en: 'Tap to run again' }), viewW / 2, y + 222, 18, '#4a3a78', 'center');
+  ctx.globalAlpha = 1;
 }
 
 function heart(ctx, x, y, full) {
@@ -1785,6 +1907,20 @@ function runHeart(ctx, x, y, r) {
   ctx.fill();
 }
 
+// The old wizard of the tower: grey stone while the page is grey, then he wakes, stretches and waves.
+export function wizard(ctx, at, color, time) {
+  const awake = color > 0.82;
+  const frame = !awake ? 1 : (time % 6) < 1.2 ? 2 : (time % 6) < 3 ? 3 : 4;
+  const im = img(`mago-${frame}`);
+  if (!im) return;
+  if (awake) glow(ctx, at.x, at.y - 60, 70, 'rgba(255, 230, 160, 1)', 0.3);
+  ctx.fillStyle = 'rgba(20, 10, 30, 0.2)';
+  ctx.beginPath();
+  ctx.ellipse(at.x, at.y, 26, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+  sprite(ctx, im, at.x, at.y + 3, 118, true);
+}
+
 // The rainbow dragon: hovers waiting with a soft glow, flaps faster while carrying you.
 export function dragon(ctx, d, time) {
   const fps = d.state === 'wait' ? 7 : 12;
@@ -1857,7 +1993,7 @@ export function pageTurn(ctx, viewW, p) {
 const cover = typeof Image === 'undefined' ? null : new Image();
 if (cover) cover.src = 'cover.jpg';
 
-export function titleScreen(ctx, viewW, time, easy = false) {
+export function titleScreen(ctx, viewW, time, easy = false, touch = false) {
   const portrait = img('portada');
   if (portrait) {
     const s = Math.max(viewW / portrait.width, H / portrait.height) * (1.03 + Math.sin(time * 0.25) * 0.02);
@@ -1911,9 +2047,9 @@ export function titleScreen(ctx, viewW, time, easy = false) {
 
   const small = viewW < 760;
   text(ctx, tx('shapes'), viewW / 2, H - 92, small ? 14 : 19, '#fff6e0', 'center', 'rgba(25,18,50,0.8)');
-  text(ctx, tx('controls'), viewW / 2, H - 64, small ? 12 : 15, '#e6dcff', 'center', 'rgba(25,18,50,0.8)');
+  text(ctx, tx(touch ? 'controlsTouch' : 'controls'), viewW / 2, H - 64, small ? 12 : 15, '#e6dcff', 'center', 'rgba(25,18,50,0.8)');
   if (Math.sin(time * 4) > -0.3) {
-    text(ctx, tx('start'), viewW / 2, H - 28, small ? 18 : 24, '#f2c14e', 'center', '#2b1d4f');
+    text(ctx, tx(touch ? 'startTouch' : 'start'), viewW / 2, H - 28, small ? 18 : 24, '#f2c14e', 'center', '#2b1d4f');
   }
   if (easy) text(ctx, tx('easyOn'), viewW / 2, 158, small ? 12 : 15, '#ffe9a8', 'center', 'rgba(25,18,50,0.85)');
 }
