@@ -95,6 +95,21 @@ html, body {
   cursor: pointer;
 }
 
+#btn-lang {
+  position: fixed;
+  top: max(112px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid #2b2f5c;
+  background: rgba(253, 248, 236, 0.8);
+  color: #2b2f5c;
+  font: bold 13px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+#btn-lang:focus-visible,
 #btn-sound:focus-visible,
 #touch-controls button:focus-visible {
   outline: 3px solid #e0b43a;

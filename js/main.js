@@ -5,6 +5,7 @@ import {
 } from './game.js';
 import { loadAssets } from './assets.js';
 import * as audio from './audio.js';
+import { t, getLang, setLang } from './i18n.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -69,6 +70,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyZ' || e.code === 'Backspace') undoStroke(game);
   if (e.code === 'KeyR') restartPage(game);
   if (e.code === 'KeyM') toggleSound();
+  if (e.code === 'KeyL') toggleLang();
 });
 
 window.addEventListener('keyup', (e) => {
@@ -118,7 +120,7 @@ for (const type of ['pointerup', 'pointercancel']) {
 const soundBtn = document.getElementById('btn-sound');
 function showSound() {
   soundBtn.textContent = audio.isMuted() ? '🔇' : '🔊';
-  soundBtn.setAttribute('aria-label', audio.isMuted() ? 'Activar sonido' : 'Silenciar');
+  soundBtn.setAttribute('aria-label', audio.isMuted() ? t('html').unmute : t('html').mute);
 }
 function toggleSound() {
   audio.initAudio();
@@ -218,6 +220,35 @@ document.getElementById('keepsake-again').addEventListener('click', () => {
   startGame(game);
   audio.play('start');
 });
+
+// ---------- language ----------
+
+const langBtn = document.getElementById('btn-lang');
+function applyLang() {
+  const h = t('html');
+  document.documentElement.lang = getLang();
+  langBtn.textContent = getLang() === 'es' ? 'EN' : 'ES';
+  langBtn.setAttribute('aria-label', h.lang);
+  const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+  set('keepsake-h1', h.keepH1);
+  set('keepsake-label', h.keepLabel);
+  set('keepsake-save', h.keepSave);
+  set('keepsake-print', h.keepPrint);
+  set('keepsake-again', h.keepAgain);
+  set('keepsake-tip', h.keepTip);
+  set('face-clear', h.faceClear);
+  set('face-done', h.faceDone);
+  set('rotate-hint', h.rotate);
+  keepsakeName.placeholder = h.keepPlaceholder;
+  showSound();
+  if (game.state === 'keepsake') refreshKeepsake();
+}
+function toggleLang() {
+  setLang(getLang() === 'es' ? 'en' : 'es');
+  applyLang();
+}
+langBtn.addEventListener('click', toggleLang);
+applyLang();
 
 // ---------- loop ----------
 

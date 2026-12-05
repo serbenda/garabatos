@@ -4,6 +4,7 @@ import { LEVELS } from './levels.js';
 import * as draw from './draw.js';
 import * as fx from './fx.js';
 import * as finale from './finale.js';
+import { t as tx } from './i18n.js';
 import { makeFriends, updateFriends, drawFriends, drawHelpScene } from './friends.js';
 
 export const WORLD_H = 540;
@@ -803,7 +804,7 @@ export function render(ctx, game, viewW) {
 
   draw.hud(ctx, viewW, level.ink / INK_MAX, -1, level.def, game.stars);
   if (game.stateTime < 2.2 && game.state === 'playing') draw.pageTitle(ctx, viewW, level.def, game.stateTime);
-  if (game.state === 'paused') draw.banner(ctx, viewW, 'Pausa — pulsa P para seguir', 1);
+  if (game.state === 'paused') draw.banner(ctx, viewW, tx('pause'), 1);
   if (game.state === 'pageTurn') draw.pageTurn(ctx, viewW, game.stateTime / 1.4);
   if (game.state === 'blank') {
     // The page goes blank around the Blot.

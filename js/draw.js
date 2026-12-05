@@ -1,6 +1,7 @@
 import { backdropLayers, foregroundLayer, SKIES } from './backdrop.js';
 import { img } from './assets.js';
 import { HERO, heroImg } from './hero.js';
+import { t as tx, tr } from './i18n.js';
 
 // All the drawing. The look is an illustrated storybook: watercolour washes, pen outlines and magic ink.
 
@@ -540,8 +541,9 @@ export function thorns(ctx, th) {
 // Hints are little parchment scrolls with golden edges, like the rest of the storybook.
 export function hints(ctx, list) {
   for (const h of list) {
+    const label = tr(h.text);
     ctx.font = `18px ${FONT}`;
-    const w = ctx.measureText(h.text).width + 46;
+    const w = ctx.measureText(label).width + 46;
     const x = h.x - 24, y = h.y - 19, hh = 38;
     ctx.fillStyle = 'rgba(40, 20, 60, 0.22)';
     roundRect(ctx, x + 3, y + 5, w, hh, 10);
@@ -571,7 +573,7 @@ export function hints(ctx, list) {
       ctx.stroke();
     }
     star5(ctx, x + 16, y + hh / 2, 6, '#e0a020');
-    text(ctx, h.text, h.x + 4, h.y, 18, '#4a3a78', 'left');
+    text(ctx, label, h.x + 4, h.y, 18, '#4a3a78', 'left');
   }
 }
 
@@ -1422,7 +1424,7 @@ export function hud(ctx, viewW, inkRatio, lives, def, stars = 0) {
   ctx.stroke();
 
   if (lives >= 0) for (let i = 0; i < 3; i++) heart(ctx, viewW - 36 - i * 34, 30, i < lives);
-  text(ctx, `${def.name} · ${def.title}`, viewW / 2, 30, 18, '#4a3a78', 'center', 'rgba(253,248,236,0.85)');
+  text(ctx, `${tr(def.name)} · ${tr(def.title)}`, viewW / 2, 30, 18, '#4a3a78', 'center', 'rgba(253,248,236,0.85)');
 }
 
 function heart(ctx, x, y, full) {
@@ -1451,8 +1453,8 @@ function heart(ctx, x, y, full) {
 export function pageTitle(ctx, viewW, def, t) {
   const a = t < 0.3 ? t / 0.3 : t > 1.6 ? Math.max(0, 1 - (t - 1.6) / 0.6) : 1;
   ctx.globalAlpha = a;
-  text(ctx, def.title, viewW / 2, 150, 48, '#3a2a6b', 'center', 'rgba(255,250,240,0.9)');
-  text(ctx, def.name, viewW / 2, 197, 22, '#6a5a8c', 'center', 'rgba(255,250,240,0.9)');
+  text(ctx, tr(def.title), viewW / 2, 150, 48, '#3a2a6b', 'center', 'rgba(255,250,240,0.9)');
+  text(ctx, tr(def.name), viewW / 2, 197, 22, '#6a5a8c', 'center', 'rgba(255,250,240,0.9)');
   ctx.globalAlpha = 1;
 }
 
@@ -1490,7 +1492,7 @@ export function pageTurn(ctx, viewW, p) {
   ctx.quadraticCurveTo(edge + 20, H - 20, edge, H - 70);
   ctx.closePath();
   ctx.fill();
-  if (e >= 1) text(ctx, 'Pasando página…', viewW / 2, H / 2, 34, '#3a2a6b');
+  if (e >= 1) text(ctx, tx('pageTurn'), viewW / 2, H / 2, 34, '#3a2a6b');
 }
 
 // Cover illustration for the title screen.
@@ -1546,14 +1548,14 @@ export function titleScreen(ctx, viewW, time) {
     ctx.restore();
     x += w;
   }
-  text(ctx, `El Borrón se está comiendo el libro de cuentos. ¡Ayuda a ${HERO.name} a salvarlo con sus arcoíris!`,
+  text(ctx, tx('subtitle', { name: HERO.name }),
     viewW / 2, 126, viewW < 760 ? 14 : 19, '#fff6e0', 'center', 'rgba(25,18,50,0.8)');
 
   const small = viewW < 760;
-  text(ctx, 'Raya → puente de arcoíris   ·   Zigzag → seta saltarina   ·   Círculo → burbuja', viewW / 2, H - 92, small ? 14 : 19, '#fff6e0', 'center', 'rgba(25,18,50,0.8)');
-  text(ctx, '← → andar · ↑ saltar · ratón o dedo: dibujar · Z deshacer · P pausa', viewW / 2, H - 64, small ? 12 : 15, '#e6dcff', 'center', 'rgba(25,18,50,0.8)');
+  text(ctx, tx('shapes'), viewW / 2, H - 92, small ? 14 : 19, '#fff6e0', 'center', 'rgba(25,18,50,0.8)');
+  text(ctx, tx('controls'), viewW / 2, H - 64, small ? 12 : 15, '#e6dcff', 'center', 'rgba(25,18,50,0.8)');
   if (Math.sin(time * 4) > -0.3) {
-    text(ctx, 'Pulsa Enter o toca la pantalla para empezar', viewW / 2, H - 28, small ? 18 : 24, '#f2c14e', 'center', '#2b1d4f');
+    text(ctx, tx('start'), viewW / 2, H - 28, small ? 18 : 24, '#f2c14e', 'center', '#2b1d4f');
   }
   text(ctx, HERO.dedication, viewW / 2, 158, small ? 13 : 16, '#ffe9f2', 'center', 'rgba(25,18,50,0.8)');
 }
@@ -1561,8 +1563,8 @@ export function titleScreen(ctx, viewW, time) {
 export function endScreen(ctx, viewW, time, kind) {
   background(ctx, kind === 'win' ? 'clouds' : 'lair', time * 20, viewW, 3, time);
   if (kind === 'win') {
-    text(ctx, '¡Has salvado el libro de cuentos!', viewW / 2, 150, 42, '#3a2a6b', 'center', '#fffaf0');
-    text(ctx, 'El Borrón se aleja flotando dentro de una burbuja.', viewW / 2, 205, 22, '#4a3a78', 'center', '#fffaf0');
+    text(ctx, tx('saved'), viewW / 2, 150, 42, '#3a2a6b', 'center', '#fffaf0');
+    text(ctx, tx('floatsAway'), viewW / 2, 205, 22, '#4a3a78', 'center', '#fffaf0');
     for (let i = 0; i < 14; i++) {
       const a = time + (i * Math.PI * 2) / 14;
       star(ctx, viewW / 2 + Math.cos(a) * 240, 330 + Math.sin(a * 1.3) * 60, 6, GOLD);
@@ -1575,11 +1577,11 @@ export function endScreen(ctx, viewW, time, kind) {
   } else {
     ctx.fillStyle = 'rgba(20, 15, 40, 0.72)';
     ctx.fillRect(0, 0, viewW, H);
-    text(ctx, 'El Borrón se ha comido el cuento…', viewW / 2, 190, 40, '#f0e6ff');
-    text(ctx, 'Pero aún te queda tinta para intentarlo otra vez.', viewW / 2, 240, 22, '#e0d6f0');
+    text(ctx, tx('eaten'), viewW / 2, 190, 40, '#f0e6ff');
+    text(ctx, tx('tryAgain'), viewW / 2, 240, 22, '#e0d6f0');
   }
   if (Math.sin(time * 4) > -0.3) {
-    text(ctx, 'Pulsa Enter o toca para volver a empezar', viewW / 2, 470, 26,
+    text(ctx, tx('restart'), viewW / 2, 470, 26,
       kind === 'win' ? '#3a2a6b' : '#fffaf0', 'center', kind === 'win' ? '#fffaf0' : null);
   }
   paperFinish(ctx, viewW);

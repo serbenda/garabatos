@@ -1,0 +1,134 @@
+// Spanish and English. The language follows the browser the first time and is remembered.
+
+const STRINGS = {
+  es: {
+    subtitle: 'El Borrón se está comiendo el libro de cuentos. ¡Ayuda a {name} a salvarlo con sus arcoíris!',
+    shapes: 'Raya → puente de arcoíris   ·   Zigzag → seta saltarina   ·   Círculo → burbuja',
+    controls: '← → andar · ↑ saltar · ratón o dedo: dibujar · Z deshacer · P pausa',
+    start: 'Pulsa Enter o toca la pantalla para empezar',
+    dedication: 'Para {name}, que lo llenaba todo de arcoíris',
+    pageTurn: 'Pasando página…',
+    pause: 'Pausa — pulsa P para seguir',
+    saved: '¡Has salvado el libro de cuentos!',
+    floatsAway: 'El Borrón se aleja flotando dentro de una burbuja.',
+    eaten: 'El Borrón se ha comido el cuento…',
+    tryAgain: 'Pero aún te queda tinta para intentarlo otra vez.',
+    restart: 'Pulsa Enter o toca para volver a empezar',
+    sad: 'Está triste. Dibújale una cara nueva',
+    nowFriend: '¡Ahora es tu amigo!',
+    theEnd: 'Fin',
+    sky1: 'Cuando veas un arcoíris o una estrella,',
+    sky2: 'es {name} dibujando para ti.',
+    giftTitle: 'Haz un dibujo para {name}',
+    giftHint: 'Lo que quieras: un sol, un corazón, a ti…',
+    keepTitle: 'Un dibujo para {name}',
+    keepFrom: 'Para {name}, de {from}',
+    keepFromBlank: 'Para {name}, de',
+    keepLine: 'Cuando veas un arcoíris o una estrella, es él dibujando para ti.',
+    story: [
+      '{name} lo llenaba todo de colores.',
+      'Y lo que más le gustaba era dibujar con sus amigos.',
+      'Pero un día, una mancha gris empezó a borrar los colores del cuento.',
+      'Así que {name} cogió su lápiz mágico… y entró en el libro.',
+    ],
+    html: {
+      keepH1: 'Tu página del cuento',
+      keepLabel: '¿Cómo te llamas?',
+      keepPlaceholder: 'Escribe tu nombre',
+      keepSave: 'Guardar imagen',
+      keepPrint: 'Imprimir',
+      keepAgain: 'Volver a jugar',
+      keepTip: 'En el móvil también puedes mantener el dedo sobre la imagen para guardarla.',
+      faceClear: 'Borrar',
+      faceDone: '¡Listo!',
+      rotate: 'Gira el móvil para jugar en horizontal ↻',
+      mute: 'Silenciar',
+      unmute: 'Activar sonido',
+      lang: 'Cambiar a inglés',
+    },
+  },
+  en: {
+    subtitle: 'The Blot is eating the storybook. Help {name} save it with his rainbows!',
+    shapes: 'Line → rainbow bridge   ·   Zigzag → bouncy mushroom   ·   Circle → bubble',
+    controls: '← → walk · ↑ jump · mouse or finger: draw · Z undo · P pause',
+    start: 'Press Enter or tap the screen to start',
+    dedication: 'For {name}, who filled everything with rainbows',
+    pageTurn: 'Turning the page…',
+    pause: 'Paused — press P to continue',
+    saved: 'You saved the storybook!',
+    floatsAway: 'The Blot floats away inside a bubble.',
+    eaten: 'The Blot ate the story…',
+    tryAgain: 'But you still have ink to try again.',
+    restart: 'Press Enter or tap to start again',
+    sad: "It's sad. Draw it a new face",
+    nowFriend: "Now it's your friend!",
+    theEnd: 'The End',
+    sky1: 'When you see a rainbow or a star,',
+    sky2: "it's {name} drawing for you.",
+    giftTitle: 'Make a drawing for {name}',
+    giftHint: 'Anything you like: a sun, a heart, you…',
+    keepTitle: 'A drawing for {name}',
+    keepFrom: 'For {name}, from {from}',
+    keepFromBlank: 'For {name}, from',
+    keepLine: "When you see a rainbow or a star, it's him drawing for you.",
+    story: [
+      '{name} filled everything with colour.',
+      'And what he loved most was drawing with his friends.',
+      'But one day, a grey blot began to wipe the colours from the story.',
+      'So {name} picked up his magic pencil… and stepped into the book.',
+    ],
+    html: {
+      keepH1: 'Your storybook page',
+      keepLabel: "What's your name?",
+      keepPlaceholder: 'Type your name',
+      keepSave: 'Save picture',
+      keepPrint: 'Print',
+      keepAgain: 'Play again',
+      keepTip: 'On a phone you can also press and hold the picture to save it.',
+      faceClear: 'Clear',
+      faceDone: 'Done!',
+      rotate: 'Turn your phone sideways to play ↻',
+      mute: 'Mute',
+      unmute: 'Turn sound on',
+      lang: 'Cambiar a español',
+    },
+  },
+};
+
+const KEY = 'garabatos-lang';
+
+function initial() {
+  try {
+    const saved = localStorage.getItem(KEY);
+    if (saved === 'es' || saved === 'en') return saved;
+  } catch { /* storage may be blocked */ }
+  const nav = typeof navigator !== 'undefined' ? navigator.language || '' : '';
+  return nav.toLowerCase().startsWith('en') ? 'en' : 'es';
+}
+
+let lang = initial();
+
+export function getLang() { return lang; }
+
+export function setLang(value) {
+  lang = value === 'en' ? 'en' : 'es';
+  try { localStorage.setItem(KEY, lang); } catch { /* ignore */ }
+}
+
+const fill = (s, vars) => s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ''));
+
+// t('key', { name }) for strings; t('story') gives the array.
+export function t(key, vars = {}) {
+  const v = STRINGS[lang][key] ?? STRINGS.es[key];
+  if (Array.isArray(v)) return v.map((s) => fill(s, vars));
+  return typeof v === 'string' ? fill(v, vars) : v;
+}
+
+// Level texts are either plain strings or { es, en }.
+export function tr(v) {
+  return v && typeof v === 'object' ? v[lang] ?? v.es : v;
+}
+
+export function dateText(d = new Date()) {
+  return d.toLocaleDateString(lang === 'en' ? 'en-GB' : 'es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+}

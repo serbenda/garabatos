@@ -5,7 +5,8 @@
 
 import { img } from './assets.js';
 import { sprite, star, star5, glow, text, roundRect, paperFinish, FONT } from './draw.js';
-import { HERO, STORY, heroImg } from './hero.js';
+import { HERO, storyLines, heroImg } from './hero.js';
+import { t as tx, dateText } from './i18n.js';
 import { FRIEND_ORDER, drawKid } from './friends.js';
 
 const H = 540;
@@ -174,7 +175,7 @@ export function renderRedraw(ctx, game, viewW) {
     star(ctx, L.fx + L.r * 1.3, L.fy - L.r * 1.1 + bob, 7, '#e0b43a');
   }
   hero(ctx, L.x - L.h * 0.85, L.bottom, 100, 'garabato-quieto');
-  text(ctx, 'Está triste. Dibújale una cara nueva', viewW / 2, 52, 30, '#3a2a6b', 'center', '#fbf6ea');
+  text(ctx, tx('sad'), viewW / 2, 52, 30, '#3a2a6b', 'center', '#fbf6ea');
 }
 
 export function renderEnding(ctx, game, viewW) {
@@ -192,7 +193,7 @@ export function renderEnding(ctx, game, viewW) {
   }
   if (t > 1) {
     ctx.globalAlpha = Math.min(1, t - 1);
-    text(ctx, '¡Ahora es tu amigo!', viewW / 2, 90, 44, '#3a2a6b', 'center', '#fbf6ea');
+    text(ctx, tx('nowFriend'), viewW / 2, 90, 44, '#3a2a6b', 'center', '#fbf6ea');
     ctx.globalAlpha = 1;
   }
 }
@@ -213,7 +214,7 @@ export function renderCredits(ctx, game, viewW, background) {
   friendBlot(ctx, viewW * 0.68, 464 - Math.abs(Math.sin(t * 6)) * 6, 170, false, game.face,
     Math.floor(t * 3) % 2 ? 'borron-andar-2' : 'borron-andar-1');
   const lines = [
-    [0.8, 'Fin', 72, 110],
+    [0.8, tx('theEnd'), 72, 110],
     [5, HERO.dedication, 26, 200],
   ];
   for (const [at, str, size, y] of lines) {
@@ -346,7 +347,7 @@ export function renderSky(ctx, game, viewW) {
       }
     }
   }
-  const lines = [[10, 'Cuando veas un arcoíris o una estrella,', 26, 200], [11.8, `es ${HERO.name} dibujando para ti.`, 32, 240]];
+  const lines = [[10, tx('sky1'), 26, 200], [11.8, tx('sky2', { name: HERO.name }), 32, 240]];
   for (const [at, str, size, y] of lines) {
     if (t < at) continue;
     ctx.globalAlpha = Math.min(1, (t - at) * 1.2);
@@ -362,7 +363,7 @@ export function renderGift(ctx, game, viewW) {
   game.redraw.layout = L;
   nightSky(ctx, viewW, H, 1);
   skyStars(viewW, 50).forEach((st, i) => star(ctx, st.x, st.y * 0.5, st.s * (0.7 + 0.3 * Math.sin(game.time * 3 + i)), st.c));
-  text(ctx, `Haz un dibujo para ${HERO.name}`, viewW / 2, 58, 32, '#f7d04a', 'center', 'rgba(20,12,40,0.9)');
+  text(ctx, tx('giftTitle', { name: HERO.name }), viewW / 2, 58, 32, '#f7d04a', 'center', 'rgba(20,12,40,0.9)');
   ctx.fillStyle = '#fffaf0';
   roundRect(ctx, L.fx - r, L.fy - r, r * 2, r * 2, 18);
   ctx.fill();
@@ -372,7 +373,7 @@ export function renderGift(ctx, game, viewW) {
   ctx.stroke();
   giftStrokes(ctx, game.redraw.strokes, L.fx, L.fy, r, 6);
   if (game.redraw.strokes.length === 0) {
-    text(ctx, 'Lo que quieras: un sol, un corazón, a ti…', L.fx, L.fy, 18, '#9a8bb8');
+    text(ctx, tx('giftHint'), L.fx, L.fy, 18, '#9a8bb8');
   }
 }
 
@@ -403,7 +404,7 @@ export function hasStory() {
 }
 
 export function storyPanels() {
-  return STORY.map((_, i) => img(`historia-${i + 1}`)).filter(Boolean);
+  return storyLines().map((_, i) => img(`historia-${i + 1}`)).filter(Boolean);
 }
 
 export function renderStory(ctx, game, viewW) {
@@ -425,7 +426,8 @@ export function renderStory(ctx, game, viewW) {
   ctx.fillStyle = band;
   ctx.fillRect(0, H - 130, viewW, 130);
   ctx.globalAlpha = Math.min(1, Math.max(0, (t - 0.6) * 1.5));
-  text(ctx, STORY[Math.min(game.storyIndex, STORY.length - 1)], viewW / 2, H - 58, viewW < 760 ? 20 : 26, '#fff8e6', 'center', 'rgba(15,8,30,0.9)');
+  const lines = storyLines();
+  text(ctx, lines[Math.min(game.storyIndex, lines.length - 1)], viewW / 2, H - 58, viewW < 760 ? 20 : 26, '#fff8e6', 'center', 'rgba(15,8,30,0.9)');
   ctx.globalAlpha = 1;
   for (let i = 0; i < panels.length; i++) {
     ctx.fillStyle = i === game.storyIndex ? '#e0b43a' : 'rgba(255,255,255,0.5)';
@@ -437,12 +439,6 @@ export function renderStory(ctx, game, viewW) {
 
 // ---------- keepsake page ----------
 
-function dateText() {
-  const d = new Date();
-  const months = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
-    'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  return `${d.getDate()} de ${months[d.getMonth()]} de ${d.getFullYear()}`;
-}
 
 // A4 page at 150 dpi: Lucas on his rainbow in a sky full of stars, and the player's drawing for him.
 export function makeKeepsake(game, name) {
@@ -467,7 +463,7 @@ export function makeKeepsake(game, name) {
     g.fillStyle = color;
     g.fillText(str, W / 2, y);
   };
-  write(`Un dibujo para ${HERO.name}`, 180, 84, '#3a2a6b');
+  write(tx('keepTitle', { name: HERO.name }), 180, 84, '#3a2a6b');
 
   // The sky scene, drawn at the size of the game screen and scaled into a window.
   const sx = 120, sy = 260, sw = W - 240, sh = 560;
@@ -508,7 +504,7 @@ export function makeKeepsake(game, name) {
   g.stroke();
   if (game.gift) giftStrokes(g, game.gift, cx, cy, r * 0.97, 9);
 
-  write(name ? `Para ${HERO.name}, de ${name}` : `Para ${HERO.name}, de`, 1430, 54, '#3a2a6b');
+  write(name ? tx('keepFrom', { name: HERO.name, from: name }) : tx('keepFromBlank', { name: HERO.name }), 1430, 54, '#3a2a6b');
   if (!name) {
     g.strokeStyle = '#6a5a8c';
     g.lineWidth = 2;
@@ -518,7 +514,7 @@ export function makeKeepsake(game, name) {
     g.stroke();
   }
   write(dateText(), 1500, 34, '#6a5a8c');
-  write('Cuando veas un arcoíris o una estrella, es él dibujando para ti.', 1575, 30, '#6a5a8c');
+  write(tx('keepLine'), 1575, 30, '#6a5a8c');
   write(HERO.dedication, HH - 110, 32, '#9a8bb8');
   return c.toDataURL('image/png');
 }
