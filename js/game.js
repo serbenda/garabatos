@@ -730,7 +730,7 @@ export function render(ctx, game, viewW) {
   for (const d of level.drops) if (!d.taken) draw.inkDrop(ctx, d, game.time);
   for (const s of level.strokes) draw.stroke(ctx, s, game.time);
   if (game.drawing) draw.liveStroke(ctx, game.drawing.points, game.time);
-  drawFriends(ctx, game, game.time);
+  if (game.state !== 'help') drawFriends(ctx, game, game.time);
   for (const e of level.enemies) draw.enemy(ctx, e, game.time);
   for (const s of level.shots) draw.inkShot(ctx, s, game.time);
   if (game.state === 'help') drawHelp(ctx, game);

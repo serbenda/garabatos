@@ -188,8 +188,19 @@ export function drawHelpScene(ctx, spot, t, total, time) {
   const ease = up * up * (3 - 2 * up);
   const lying = heroImg('caido');
   const stand = heroImg('quieto');
-  if (lying && up < 0.5) {
-    sprite(ctx, lying, lx + 10, feet + 2, lying.height * (100 / stand.height), true);
+  if (lying && stand) {
+    // Painted: sitting on the ground reaching up, then standing (a quick cross-fade with a little hop).
+    const sitH = lying.height * (100 / stand.height);
+    if (up < 1) {
+      ctx.globalAlpha = 1 - ease;
+      sprite(ctx, lying, lx + 14, feet + 2, sitH);
+    }
+    if (up > 0) {
+      ctx.globalAlpha = ease;
+      const hop = Math.sin(ease * Math.PI) * 10;
+      sprite(ctx, stand, lx, feet + 3 - hop, 100, true, 1 + (1 - ease) * 0.1, 0.9 + ease * 0.1);
+    }
+    ctx.globalAlpha = 1;
   } else if (stand) {
     const rot = -(1 - ease) * Math.PI / 2; // head towards his brother
     sprite(ctx, stand, lx, feet + 3, 100, true, 1, 1, rot);

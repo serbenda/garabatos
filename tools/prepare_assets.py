@@ -3,6 +3,7 @@
 
 Usage: python3 tools/prepare_assets.py <image file> <asset name>
        python3 tools/prepare_assets.py <sheet image> --sheet <name1,name2,...>
+       python3 tools/prepare_assets.py <sheet image> --sheet <names> --cuts <x1,x2,...>
 
 A sheet is several sprites in a row on one flat background; they are split left to right.
 
@@ -62,6 +63,53 @@ def trim(img, pad=6):
                      min(img.width, box[2] + pad), min(img.height, box[3] + pad)))
 
 
+def split_at(img, guesses, count, window=40):
+    """Splits a sheet whose figures nearly touch (a waving hand over the next one).
+
+    Each connected shape goes to the piece where its centre falls, using the emptiest
+    column near each guessed x as the border, so no figure loses a hand or a foot."""
+    from scipy import ndimage
+    rgba = np.asarray(img)
+    solid = rgba[..., 3] > 20
+    used = solid.sum(axis=0)
+    cuts = []
+    for g in guesses:
+        lo, hi = max(1, g - window), min(img.width - 1, g + window)
+        cuts.append(lo + int(np.argmin(used[lo:hi])))
+    edges = [0] + cuts + [img.width]
+    if len(edges) - 1 != count:
+        sys.exit(f'{len(cuts)} cuts give {len(edges) - 1} pieces, expected {count}.')
+    labels, n = ndimage.label(solid, structure=np.ones((3, 3)))
+    centres = ndimage.center_of_mass(solid, labels, range(1, n + 1))
+    sizes = ndimage.sum(solid, labels, range(1, n + 1))
+    spans = ndimage.find_objects(labels)
+    piece_of = lambda x: sum(x >= e for e in edges[1:-1])
+    # A shape inside one piece goes whole to it (a hand reaching past the border stays on);
+    # two figures that touch form one shape that is cut along the border column instead.
+    columns = np.array([piece_of(x) for x in range(img.width)])
+    owner_px = np.full(labels.shape, -1)
+    for i, ((_, cx), size, sl) in enumerate(zip(centres, sizes, spans), start=1):
+        if size < 40:
+            continue  # stray specks
+        here = labels == i
+        x0, x1 = sl[1].start, sl[1].stop - 1
+        wide = (x1 - x0) > 1.4 * max(e2 - e1 for e1, e2 in zip(edges, edges[1:])) or \
+            piece_of(x0) != piece_of(x1) and min(abs(c - cx) for c in cuts) < 60
+        if wide:
+            owner_px[here] = np.broadcast_to(columns, labels.shape)[here]
+        else:
+            owner_px[here] = piece_of(cx)
+    pieces = []
+    for k in range(count):
+        mask = owner_px == k
+        # Keep soft edges: grow the mask a little into the semi-transparent border.
+        mask = ndimage.binary_dilation(mask, iterations=2) & (rgba[..., 3] > 0)
+        out = rgba.copy()
+        out[..., 3] = np.where(mask, rgba[..., 3], 0)
+        pieces.append(trim(Image.fromarray(out, 'RGBA')))
+    return pieces
+
+
 def split_columns(img, count, min_gap=10):
     """Splits a keyed sheet into `count` pieces at the widest empty column gaps."""
     alpha = np.asarray(img.getchannel('A')) > 20
@@ -111,12 +159,15 @@ def check_name(name):
 
 
 def main():
-    if len(sys.argv) == 4 and sys.argv[2] == '--sheet':
+    if len(sys.argv) in (4, 6) and sys.argv[2] == '--sheet':
         names = sys.argv[3].split(',')
         for n in names:
             check_name(n)
         sheet = remove_background(Image.open(sys.argv[1]))
-        pieces = split_columns(sheet, len(names))
+        if len(sys.argv) == 6 and sys.argv[4] == '--cuts':
+            pieces = split_at(sheet, [int(x) for x in sys.argv[5].split(',')], len(names))
+        else:
+            pieces = split_columns(sheet, len(names))
         # One shared scale for the whole sheet, so poses keep their relative sizes.
         scale = min(1, 320 / max(p.height for p in pieces))
         (ASSETS / 'sprites').mkdir(parents=True, exist_ok=True)

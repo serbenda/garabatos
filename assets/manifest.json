@@ -1,4 +1,10 @@
 {
+  "amigo-amiga1": "sprites/amigo-amiga1.png",
+  "amigo-amiga3": "sprites/amigo-amiga3.png",
+  "amigo-amiga4": "sprites/amigo-amiga4.png",
+  "amigo-amigo2": "sprites/amigo-amigo2.png",
+  "amigo-hermano": "sprites/amigo-hermano.png",
+  "amigo-hermano-mano": "sprites/amigo-hermano-mano.png",
   "bola-tinta": "sprites/bola-tinta.png",
   "borron": "sprites/borron.png",
   "borron-andar-1": "sprites/borron-andar-1.png",
@@ -12,6 +18,7 @@
   "garabato-correr-2": "sprites/garabato-correr-2.png",
   "garabato-quieto": "sprites/garabato-quieto.png",
   "garabato-saltar": "sprites/garabato-saltar.png",
+  "lucas-caido": "sprites/lucas-caido.png",
   "lucas-correr-1": "sprites/lucas-correr-1.png",
   "lucas-correr-2": "sprites/lucas-correr-2.png",
   "lucas-quieto": "sprites/lucas-quieto.png",
