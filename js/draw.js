@@ -1,5 +1,7 @@
 import { backdropLayers, foregroundLayer, SKIES } from './backdrop.js';
 import { img } from './assets.js';
+import { HERO, heroImg, heroFrames } from './hero.js';
+import { t as tx, tr } from './i18n.js';
 
 // All the drawing. The look is an illustrated storybook: watercolour washes, pen outlines and magic ink.
 
@@ -45,6 +47,19 @@ function glow(ctx, x, y, r, color, alpha = 0.6) {
   ctx.fillStyle = g;
   ctx.fillRect(x - r, y - r, r * 2, r * 2);
   ctx.globalAlpha = 1;
+}
+
+// Five-pointed star, for the hidden stars Lucas collects.
+function star5(ctx, x, y, r, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const rr = i % 2 === 0 ? r : r * 0.45;
+    const a = (i * Math.PI) / 5 - Math.PI / 2;
+    ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  }
+  ctx.closePath();
+  ctx.fill();
 }
 
 function star(ctx, x, y, r, color) {
@@ -147,8 +162,8 @@ function paperFinish(ctx, viewW) {
 
 // ---------- background ----------
 
-export function background(ctx, theme, camX, viewW, seed = 0, time = 0, width = 4200) {
-  const painted = img(`fondo-${THEME_NAME[theme]}`);
+export function background(ctx, theme, camX, viewW, seed = 0, time = 0, width = 4200, world = null) {
+  const painted = img(`fondo-${world || THEME_NAME[theme]}`);
   if (painted) {
     // The painting is shown a bit larger so its own ground falls off the bottom,
     // and mist hides the rest: holes in the level must read as holes.
@@ -158,7 +173,7 @@ export function background(ctx, theme, camX, viewW, seed = 0, time = 0, width = 
     fog.addColorStop(1, FOG[theme]);
     ctx.fillStyle = fog;
     ctx.fillRect(0, H * 0.6, viewW, H * 0.4);
-    const near = img(`cerca-${THEME_NAME[theme]}`);
+    const near = world ? null : img(`cerca-${THEME_NAME[theme]}`);
     if (near) tiled(ctx, near, camX * 0.7, H - 170, 170, viewW);
     ambient(ctx, theme, camX, viewW, time);
     return;
@@ -263,17 +278,19 @@ function flatSpans(pts, fn) {
 // It is cut out once and used to paint the level's ground, so both match.
 const STRIP_FROM = { forest: 0.76, clouds: 0.82, lair: 0.71 };
 const strips = {};
-function groundStrip(theme) {
-  if (strips[theme] !== undefined) return strips[theme];
-  const painted = img(`fondo-${THEME_NAME[theme]}`);
+function groundStrip(theme, world) {
+  const key = world || theme;
+  if (strips[key] !== undefined) return strips[key];
+  const painted = img(`fondo-${world || THEME_NAME[theme]}`);
   if (!painted) return null;
-  const y0 = Math.round(painted.height * STRIP_FROM[theme]);
+  // The new world paintings keep their walkable ground in the bottom fifth.
+  const y0 = Math.round(painted.height * (world ? 0.8 : STRIP_FROM[theme]));
   const c = document.createElement('canvas');
   c.width = painted.width;
   c.height = painted.height - y0;
   c.getContext('2d').drawImage(painted, 0, y0, c.width, c.height, 0, 0, c.width, c.height);
-  strips[theme] = { canvas: c, scale: (H * 1.25) / painted.height };
-  return strips[theme];
+  strips[key] = { canvas: c, scale: (H * 1.25) / painted.height };
+  return strips[key];
 }
 
 function paintedGround(ctx, pts, theme, strip) {
@@ -290,35 +307,35 @@ function paintedGround(ctx, pts, theme, strip) {
   ctx.fillRect(left, top - 2, width, H - top + 44);
   ctx.fillStyle = 'rgba(14, 8, 20, 0.8)';
   ctx.fillRect(left, top - 2, width, H - top + 44);
-  // Walkable surface: the painted band, laid along every floor segment.
+  // Walkable surface: the painted band, sheared along every floor segment so slopes stay smooth.
   const band = ctx.createPattern(strip.canvas, 'repeat-x');
   band.setTransform(new DOMMatrix().scale(strip.scale));
-  const step = 24;
   flatSpans(pts, (a, b) => {
-    for (let x = a.x; x < b.x; x += step) {
-      const y = a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x);
-      const w = Math.min(step + 1, b.x - x + 1);
-      ctx.save();
-      ctx.translate(0, y - 6);
-      ctx.fillStyle = band;
-      ctx.fillRect(x, 0, w, stripH);
-      const fade = ctx.createLinearGradient(0, stripH * 0.55, 0, stripH);
-      fade.addColorStop(0, 'rgba(14, 8, 20, 0)');
-      fade.addColorStop(1, 'rgba(14, 8, 20, 0.8)');
-      ctx.fillStyle = fade;
-      ctx.fillRect(x, stripH * 0.55, w, stripH * 0.45 + 1);
-      ctx.restore();
-    }
+    const slope = (b.y - a.y) / (b.x - a.x);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(a.x - 0.5, top - 20, b.x - a.x + 1, H + 60);
+    ctx.clip();
+    ctx.translate(0, a.y - 6 - slope * a.x);
+    ctx.transform(1, slope, 0, 1, 0, 0);
+    ctx.fillStyle = band;
+    ctx.fillRect(a.x - 1, 0, b.x - a.x + 2, stripH);
+    const fade = ctx.createLinearGradient(0, stripH * 0.55, 0, stripH);
+    fade.addColorStop(0, 'rgba(14, 8, 20, 0)');
+    fade.addColorStop(1, 'rgba(14, 8, 20, 0.8)');
+    ctx.fillStyle = fade;
+    ctx.fillRect(a.x - 1, stripH * 0.55, b.x - a.x + 2, stripH * 0.45 + 1);
+    ctx.restore();
   });
   ctx.restore();
   // A soft rim of light along the walkable edge.
   line(ctx, pts.map((p) => ({ x: p.x, y: p.y - 1 })), 'rgba(255, 240, 200, 0.5)', 2);
 }
 
-export function terrain(ctx, t, theme) {
+export function terrain(ctx, t, theme, world = null) {
   const pts = t.points;
-  if (t.style === 'cloud') return cloudPlatform(ctx, pts);
-  const strip = groundStrip(theme);
+  if (t.style === 'cloud') return cloudPlatform(ctx, pts, world);
+  const strip = groundStrip(theme, world);
   if (strip) return paintedGround(ctx, pts, theme, strip);
   const P = GROUND[theme];
   const top = Math.min(...pts.map((p) => p.y));
@@ -397,8 +414,30 @@ export function terrain(ctx, t, theme) {
   groundDecor(ctx, pts, theme);
 }
 
-function cloudPlatform(ctx, pts) {
+// A painted platform stretched to any width: both ends keep their shape, the middle stretches.
+function slicedPlatform(ctx, im, x1, x2, y, height) {
+  const w = x2 - x1 + 36;
+  const h = height;
+  const s = h / im.height;
+  const capSrc = Math.min(im.width * 0.3, (w / 2) / s);
+  const cap = capSrc * s;
+  const left = x1 - 18;
+  ctx.drawImage(im, 0, 0, capSrc, im.height, left, y - h * 0.14, cap, h);
+  ctx.drawImage(im, im.width - capSrc, 0, capSrc, im.height, left + w - cap, y - h * 0.14, cap, h);
+  if (w > cap * 2) ctx.drawImage(im, capSrc, 0, im.width - capSrc * 2, im.height, left + cap - 0.5, y - h * 0.14, w - cap * 2 + 1, h);
+}
+
+function platformImage(world, width) {
+  if (!world) return null;
+  const long = img(`plat-${world}-1`), short = img(`plat-${world}-2`);
+  if (width < 260 && short) return short;
+  return long || short;
+}
+
+function cloudPlatform(ctx, pts, world = null) {
   const x1 = pts[0].x, x2 = pts[pts.length - 1].x, y = pts[0].y;
+  const plat = platformImage(world, x2 - x1);
+  if (plat) return slicedPlatform(ctx, plat, x1, x2, y, Math.min(90, 26 + (x2 - x1) * 0.12));
   const painted = img('nube');
   if (painted) {
     const w = x2 - x1 + 40;
@@ -523,45 +562,42 @@ export function thorns(ctx, th) {
   }
 }
 
-// Hints are painted on little wooden signs.
+// Hints are little parchment scrolls with golden edges, like the rest of the storybook.
 export function hints(ctx, list) {
   for (const h of list) {
+    const label = tr(h.text);
     ctx.font = `18px ${FONT}`;
-    const w = ctx.measureText(h.text).width + 30;
-    const x = h.x - 15, y = h.y - 19, hh = 38;
-    const board = img('cartel');
-    if (board) {
-      ctx.drawImage(board, x - 8, y - 10, w + 16, hh + 20);
-      text(ctx, h.text, h.x, h.y, 18, '#fff4dc', 'left', '#5a3519');
-      continue;
-    }
-    ctx.fillStyle = 'rgba(30, 15, 5, 0.25)';
-    roundRect(ctx, x + 3, y + 4, w, hh, 7);
+    const w = ctx.measureText(label).width + 46;
+    const x = h.x - 24, y = h.y - 19, hh = 38;
+    ctx.fillStyle = 'rgba(40, 20, 60, 0.22)';
+    roundRect(ctx, x + 3, y + 5, w, hh, 10);
     ctx.fill();
     const g = ctx.createLinearGradient(0, y, 0, y + hh);
-    g.addColorStop(0, '#d39a5e');
-    g.addColorStop(1, '#94602f');
+    g.addColorStop(0, '#fffaf0');
+    g.addColorStop(1, '#f1e0bb');
     ctx.fillStyle = g;
-    roundRect(ctx, x, y, w, hh, 7);
+    roundRect(ctx, x, y, w, hh, 10);
     ctx.fill();
-    ctx.strokeStyle = '#5a3519';
+    ctx.strokeStyle = '#d9a93a';
     ctx.lineWidth = 2;
+    roundRect(ctx, x, y, w, hh, 10);
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(90, 53, 25, 0.35)';
-    ctx.lineWidth = 1;
-    for (const k of [0.33, 0.66]) {
-      ctx.beginPath();
-      ctx.moveTo(x + 8, y + hh * k);
-      ctx.lineTo(x + w - 8, y + hh * k + 1);
+    // Rolled ends of the scroll.
+    for (const ex of [x, x + w]) {
+      const rg = ctx.createLinearGradient(ex - 6, 0, ex + 6, 0);
+      rg.addColorStop(0, '#e9d3a0');
+      rg.addColorStop(0.5, '#fff4d8');
+      rg.addColorStop(1, '#d9b977');
+      ctx.fillStyle = rg;
+      roundRect(ctx, ex - 6, y - 4, 12, hh + 8, 6);
+      ctx.fill();
+      ctx.strokeStyle = '#c99a3a';
+      ctx.lineWidth = 1.5;
+      roundRect(ctx, ex - 6, y - 4, 12, hh + 8, 6);
       ctx.stroke();
     }
-    ctx.fillStyle = '#4a2c14';
-    for (const nx of [x + 7, x + w - 7]) {
-      ctx.beginPath();
-      ctx.arc(nx, y + 7, 1.8, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    text(ctx, h.text, h.x, h.y, 18, '#fff4dc', 'left', '#5a3519');
+    star5(ctx, x + 16, y + hh / 2, 6, '#e0a020');
+    text(ctx, label, h.x + 4, h.y, 18, '#4a3a78', 'left');
   }
 }
 
@@ -614,6 +650,48 @@ export function portal(ctx, p, time) {
   }
 }
 
+// A cloud of colours that glides and carries Lucas.
+export function mover(ctx, m, theme, time) {
+  const x1 = m.cx, x2 = m.cx + m.w, y = m.cy;
+  const cloud = img(m.w < 200 ? 'plat-nubes-3' : 'plat-nubes-2');
+  if (cloud) {
+    slicedPlatform(ctx, cloud, x1, x2, y, 52);
+    for (let i = 0; i < 3; i++) {
+      const a = time * 2 + i * 2.1;
+      star(ctx, x1 + m.w * (0.2 + 0.3 * i), y - 6 + Math.sin(a) * 3, 2.5 + Math.sin(a) * 1, '#fff6d0');
+    }
+    return;
+  }
+  ['#e8434b', '#f3913a', '#f7d04a', '#5cbf5a', '#3f8fe0', '#8a5ad6'].forEach((c, i) => {
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    ctx.ellipse((x1 + x2) / 2, y + 22 + i * 3, m.w * 0.48 - i * 4, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+  cloudPlatform(ctx, [{ x: x1, y }, { x: x2, y }]);
+  for (let i = 0; i < 3; i++) {
+    const a = time * 2 + i * 2.1;
+    star(ctx, x1 + m.w * (0.2 + 0.3 * i), y - 6 + Math.sin(a) * 3, 2.5 + Math.sin(a) * 1, '#fff6d0');
+  }
+}
+
+// A hidden star waiting to be found.
+export function hiddenStar(ctx, st, time) {
+  const y = st.y + Math.sin(time * 2.5 + st.x) * 5;
+  glow(ctx, st.x, y, 34, 'rgba(255, 225, 130, 1)', 0.65);
+  ctx.save();
+  ctx.translate(st.x, y);
+  ctx.rotate(Math.sin(time * 1.5 + st.x) * 0.25);
+  star5(ctx, 0, 0, 15, '#e0a020');
+  star5(ctx, -1, -1, 11, '#ffd75e');
+  star5(ctx, -2, -3, 5, '#fff3c4');
+  ctx.restore();
+  const tw = Math.sin(time * 6 + st.x);
+  if (tw > 0.3) star(ctx, st.x + 13, y - 12, 3 * tw, '#ffffff');
+}
+
 export function inkDrop(ctx, d, time) {
   const y = d.y + Math.sin(time * 3 + d.x) * 4;
   glow(ctx, d.x, y, 26, 'rgba(180, 140, 255, 1)', 0.45);
@@ -639,20 +717,35 @@ export function inkDrop(ctx, d, time) {
   star(ctx, d.x + 10, y - 12, 3 + Math.sin(time * 5) * 1.5, GOLD);
 }
 
-// Magic ink: a golden ribbon traced by the wand, with a dark edge, a light core and twinkling glitter.
-function magicInk(ctx, points, time, width = 4) {
-  line(ctx, points, '#f5c84c', width + 8, 0.16);
+// Offsets a polyline sideways (along each point's normal) by d units.
+function offsetLine(points, d) {
+  return points.map((p, i) => {
+    const a = points[Math.max(0, i - 1)], b = points[Math.min(points.length - 1, i + 1)];
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const len = Math.hypot(dx, dy) || 1;
+    return { x: p.x - (dy / len) * d, y: p.y + (dx / len) * d };
+  });
+}
+
+const RAINBOW = ['#e8434b', '#f3913a', '#f7d04a', '#5cbf5a', '#3f8fe0', '#8a5ad6'];
+
+// Magic ink: a golden ribbon of light full of twinkling stars in Lucas's rainbow colours.
+function magicInk(ctx, points, time, width = 5) {
+  if (points.length < 2) return;
+  line(ctx, points, '#f5c84c', width + 9, 0.18);
   line(ctx, points, '#8a5a10', width + 2);
   line(ctx, points, '#f2b93b', width);
   line(ctx, points.map((p) => ({ x: p.x - 0.5, y: p.y - 0.8 })), '#fff1bf', width * 0.35, 0.95);
-  let acc = 0;
+  let acc = 0, n = 0;
   for (let i = 1; i < points.length; i++) {
     acc += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
-    if (acc > 34) {
-      acc = 0;
-      const tw = Math.sin(time * 4 + i * 1.7);
-      if (tw > 0) star(ctx, points[i].x, points[i].y - 4, 1.5 + tw * 2.8, i % 3 ? '#fff6d0' : '#c9a8ff');
-    }
+    if (acc < 16) continue;
+    acc = 0;
+    n++;
+    const tw = 0.55 + 0.45 * Math.sin(time * 3.5 + n * 1.9);
+    const off = (n % 2 ? -1 : 1) * (3 + (n % 3) * 2);
+    star(ctx, points[i].x, points[i].y + off, 2 + tw * 3, RAINBOW[n % RAINBOW.length]);
+    if (n % 3 === 0) star(ctx, points[i].x + 3, points[i].y + off - 6, 1 + tw * 1.6, '#fffbe6');
   }
 }
 
@@ -711,18 +804,6 @@ export function liveStroke(ctx, points, time) {
 }
 
 // ---------- characters ----------
-
-function star5(ctx, x, y, r, color) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const rr = i % 2 ? r * 0.45 : r;
-    const a = (i * Math.PI) / 5 - Math.PI / 2;
-    ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
-  }
-  ctx.closePath();
-  ctx.fill();
-}
 
 // Garabato, the apprentice wizard, in the look of the cover: big head, bright eyes,
 // messy brown hair, starry hat with a curled tip, cloak with gold trim and a glowing wand.
@@ -961,29 +1042,76 @@ function garabato(ctx, cx, feet, f, phase, moving, airborne, time) {
 }
 
 export function player(ctx, pl, time) {
-  const idle = img('garabato-quieto');
+  const idle = heroImg('quieto');
   if (idle) {
     const cx = pl.x + pl.w / 2, feet = pl.y + pl.h;
-    const moving = pl.onGround && pl.vx !== 0;
-    let frame = idle;
-    if (!pl.onGround) frame = img('garabato-saltar') || idle;
-    else if (moving) {
-      const step = Math.floor(pl.runPhase / Math.PI) % 2;
-      frame = img(step ? 'garabato-correr-2' : 'garabato-correr-1') || idle;
-    }
-    const bob = moving ? -Math.abs(Math.sin(pl.runPhase)) * 3 : 0;
-    const breathe = pl.onGround && !moving ? 1 + Math.sin(time * 3) * 0.015 : 1;
-    const lean = moving && frame === idle ? 0.08 * pl.facing : 0;
+    const speed = Math.min(1, Math.abs(pl.vx) / 260);
+    const running = pl.onGround && speed > 0.15;
+    const k = 100 / idle.height; // one scale for every pose, from the standing one
+    const face = pl.face === undefined ? pl.facing : pl.face;
+    const sx = Math.sign(face || 1) * Math.max(0.15, Math.abs(face));
+
     if (pl.onGround) {
       ctx.fillStyle = 'rgba(20, 10, 30, 0.2)';
       ctx.beginPath();
-      ctx.ellipse(cx, feet, 15, 4, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, feet, 15 + speed * 3, 4, 0, 0, Math.PI * 2);
       ctx.fill();
     }
-    // One scale for every pose, taken from the standing one, so poses keep their sizes.
-    const h = frame.height * (100 / idle.height);
-    const shift = frame === idle ? 0 : -pl.facing * h * 0.08;
-    sprite(ctx, frame, cx + shift, feet + 3 + bob, h, pl.facing < 0, 1, breathe, lean);
+
+    // Squash and stretch: stretch while rising, squash on landing, breathe when still.
+    let sy = 1, wx = 1;
+    if (!pl.onGround) {
+      const st = Math.max(-0.08, Math.min(0.08, -pl.vy / 9000));
+      sy = 1 + st; wx = 1 - st * 0.7;
+    } else if (pl.land > 0) {
+      sy = 1 - pl.land * 0.16; wx = 1 + pl.land * 0.12;
+    } else if (!running) {
+      sy = 1 + Math.sin(time * 3) * 0.015;
+    }
+    const lean = (pl.onGround ? 0.07 : 0.04) * (pl.vx / 260);
+
+    const draw = (im, alpha, bob) => {
+      if (!im || alpha <= 0.01) return;
+      const h = im.height * k;
+      const shift = im === idle || heroFrames() ? 0 : -Math.sign(face || 1) * h * 0.08;
+      ctx.globalAlpha = alpha;
+      sprite(ctx, im, cx + shift, feet + 3 + bob, h, false, sx * wx, sy, lean);
+      ctx.globalAlpha = 1;
+    };
+
+    if (heroFrames()) {
+      // Painted 8-frame animation: run cycle, breathing, jump, fall and landing.
+      if (!pl.onGround) draw(heroImg(pl.vy < 0 ? 'saltar' : 'caer'), 1, 0);
+      else if (pl.land > 0.15) draw(heroImg('aterrizar'), 1, 0);
+      else if (running || speed > 0.05) {
+        const n = Math.floor((pl.runPhase / (Math.PI * 2)) * 8);
+        draw(img(`lucas-correr-${(((n % 8) + 8) % 8) + 1}`), 1, 0);
+      } else {
+        draw(idle, 1, 0);
+        draw(img('lucas-gestos-2'), 0.5 + 0.5 * Math.sin(time * 2.2), 0);
+      }
+      return;
+    }
+    if (!pl.onGround) {
+      draw(heroImg('saltar'), 1, 0);
+    } else if (running) {
+      // Two running poses with a soft cross-fade at each change of foot.
+      const cycle = pl.runPhase / Math.PI;
+      const step = Math.floor(cycle) % 2;
+      const f = cycle - Math.floor(cycle);
+      const fade = f > 0.72 ? (f - 0.72) / 0.28 : 0;
+      const bob = -Math.abs(Math.sin(pl.runPhase)) * 3.5 * speed;
+      const a = heroImg(step ? 'correr-2' : 'correr-1');
+      const b = heroImg(step ? 'correr-1' : 'correr-2');
+      draw(a, 1, bob);
+      draw(b, fade * 0.85, bob);
+    } else if (speed > 0.02) {
+      // Starting or stopping: blend between standing and running.
+      draw(idle, 1, 0);
+      draw(heroImg('correr-1'), speed / 0.15 * 0.6, 0);
+    } else {
+      draw(idle, 1, 0);
+    }
     return;
   }
   if (pl.onGround) {
@@ -1057,7 +1185,7 @@ function poseName(e, time) {
     if (e.anim === 'dive') return 'polilla-picado';
     return Math.floor(time * 12) % 2 ? 'polilla-abajo' : 'polilla-arriba';
   }
-  if (e.state === 'bubble') return 'borron-herido';
+  if (e.state === 'bubble' || e.anim === 'hurt') return 'borron-herido';
   if (e.anim === 'spit') return 'borron-escupir';
   return Math.floor(e.t / 0.35) % 2 ? 'borron-andar-2' : 'borron-andar-1';
 }
@@ -1287,13 +1415,22 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-export function hud(ctx, viewW, inkRatio, lives, def) {
+export function hud(ctx, viewW, inkRatio, lives, def, stars = 0) {
   // Parchment label behind the HUD for contrast on any page.
   ctx.fillStyle = 'rgba(253, 248, 236, 0.8)';
   roundRect(ctx, 12, 10, 262, 40, 12);
   ctx.fill();
-  roundRect(ctx, viewW - 130, 10, 118, 40, 12);
+  // Stars found so far (no words: a star and a number).
+  roundRect(ctx, 282, 10, 78, 40, 12);
   ctx.fill();
+  glow(ctx, 304, 30, 18, 'rgba(255, 220, 120, 1)', 0.6);
+  star5(ctx, 304, 30, 12, '#e0a020');
+  star5(ctx, 303, 29, 8, '#ffd75e');
+  text(ctx, String(stars), 336, 31, 20, '#3a2a6b');
+  if (lives >= 0) {
+    roundRect(ctx, viewW - 130, 10, 118, 40, 12);
+    ctx.fill();
+  }
 
   // Ink bottle.
   ctx.fillStyle = '#e9e2f7';
@@ -1314,8 +1451,12 @@ export function hud(ctx, viewW, inkRatio, lives, def) {
   ctx.fill();
   if (inkRatio > 0.01) {
     const g = ctx.createLinearGradient(x, 0, x + w, 0);
-    g.addColorStop(0, inkRatio < 0.2 ? '#d0474a' : '#8a66e6');
-    g.addColorStop(1, inkRatio < 0.2 ? '#a02a3a' : '#4b2f9a');
+    if (inkRatio < 0.2) {
+      g.addColorStop(0, '#d0474a');
+      g.addColorStop(1, '#a02a3a');
+    } else {
+      ['#e8434b', '#f3913a', '#f7d04a', '#5cbf5a', '#3f8fe0', '#8a5ad6'].forEach((c, i) => g.addColorStop(i / 5, c));
+    }
     ctx.fillStyle = g;
     roundRect(ctx, x, y, Math.max(16, w * inkRatio), h, 8);
     ctx.fill();
@@ -1328,8 +1469,8 @@ export function hud(ctx, viewW, inkRatio, lives, def) {
   roundRect(ctx, x, y, w, h, 8);
   ctx.stroke();
 
-  for (let i = 0; i < 3; i++) heart(ctx, viewW - 36 - i * 34, 30, i < lives);
-  text(ctx, `${def.name} · ${def.title}`, viewW / 2, 30, 18, '#4a3a78', 'center', 'rgba(253,248,236,0.85)');
+  if (lives >= 0) for (let i = 0; i < 3; i++) heart(ctx, viewW - 36 - i * 34, 30, i < lives);
+  text(ctx, `${tr(def.name)} · ${tr(def.title)}`, viewW / 2, 30, 18, '#4a3a78', 'center', 'rgba(253,248,236,0.85)');
 }
 
 function heart(ctx, x, y, full) {
@@ -1358,8 +1499,8 @@ function heart(ctx, x, y, full) {
 export function pageTitle(ctx, viewW, def, t) {
   const a = t < 0.3 ? t / 0.3 : t > 1.6 ? Math.max(0, 1 - (t - 1.6) / 0.6) : 1;
   ctx.globalAlpha = a;
-  text(ctx, def.title, viewW / 2, 150, 48, '#3a2a6b', 'center', 'rgba(255,250,240,0.9)');
-  text(ctx, def.name, viewW / 2, 197, 22, '#6a5a8c', 'center', 'rgba(255,250,240,0.9)');
+  text(ctx, tr(def.title), viewW / 2, 150, 48, '#3a2a6b', 'center', 'rgba(255,250,240,0.9)');
+  text(ctx, tr(def.name), viewW / 2, 197, 22, '#6a5a8c', 'center', 'rgba(255,250,240,0.9)');
   ctx.globalAlpha = 1;
 }
 
@@ -1397,15 +1538,19 @@ export function pageTurn(ctx, viewW, p) {
   ctx.quadraticCurveTo(edge + 20, H - 20, edge, H - 70);
   ctx.closePath();
   ctx.fill();
-  if (e >= 1) text(ctx, 'Pasando página…', viewW / 2, H / 2, 34, '#3a2a6b');
+  if (e >= 1) text(ctx, tx('pageTurn'), viewW / 2, H / 2, 34, '#3a2a6b');
 }
 
 // Cover illustration for the title screen.
 const cover = typeof Image === 'undefined' ? null : new Image();
 if (cover) cover.src = 'cover.jpg';
 
-export function titleScreen(ctx, viewW, time) {
-  if (cover && cover.complete && cover.naturalWidth) {
+export function titleScreen(ctx, viewW, time, easy = false) {
+  const portrait = img('portada');
+  if (portrait) {
+    const s = Math.max(viewW / portrait.width, H / portrait.height) * (1.03 + Math.sin(time * 0.25) * 0.02);
+    ctx.drawImage(portrait, (viewW - portrait.width * s) / 2, (H - portrait.height * s) / 2, portrait.width * s, portrait.height * s);
+  } else if (cover && cover.complete && cover.naturalWidth) {
     const zoom = 1.03 + Math.sin(time * 0.25) * 0.02;
     const s = Math.max(viewW / cover.naturalWidth, H / cover.naturalHeight) * zoom;
     const w = cover.naturalWidth * s, h = cover.naturalHeight * s;
@@ -1432,7 +1577,7 @@ export function titleScreen(ctx, viewW, time) {
     star(ctx, x, y, 1.5 + tw * 3, i % 3 ? '#fff1bf' : '#d8c2ff');
   }
 
-  const word = 'Garabatos';
+  const word = tx('gameTitle');
   const size = Math.min(84, viewW / 7);
   ctx.font = `${size}px ${FONT}`;
   const total = ctx.measureText(word).width;
@@ -1449,22 +1594,23 @@ export function titleScreen(ctx, viewW, time) {
     ctx.restore();
     x += w;
   }
-  text(ctx, 'El Borrón se está comiendo el libro de cuentos. ¡Dibuja con tu varita para salvarlo!',
+  text(ctx, tx('subtitle', { name: HERO.name }),
     viewW / 2, 126, viewW < 760 ? 14 : 19, '#fff6e0', 'center', 'rgba(25,18,50,0.8)');
 
   const small = viewW < 760;
-  text(ctx, 'Raya → puente   ·   Zigzag → seta saltarina   ·   Círculo → burbuja', viewW / 2, H - 92, small ? 14 : 19, '#fff6e0', 'center', 'rgba(25,18,50,0.8)');
-  text(ctx, '← → andar · ↑ saltar · ratón o dedo: dibujar · Z deshacer · P pausa', viewW / 2, H - 64, small ? 12 : 15, '#e6dcff', 'center', 'rgba(25,18,50,0.8)');
+  text(ctx, tx('shapes'), viewW / 2, H - 92, small ? 14 : 19, '#fff6e0', 'center', 'rgba(25,18,50,0.8)');
+  text(ctx, tx('controls'), viewW / 2, H - 64, small ? 12 : 15, '#e6dcff', 'center', 'rgba(25,18,50,0.8)');
   if (Math.sin(time * 4) > -0.3) {
-    text(ctx, 'Pulsa Enter o toca la pantalla para empezar', viewW / 2, H - 28, small ? 18 : 24, '#f2c14e', 'center', '#2b1d4f');
+    text(ctx, tx('start'), viewW / 2, H - 28, small ? 18 : 24, '#f2c14e', 'center', '#2b1d4f');
   }
+  if (easy) text(ctx, tx('easyOn'), viewW / 2, 158, small ? 12 : 15, '#ffe9a8', 'center', 'rgba(25,18,50,0.85)');
 }
 
 export function endScreen(ctx, viewW, time, kind) {
   background(ctx, kind === 'win' ? 'clouds' : 'lair', time * 20, viewW, 3, time);
   if (kind === 'win') {
-    text(ctx, '¡Has salvado el libro de cuentos!', viewW / 2, 150, 42, '#3a2a6b', 'center', '#fffaf0');
-    text(ctx, 'El Borrón se aleja flotando dentro de una burbuja.', viewW / 2, 205, 22, '#4a3a78', 'center', '#fffaf0');
+    text(ctx, tx('saved'), viewW / 2, 150, 42, '#3a2a6b', 'center', '#fffaf0');
+    text(ctx, tx('floatsAway'), viewW / 2, 205, 22, '#4a3a78', 'center', '#fffaf0');
     for (let i = 0; i < 14; i++) {
       const a = time + (i * Math.PI * 2) / 14;
       star(ctx, viewW / 2 + Math.cos(a) * 240, 330 + Math.sin(a * 1.3) * 60, 6, GOLD);
@@ -1477,12 +1623,15 @@ export function endScreen(ctx, viewW, time, kind) {
   } else {
     ctx.fillStyle = 'rgba(20, 15, 40, 0.72)';
     ctx.fillRect(0, 0, viewW, H);
-    text(ctx, 'El Borrón se ha comido el cuento…', viewW / 2, 190, 40, '#f0e6ff');
-    text(ctx, 'Pero aún te queda tinta para intentarlo otra vez.', viewW / 2, 240, 22, '#e0d6f0');
+    text(ctx, tx('eaten'), viewW / 2, 190, 40, '#f0e6ff');
+    text(ctx, tx('tryAgain'), viewW / 2, 240, 22, '#e0d6f0');
   }
   if (Math.sin(time * 4) > -0.3) {
-    text(ctx, 'Pulsa Enter o toca para volver a empezar', viewW / 2, 470, 26,
+    text(ctx, tx('restart'), viewW / 2, 470, 26,
       kind === 'win' ? '#3a2a6b' : '#fffaf0', 'center', kind === 'win' ? '#fffaf0' : null);
   }
   paperFinish(ctx, viewW);
 }
+
+// Shared with the finale.
+export { sprite, star, star5, glow, text, roundRect, paperFinish };

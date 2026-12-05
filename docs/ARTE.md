@@ -57,3 +57,13 @@ Genera cada hoja con la hoja de enemigos como referencia y pásala con `--sheet`
 ```bash
 python3 tools/prepare_assets.py hoja-tinterito.png --sheet tinterito-preparar,tinterito-saltar,tinterito-aterrizar,tinterito-atacar
 ```
+
+## Historia sin palabras (opcional)
+
+Tres viñetas que se ven al empezar, sin texto. Si existen, el juego las enseña antes de la primera página (se pasan tocando la pantalla). Genera cada una con la portada como referencia, formato panorámico, y añádelas con `prepare_assets.py <imagen> historia-1` (2 y 3).
+
+| Nombre | Prompt (después del estilo base) |
+|---|---|
+| `historia-1` | An open storybook on a wooden desk at night, lit by a candle; in the margin of the page, a tiny doodle of a boy wizard with a starry hat comes to life and waves, golden sparkles. No text. |
+| `historia-2` | A crumpled drawing of a sad purple ink monster lying in a wastebasket beside the desk, a tear of ink on its face, moonlight. Tender and a little sad, not scary. No text. |
+| `historia-3` | A big purple ink blot monster climbing out of the wastebasket and eating the pages of the open storybook, ink spreading over the illustrations, the tiny doodle wizard watching bravely with his wand raised. No text. |

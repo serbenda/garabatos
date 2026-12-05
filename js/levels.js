@@ -1,40 +1,88 @@
 // Each level is one page of the storybook. The world is 540 units tall.
-// terrain: polylines drawn in pen. style 'ground' is filled down to the bottom, 'cloud' floats.
-// enemies: kind 'tinterito' (stomp or trap), 'polilla' (flying moth), 'borron' (only a spell circle stops it).
+// terrain: polylines. style 'ground' is filled down to the bottom, 'cloud' floats.
+// movers: clouds that glide back and forth (dx, dy) and carry Lucas.
+// stars: hidden stars; at the end Lucas paints every one he found in the sky.
+// enemies: 'tinterito' (stomp or trap), 'polilla' (flying moth), 'borron' (only a circle stops it).
+// friends: who waits where; their height is snapped to the ground when the page loads.
 
 const p = (x, y) => ({ x, y });
 
+// Rolling ground from x1 to x2 at height y, with `bumps` gentle hills `amp` tall.
+function hills(x1, x2, y, amp, bumps = 1) {
+  const n = Math.max(2, Math.round((x2 - x1) / 40));
+  const pts = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    pts.push(p(Math.round(x1 + (x2 - x1) * t), Math.round(y - amp * (0.5 - 0.5 * Math.cos(2 * Math.PI * bumps * t)))));
+  }
+  return pts;
+}
+
 export const LEVELS = [
   {
-    name: 'Página 1',
-    title: 'El Bosque de Tinta',
+    name: { es: 'Página 1', en: 'Page 1' },
+    title: { es: 'El Bosque Encantado', en: 'The Enchanted Forest' },
+    world: 'bosque',
     theme: 'forest',
     width: 3300,
-    start: p(80, 380),
+    start: p(80, 360),
     terrain: [
-      { style: 'ground', points: [p(-60, 440), p(200, 434), p(420, 444), p(600, 440)] },
-      { style: 'ground', points: [p(720, 440), p(900, 428), p(1150, 440)] },
-      { style: 'ground', points: [p(1500, 440), p(1800, 436), p(2100, 440), p(2104, 200), p(2700, 200)] },
-      { style: 'ground', points: [p(2780, 440), p(3000, 432), p(3360, 440)] },
+      { style: 'ground', points: hills(-60, 600, 440, 26, 1) },
+      { style: 'ground', points: hills(720, 1150, 440, 22, 1) },
+      { style: 'ground', points: [...hills(1500, 2100, 440, 18, 1), p(2104, 200), p(2700, 200)] },
+      { style: 'ground', points: hills(2780, 3360, 440, 22, 1) },
     ],
+    movers: [],
     thorns: [],
-    drops: [p(420, 380), p(1320, 300), p(1820, 380), p(2420, 140), p(2950, 370)],
+    stars: [p(300, 330), p(1320, 260), p(1880, 330), p(2420, 110), p(2600, 140), p(3080, 340)],
+    drops: [p(420, 370), p(1320, 300), p(1820, 380), p(2420, 140), p(2950, 370)],
     enemies: [
-      { kind: 'tinterito', x: 950, y: 380, minX: 760, maxX: 1110 },
-      { kind: 'tinterito', x: 3020, y: 380, minX: 2820, maxX: 3120 },
+      { kind: 'tinterito', x: 950, y: 370, minX: 760, maxX: 1110 },
+      { kind: 'tinterito', x: 3020, y: 370, minX: 2820, maxX: 3120 },
     ],
+    friends: [{ who: 'amiga1', x: 470, gift: 'colors' }],
     portal: p(3220, 440),
     hints: [
-      { x: 90, y: 300, text: '← →  andar     ↑  saltar' },
-      { x: 780, y: 300, text: 'Salta encima de los Tinteritos' },
-      { x: 1180, y: 250, text: 'Dibuja una raya para cruzar' },
-      { x: 1700, y: 250, text: 'Dibuja un zigzag: ¡seta saltarina!' },
-      { x: 2790, y: 300, text: 'Rodéalos con un círculo: ¡burbuja!' },
+      { x: 90, y: 290, text: { es: '← →  andar     ↑  saltar', en: '← →  walk     ↑  jump' } },
+      { x: 1180, y: 250, text: { es: 'Dibuja un arcoíris para cruzar', en: 'Draw a rainbow to cross' } },
+      { x: 1700, y: 250, text: { es: 'Dibuja un zigzag: ¡seta saltarina!', en: 'Draw a zigzag: bouncy mushroom!' } },
+      { x: 2790, y: 300, text: { es: 'Rodéalos con un círculo', en: 'Draw a circle around them' } },
     ],
   },
   {
-    name: 'Página 2',
-    title: 'La Torre de las Nubes',
+    name: { es: 'Página 2', en: 'Page 2' },
+    title: { es: 'El Valle de los Arcoíris', en: 'Rainbow Valley' },
+    world: 'valle',
+    theme: 'forest',
+    width: 3600,
+    start: p(80, 360),
+    terrain: [
+      { style: 'ground', points: hills(-60, 900, 440, 40, 2) },
+      { style: 'ground', points: [...hills(1300, 1600, 440, 25, 1), p(1700, 330), p(2000, 330), p(2100, 440), p(2300, 440)] },
+      { style: 'ground', points: [p(2480, 230), p(2700, 222), p(2900, 230)] },
+      { style: 'ground', points: hills(3000, 3660, 440, 30, 1) },
+    ],
+    movers: [
+      { x: 930, y: 410, w: 130, dx: 230, dy: 0, period: 4.5 },
+      { x: 2330, y: 420, w: 110, dx: 0, dy: -200, period: 5 },
+    ],
+    thorns: [],
+    stars: [p(200, 330), p(600, 320), p(1060, 300), p(1850, 230), p(2385, 150), p(2700, 120), p(3300, 330), p(3450, 300)],
+    drops: [p(450, 360), p(1450, 370), p(2200, 380), p(3150, 370)],
+    enemies: [
+      { kind: 'tinterito', x: 700, y: 360, minX: 500, maxX: 850 },
+      { kind: 'polilla', x: 1100, y: 250, range: 100 },
+      { kind: 'tinterito', x: 1850, y: 270, minX: 1720, maxX: 1980 },
+      { kind: 'tinterito', x: 3200, y: 360, minX: 3050, maxX: 3400 },
+    ],
+    friends: [{ who: 'amiga3', x: 300, gift: 'colors' }],
+    portal: p(3520, 440),
+    hints: [{ x: 960, y: 300, text: { es: 'Las nubes de colores te llevan', en: 'The rainbow clouds carry you' } }],
+  },
+  {
+    name: { es: 'Página 3', en: 'Page 3' },
+    title: { es: 'La Torre de las Estrellas', en: 'The Tower of Stars' },
+    world: 'torre',
     theme: 'clouds',
     width: 3850,
     start: p(80, 380),
@@ -46,49 +94,108 @@ export const LEVELS = [
       { style: 'cloud', points: [p(1820, 420), p(2220, 420)] },
       { style: 'cloud', points: [p(2320, 180), p(2620, 180)] },
       { style: 'cloud', points: [p(2760, 260), p(3010, 260)] },
-      { style: 'ground', points: [p(3160, 400), p(3500, 396), p(3910, 400)] },
+      { style: 'ground', points: [p(3160, 400), ...hills(3160, 3910, 400, 24, 1).slice(1)] },
     ],
+    movers: [],
     thorns: [],
-    drops: [p(705, 330), p(1250, 240), p(2020, 370), p(2470, 130), p(3300, 350)],
+    stars: [p(705, 300), p(985, 250), p(1250, 220), p(1570, 230), p(2470, 110), p(2885, 200), p(3550, 320)],
+    drops: [p(705, 330), p(2020, 370), p(2470, 130), p(3300, 350)],
     enemies: [
       { kind: 'polilla', x: 1560, y: 220, range: 110 },
       { kind: 'tinterito', x: 2000, y: 380, minX: 1840, maxX: 2190 },
       { kind: 'polilla', x: 2880, y: 170, range: 90 },
-      { kind: 'tinterito', x: 3400, y: 340, minX: 3200, maxX: 3600 },
+      { kind: 'tinterito', x: 3400, y: 330, minX: 3200, maxX: 3600 },
     ],
+    friends: [{ who: 'amiga4', x: 1900, gift: 'colors' }],
     portal: p(3760, 400),
-    hints: [
-      { x: 100, y: 300, text: 'No mires abajo…' },
-      { x: 1110, y: 200, text: 'Si te quedas sin tinta, busca gotas' },
-      { x: 3200, y: 280, text: 'Z o ↶ borra tu último garabato' },
-    ],
+    hints: [{ x: 3200, y: 270, text: { es: 'Z o ↶ borra tu último dibujo', en: 'Z or ↶ undoes your last drawing' } }],
   },
   {
-    name: 'Página 3',
-    title: 'La Guarida del Borrón',
+    name: { es: 'Página 4', en: 'Page 4' },
+    title: { es: 'Las Islas del Cielo', en: 'The Sky Islands' },
+    world: 'islas',
+    theme: 'clouds',
+    width: 3860,
+    start: p(80, 380),
+    terrain: [
+      { style: 'ground', points: hills(-60, 420, 440, 16, 1) },
+      { style: 'cloud', points: [p(520, 380), p(680, 380)] },
+      { style: 'cloud', points: [p(1220, 300), p(1420, 300)] },
+      { style: 'cloud', points: [p(1650, 180), p(1950, 180)] },
+      { style: 'cloud', points: [p(2300, 260), p(2600, 260)] },
+      { style: 'ground', points: hills(3150, 3920, 400, 20, 1) },
+    ],
+    movers: [
+      { x: 760, y: 330, w: 120, dx: 300, dy: 0, period: 5 },
+      { x: 1480, y: 300, w: 110, dx: 0, dy: -140, period: 4.5 },
+      { x: 2680, y: 330, w: 120, dx: 300, dy: 0, period: 5.5 },
+    ],
+    thorns: [],
+    stars: [p(600, 330), p(900, 260), p(1320, 250), p(1535, 110), p(1800, 130), p(2120, 200), p(2450, 200), p(2900, 260), p(3500, 330)],
+    drops: [p(1300, 240), p(1750, 130), p(3300, 340)],
+    enemies: [
+      { kind: 'polilla', x: 1000, y: 220, range: 120 },
+      { kind: 'tinterito', x: 2450, y: 200, minX: 2310, maxX: 2590 },
+      { kind: 'polilla', x: 2900, y: 200, range: 100 },
+    ],
+    friends: [{ who: 'amiga5', x: 250, gift: 'colors' }],
+    portal: p(3700, 400),
+    hints: [],
+  },
+  {
+    name: { es: 'Página 5', en: 'Page 5' },
+    title: { es: 'El Bosque de las Sombras', en: 'The Forest of Shadows' },
+    world: 'sombras',
     theme: 'lair',
     width: 4050,
     start: p(80, 380),
     terrain: [
-      { style: 'ground', points: [p(-60, 440), p(300, 444), p(700, 440)] },
-      { style: 'ground', points: [p(1000, 440), p(1300, 436), p(1600, 440), p(1604, 230), p(2100, 230)] },
-      { style: 'ground', points: [p(2200, 440), p(2600, 432), p(3000, 440)] },
-      { style: 'ground', points: [p(3350, 380), p(3700, 376), p(4110, 380)] },
+      { style: 'ground', points: hills(-60, 700, 440, 24, 1) },
+      { style: 'ground', points: [...hills(1000, 1600, 440, 20, 1), p(1604, 230), p(2100, 230)] },
+      { style: 'ground', points: hills(2200, 3000, 440, 18, 1) },
+      { style: 'ground', points: hills(3350, 4110, 380, 22, 1) },
     ],
+    movers: [],
     thorns: [{ x1: 700, x2: 1000, y: 520 }, { x1: 3000, x2: 3350, y: 520 }],
-    drops: [p(500, 380), p(1150, 380), p(1760, 180), p(2300, 380), p(3170, 330), p(3550, 320)],
+    stars: [p(400, 360), p(850, 330), p(1760, 150), p(2400, 300), p(3170, 300), p(3800, 300)],
+    drops: [p(500, 370), p(1150, 370), p(1760, 180), p(2300, 380), p(3170, 330), p(3550, 310)],
     enemies: [
-      { kind: 'tinterito', x: 1150, y: 380, minX: 1030, maxX: 1300 },
-      { kind: 'tinterito', x: 1450, y: 380, minX: 1300, maxX: 1570 },
+      { kind: 'tinterito', x: 1150, y: 370, minX: 1030, maxX: 1300 },
+      { kind: 'tinterito', x: 1450, y: 370, minX: 1300, maxX: 1570 },
       { kind: 'polilla', x: 1850, y: 140, range: 120 },
-      { kind: 'borron', x: 2650, y: 340, minX: 2350, maxX: 2950 },
-      { kind: 'tinterito', x: 3600, y: 320, minX: 3400, maxX: 3750 },
+      { kind: 'borron', x: 2650, y: 330, minX: 2350, maxX: 2950 },
+      { kind: 'tinterito', x: 3600, y: 310, minX: 3400, maxX: 3750 },
     ],
+    friends: [{ who: 'amigo2', x: 1980, gift: 'colors' }],
     portal: p(3920, 380),
     hints: [
-      { x: 100, y: 300, text: 'Cuidado con las zarzas' },
-      { x: 2230, y: 250, text: 'Al Borrón no se le puede pisar…' },
-      { x: 2230, y: 300, text: 'Para su tinta con una raya' },
+      { x: 100, y: 290, text: { es: 'Cuidado con las zarzas', en: 'Watch out for the brambles' } },
+      { x: 2230, y: 270, text: { es: 'Para su tinta con un arcoíris', en: 'Stop its ink with a rainbow' } },
+    ],
+  },
+  {
+    name: { es: 'Última página', en: 'Last page' },
+    title: { es: 'El Castillo del Borrón', en: "The Blot's Castle" },
+    world: 'castillo',
+    theme: 'lair',
+    width: 1500,
+    finale: true,
+    start: p(80, 380),
+    terrain: [
+      { style: 'ground', points: [p(-60, 440), p(400, 436), p(900, 440), p(1560, 440)] },
+    ],
+    movers: [],
+    thorns: [],
+    stars: [p(700, 350)],
+    drops: [p(300, 390), p(600, 390), p(450, 300)],
+    enemies: [
+      { kind: 'borron', boss: true, x: 1150, y: 340, minX: 1000, maxX: 1420 },
+    ],
+    friends: [{ who: 'hermano', x: 250, gift: 'colors' }],
+    portal: null,
+    hints: [
+      { x: 470, y: 230, text: { es: 'Para su tinta con arcoíris', en: 'Stop its ink with rainbows' } },
+      { x: 470, y: 280, text: { es: 'Aquí no se pierde: ¡inténtalo!', en: 'You can\'t lose here: give it a try!' } },
     ],
   },
 ];
