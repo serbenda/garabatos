@@ -139,7 +139,40 @@ window.addEventListener('blur', () => {
   cancelInput();
   if (game.state === 'playing') togglePause(game);
 });
+// ---------- always the newest game ----------
+// index.html can't carry a fingerprint, so a phone (or a tab left open for days) may keep an old
+// page. Ask the server which build is current; if it's newer, reload, but only on the cover,
+// never in the middle of a page or the film.
+const BUILD = document.querySelector('meta[name="build"]')?.content || '';
+const buildTag = document.getElementById('build-tag');
+if (buildTag && BUILD) buildTag.textContent = `v ${BUILD.slice(0, 6)}`;
+let newerBuild = '';
+async function checkBuild() {
+  if (!BUILD || location.protocol === 'file:') return;
+  try {
+    const res = await fetch(`build.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) return;
+    const { build } = await res.json();
+    if (typeof build === 'string' && /^[0-9a-f]{6,}$/.test(build) && build !== BUILD) newerBuild = build;
+  } catch { /* offline: keep playing what we have */ }
+  reloadIfNewer();
+}
+function reloadIfNewer() {
+  if (!newerBuild || game.state !== 'title') return;
+  // Only one try per build, so a server still sending the old page can't loop us.
+  try {
+    if (sessionStorage.getItem('garabatos-recarga') === newerBuild) return;
+    sessionStorage.setItem('garabatos-recarga', newerBuild);
+  } catch { return; }
+  const url = new URL(location.href);
+  url.searchParams.set('b', newerBuild);
+  location.replace(url.toString());
+}
+checkBuild();
+setInterval(reloadIfNewer, 2000);
+
 document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) checkBuild();
   audio.setHidden(document.hidden);
   if (!document.hidden) return;
   cancelInput();
