@@ -1221,15 +1221,90 @@ export function stroke(ctx, s, time = 0) {
   ctx.fill();
 }
 
-export function liveStroke(ctx, points, time) {
+// The line being drawn. `kind` is what it will become if you let go now: the magic ink takes
+// that drawing's colour and a little picture of it floats by your finger.
+const PREVIEW = {
+  line: { color: '#ff9fb8', glow: 'rgba(255, 190, 210, 1)' },
+  spring: { color: '#7fd36b', glow: 'rgba(170, 240, 150, 1)' },
+  loop: { color: '#7fc8ff', glow: 'rgba(170, 220, 255, 1)' },
+  spiral: { color: '#b3e3ff', glow: 'rgba(200, 235, 255, 1)' },
+  heart: { color: '#ff6b8a', glow: 'rgba(255, 160, 180, 1)' },
+};
+export function liveStroke(ctx, points, time, kind = null) {
+  const look = PREVIEW[kind];
   ctx.save();
-  ctx.shadowColor = '#ffd36b';
+  ctx.shadowColor = look ? look.color : '#ffd36b';
   ctx.shadowBlur = 8;
   magicInk(ctx, points, time);
   ctx.restore();
   const tip = points[points.length - 1];
-  glow(ctx, tip.x, tip.y, 22, 'rgba(255, 230, 150, 1)', 0.8);
+  glow(ctx, tip.x, tip.y, 22, look ? look.glow : 'rgba(255, 230, 150, 1)', 0.8);
   star(ctx, tip.x, tip.y, 5 + Math.sin(time * 20) * 2, GOLD);
+  if (look) previewBadge(ctx, kind, tip.x + 26, tip.y - 34, time);
+}
+
+// A small round badge with the shape's picture: rainbow, mushroom, bubble, whirlwind, heart.
+function previewBadge(ctx, kind, x, y, time) {
+  const r = 17;
+  ctx.save();
+  ctx.translate(x, y + Math.sin(time * 5) * 2);
+  ctx.fillStyle = 'rgba(253, 248, 236, 0.95)';
+  ctx.strokeStyle = PREVIEW[kind].color;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.lineCap = 'round';
+  if (kind === 'line') {
+    ['#e8505b', '#f5d33a', '#4fbf6a', '#4a8fe0'].forEach((c, i) => {
+      ctx.strokeStyle = c;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(0, 6, 11 - i * 2.6, Math.PI, 0);
+      ctx.stroke();
+    });
+  } else if (kind === 'spring') {
+    ctx.fillStyle = '#fff1d6';
+    ctx.fillRect(-3, -1, 6, 10);
+    ctx.fillStyle = '#e8505b';
+    ctx.beginPath();
+    ctx.ellipse(0, -2, 11, 7, 0, Math.PI, 0);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(-4, -5, 1.8, 0, Math.PI * 2);
+    ctx.arc(4, -4, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (kind === 'loop') {
+    ctx.strokeStyle = '#4a8fe0';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 9, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.beginPath();
+    ctx.arc(-3, -3, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (kind === 'spiral') {
+    ctx.strokeStyle = '#4a8fe0';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i <= 30; i++) {
+      const a = i * 0.42, rr = 1 + i * 0.32;
+      const px = Math.cos(a) * rr, py = Math.sin(a) * rr;
+      i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.stroke();
+  } else if (kind === 'heart') {
+    ctx.fillStyle = '#ff6b8a';
+    ctx.beginPath();
+    ctx.moveTo(0, 8);
+    ctx.bezierCurveTo(-13, -1, -6, -11, 0, -4);
+    ctx.bezierCurveTo(6, -11, 13, -1, 0, 8);
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 // ---------- characters ----------
@@ -2193,6 +2268,43 @@ export function blotPeek(ctx, camX, viewW, color, time) {
   ctx.restore();
 }
 
+// The helping guide over a gap: a dotted rainbow and a ghost finger that traces it again and again.
+export function guide(ctx, g, time) {
+  const pts = g.points;
+  const pulse = 0.65 + Math.sin(time * 3) * 0.2;
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.setLineDash([4, 10]);
+  ctx.lineDashOffset = -time * 30;
+  ctx.globalAlpha = pulse;
+  ctx.strokeStyle = 'rgba(255, 250, 230, 0.95)';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  pts.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)));
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+  const k = ((time % 2.4) / 1.8);
+  if (k <= 1) {
+    const n = Math.max(1, Math.floor(k * (pts.length - 1)));
+    ctx.strokeStyle = 'rgba(247, 208, 74, 0.9)';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    for (let i = 0; i <= n; i++) (i ? ctx.lineTo(pts[i].x, pts[i].y) : ctx.moveTo(pts[i].x, pts[i].y));
+    ctx.stroke();
+    const tip = pts[n];
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.strokeStyle = 'rgba(74, 58, 120, 0.8)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(tip.x, tip.y, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 // A drawn whirlwind: soft blue swirls rising from the spiral, fading as it ends.
 export function wind(ctx, w, time) {
   const a = Math.min(1, w.t / 0.6, (4.5 - w.t) / 0.3 + 0.2);
@@ -2279,6 +2391,25 @@ export function chispa(ctx, c, time) {
     sprite(ctx, b, c.x, bottom, 38, c.dir < 0);
     ctx.globalAlpha = 1;
   }
+}
+
+// "Playing together" note under the top bar, fading in and out.
+export function togetherNote(ctx, viewW, t) {
+  const a = Math.max(0, Math.min(1, t * 3, (3.8 - t) * 2));
+  if (a <= 0) return;
+  const msg = tx('togetherOn');
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.font = `17px ${FONT}`;
+  const w = Math.min(viewW - 40, ctx.measureText(msg).width + 40);
+  ctx.fillStyle = 'rgba(233, 247, 226, 0.95)';
+  roundRect(ctx, viewW / 2 - w / 2, 70, w, 36, 18);
+  ctx.fill();
+  ctx.strokeStyle = '#3f7a2e';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  text(ctx, msg, viewW / 2, 89, 17, '#2b4a22', 'center');
+  ctx.restore();
 }
 
 export function banner(ctx, viewW, msg, t) {

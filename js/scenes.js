@@ -69,6 +69,7 @@ function shot(n, extra = {}) {
   const words = line.length;
   return {
     img: img(`escena-${String(n).padStart(2, '0')}`),
+    name: `escena-${String(n).padStart(2, '0')}`,
     n,
     line,
     time: words ? Math.max(4.2, Math.min(8, 2.8 + words * 0.055)) : 4.5,
@@ -91,6 +92,7 @@ export function chapterIntro(index) {
   const scenes = CHAPTERS[index].intro.map((n) => shot(n));
   const card = {
     img: scenes.length ? scenes[0].img : img(`fondo-${def.world}`),
+    name: scenes.length ? scenes[0].name : undefined,
     kicker: tr({ es: `Capítulo ${index + 1}`, en: `Chapter ${index + 1}` }),
     title: tr(def.title),
     colours: index,
@@ -142,8 +144,9 @@ export function renderScene(ctx, game, viewW) {
   const fadeOut = Math.min(1, Math.max(0, (s.time - t) * 1.4));
 
   // Slow film camera: zoom in and drift, alternating direction each scene.
-  if (s.img) {
-    const im = s.img;
+  // A scene still on its way shows its words on the dark page until it arrives.
+  const im = s.img || (s.name ? img(s.name) : null);
+  if (im) {
     const zoom = 1.03 + t * 0.012;
     const sc = Math.max(viewW / im.width, H / im.height) * zoom;
     const w = im.width * sc, h = im.height * sc;

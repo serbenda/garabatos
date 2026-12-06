@@ -209,6 +209,12 @@ SONGS.lucasFull = { bpm: 76, chords: THEME_CHORDS, theme: true, full: true, root
 
 let song = null, nextTime = 0, step = 0, casting = false, melody = 2;
 
+// While the wizard reads, the music steps back.
+export function duckMusic(on) {
+  if (!ac || !musicBus) return;
+  musicBus.gain.setTargetAtTime(on ? 0.12 : 0.32, ac.currentTime, 0.25);
+}
+
 export function setMusic(name) {
   if (!ac) return;
   const next = SONGS[name] || null;
@@ -220,9 +226,23 @@ export function setMusic(name) {
 
 export function setCasting(value) { casting = value; }
 
+// The page went to the background: silence everything; back again: carry on.
+export function setHidden(hidden) {
+  if (!ac) return;
+  if (hidden && ac.state === 'running') ac.suspend();
+  else if (!hidden && ac.state === 'suspended') ac.resume().then(() => { nextTime = ac.currentTime + 0.1; }).catch(() => {});
+}
+
 function schedule() {
   if (!song || muted || ac.state !== 'running') return;
   const eighth = 60 / song.bpm / 2;
+  // After a stall (slow phone, tab in the background) don't rush out every missed note at once:
+  // skip ahead to now, keeping the beat count.
+  if (nextTime < ac.currentTime - 0.05) {
+    const missed = Math.ceil((ac.currentTime - nextTime) / eighth);
+    step += missed;
+    nextTime += missed * eighth;
+  }
   while (nextTime < ac.currentTime + 0.15) {
     playStep(step, nextTime - ac.currentTime, eighth);
     step++;

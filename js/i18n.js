@@ -4,6 +4,7 @@ const STRINGS = {
   es: {
     gameTitle: 'Garabatos',
     easyOn: 'Modo peques: tinta sin fin, monstruos lentos y dibujos que siempre salen',
+    togetherOn: 'Jugando juntos: uno mueve a Garabato, el otro dibuja',
     character: 'Garabato',
     subtitle: 'El Borrón se está comiendo los colores del cuento. ¡Devuélveselos dibujando arcoíris!',
     shapes: 'Raya → puente de arcoíris   ·   Zigzag → seta saltarina   ·   Círculo → burbuja',
@@ -60,11 +61,14 @@ const STRINGS = {
       home: 'Portada',
       continue: 'Seguir el cuento · página {n}',
       easyHint: 'Modo para los más pequeños',
+      together: 'Jugar juntos',
+      togetherHint: 'Uno mueve a Garabato y otro dibuja',
     },
   },
   en: {
     gameTitle: 'Scribbles',
     easyOn: 'Little ones mode: endless ink, slow monsters and drawings that always work',
+    togetherOn: 'Playing together: one moves Scribble, the other draws',
     character: 'Scribble',
     subtitle: "The Blot is eating the story's colours. Bring them back by drawing rainbows!",
     shapes: 'Line → rainbow bridge   ·   Zigzag → bouncy mushroom   ·   Circle → bubble',
@@ -121,6 +125,8 @@ const STRINGS = {
       home: 'Cover',
       continue: 'Carry on the story · page {n}',
       easyHint: 'Mode for the youngest players',
+      together: 'Play together',
+      togetherHint: 'One moves Scribble, the other draws',
     },
   },
 };

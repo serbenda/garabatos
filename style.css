@@ -209,9 +209,28 @@ body:not([data-dash="on"]) #btn-dash { display: none; }
   font: bold 13px system-ui, sans-serif;
   cursor: pointer;
 }
+/* Play together: one moves Garabato, the other draws. Same look as the little-ones button. */
+#btn-together {
+  position: fixed;
+  top: calc(max(160px, env(safe-area-inset-top)) + 50px);
+  right: max(14px, env(safe-area-inset-right));
+  min-width: 40px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 20px;
+  border: 2px solid #2b2f5c;
+  background: rgba(253, 248, 236, 0.8);
+  color: #2b2f5c;
+  font: bold 13px system-ui, sans-serif;
+  cursor: pointer;
+}
+#btn-together[aria-pressed="true"] { background: #b9e6a8; border-color: #3f7a2e; }
+body:not([data-state="title"]) #btn-together { visibility: hidden; }
+#btn-together:focus-visible { outline: 3px solid #fbf6ea; outline-offset: 2px; }
+
 #btn-continue {
   position: fixed;
-  top: calc(max(160px, env(safe-area-inset-top)) + 54px);
+  top: calc(max(160px, env(safe-area-inset-top)) + 100px);
   right: max(14px, env(safe-area-inset-right));
   max-width: 46vw;
   min-height: 48px;
