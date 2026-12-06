@@ -312,6 +312,11 @@ function groundStrip(theme, world) {
   ex.scale(1, -1);
   ex.drawImage(c, 0, e0, c.width, eh, 0, 0, c.width, eh);
   ex.restore();
+  // Just the earth part of the band (no grass), to lay deeper ground in layers.
+  const layer = document.createElement('canvas');
+  layer.width = c.width;
+  layer.height = eh;
+  layer.getContext('2d').drawImage(c, 0, e0, c.width, eh, 0, 0, c.width, eh);
   // The earth's own colours, near the grass and deeper down, for a clean painted fill.
   const probe = document.createElement('canvas');
   probe.width = 1;
@@ -324,7 +329,7 @@ function groundStrip(theme, world) {
     tones = [`rgb(${d[0]}, ${d[1]}, ${d[2]})`, `rgb(${d[4]}, ${d[5]}, ${d[6]})`,
       `rgba(${d[0]}, ${d[1]}, ${d[2]}, 0)`];
   } catch { /* fall back to the tiled earth */ }
-  strips[key] = { canvas: c, earth, tones, scale: (H * 1.25) / painted.height };
+  strips[key] = { canvas: c, earth, layer, earthFrom: e0, tones, scale: (H * 1.25) / painted.height };
   return strips[key];
 }
 
@@ -348,19 +353,22 @@ function paintedGround(ctx, pts, theme, strip) {
     ctx.fillStyle = body;
   }
   ctx.fillRect(left - 20, top - 2, width + 40, H - top + 44);
-  for (let x = left + 30; x < left + width - 20; x += 54) {
-    for (let y = top + 70; y < H; y += 66) {
-      const r = hash(Math.round(x) * 1.7 + y * 0.31);
-      if (r > 0.45) continue;
-      const sx = x + r * 30, sy = y + r * 26;
-      ctx.fillStyle = 'rgba(20, 10, 25, 0.16)';
-      ctx.beginPath();
-      ctx.ellipse(sx, sy, 10 + r * 16, 6 + r * 7, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(255, 240, 220, 0.12)';
-      ctx.beginPath();
-      ctx.ellipse(sx - 3, sy - 3, 5 + r * 7, 2.5, r, 0, Math.PI * 2);
-      ctx.fill();
+  // Buried stones only on the plain fill: where the painted earth is used, it has its own.
+  if (!strip.earth) {
+    for (let x = left + 30; x < left + width - 20; x += 54) {
+      for (let y = top + 70; y < H; y += 66) {
+        const r = hash(Math.round(x) * 1.7 + y * 0.31);
+        if (r > 0.45) continue;
+        const sx = x + r * 30, sy = y + r * 26;
+        ctx.fillStyle = 'rgba(20, 10, 25, 0.16)';
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, 10 + r * 16, 6 + r * 7, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255, 240, 220, 0.12)';
+        ctx.beginPath();
+        ctx.ellipse(sx - 3, sy - 3, 5 + r * 7, 2.5, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
   }
   const deep = ctx.createLinearGradient(0, top, 0, H);
@@ -376,18 +384,6 @@ function paintedGround(ctx, pts, theme, strip) {
     ctx.fillStyle = g;
     ctx.fillRect(Math.min(x, x + dir * 60), top - 2, 60, H - top + 44);
   }
-  for (let i = 1; i < pts.length; i++) {
-    const p0 = pts[i - 1], p1 = pts[i];
-    if (Math.abs(p1.y - p0.y) <= Math.abs(p1.x - p0.x)) continue;
-    // A cliff: light on its face, fading to shadow at the foot.
-    const lower = p0.y > p1.y ? p0 : p1, upper = p0.y > p1.y ? p1 : p0;
-    const dir = lower === p0 ? 1 : -1;
-    const g = ctx.createLinearGradient(upper.x, 0, upper.x + dir * 50, 0);
-    g.addColorStop(0, 'rgba(255, 236, 200, 0.18)');
-    g.addColorStop(1, 'rgba(255, 236, 200, 0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(Math.min(upper.x, upper.x + dir * 50), upper.y, 50, lower.y - upper.y);
-  }
   // Walkable surface: the painted band, sheared along every floor segment so slopes stay smooth.
   const band = ctx.createPattern(strip.canvas, 'repeat-x');
   band.setTransform(new DOMMatrix().scale(strip.scale));
@@ -401,15 +397,91 @@ function paintedGround(ctx, pts, theme, strip) {
     ctx.transform(1, slope, 0, 1, 0, 0);
     ctx.fillStyle = band;
     ctx.fillRect(a.x - 1, 0, b.x - a.x + 2, stripH);
-    // The painted band melts into the earth below it.
-    const fade = ctx.createLinearGradient(0, stripH * 0.55, 0, stripH);
-    fade.addColorStop(0, strip.tones ? strip.tones[2] : 'rgba(14, 8, 20, 0)');
-    fade.addColorStop(1, strip.tones ? strip.tones[0] : 'rgba(14, 8, 20, 0.8)');
-    ctx.fillStyle = fade;
-    ctx.fillRect(a.x - 1, stripH * 0.55, b.x - a.x + 2, stripH * 0.45 + 1);
+    if (strip.earth) {
+      // Under the band, the same painted earth carries on down (mirrored, so it never seams):
+      // tall ground and cliffs look like the rest of the world instead of a flat brown box.
+      // Each layer is the band's own earth, shifted sideways so it never repeats in a column,
+      // with a soft line of shadow between layers, like strata in a painted cliff.
+      const layerH = strip.layer.height * strip.scale;
+      const earth = ctx.createPattern(strip.layer, 'repeat-x');
+      const depth = H - a.y + 80;
+      for (let k = 0, y = stripH - 2; y < depth; k++, y += layerH - 1) {
+        earth.setTransform(new DOMMatrix().translate(((k + 1) * 0.37 * strip.layer.width * strip.scale) % (strip.layer.width * strip.scale), y).scale(strip.scale));
+        ctx.fillStyle = earth;
+        ctx.fillRect(a.x - 1, y, b.x - a.x + 2, layerH + 1);
+        const join = ctx.createLinearGradient(0, y - 10, 0, y + 14);
+        join.addColorStop(0, 'rgba(30, 16, 12, 0)');
+        join.addColorStop(0.45, 'rgba(30, 16, 12, 0.3)');
+        join.addColorStop(1, 'rgba(30, 16, 12, 0)');
+        ctx.fillStyle = join;
+        ctx.fillRect(a.x - 1, y - 10, b.x - a.x + 2, 24);
+      }
+    } else {
+      // The painted band melts into the earth below it.
+      const fade = ctx.createLinearGradient(0, stripH * 0.55, 0, stripH);
+      fade.addColorStop(0, strip.tones ? strip.tones[2] : 'rgba(14, 8, 20, 0)');
+      fade.addColorStop(1, strip.tones ? strip.tones[0] : 'rgba(14, 8, 20, 0.8)');
+      ctx.fillStyle = fade;
+      ctx.fillRect(a.x - 1, stripH * 0.55, b.x - a.x + 2, stripH * 0.45 + 1);
+    }
     ctx.restore();
   });
+  // Depth, over the painted earth: darker the deeper it goes.
+  const deep2 = ctx.createLinearGradient(0, top, 0, H);
+  deep2.addColorStop(0, 'rgba(14, 8, 20, 0)');
+  deep2.addColorStop(0.35, 'rgba(14, 8, 20, 0.2)');
+  deep2.addColorStop(1, 'rgba(14, 8, 20, 0.58)');
+  ctx.fillStyle = deep2;
+  ctx.fillRect(left - 20, top + stripH * 0.5, width + 40, H - top + 44);
+  // Cliffs: the face in shade, a darker line where it meets the ground below,
+  // and a few roots hanging over the edge.
+  for (let i = 1; i < pts.length; i++) {
+    const p0 = pts[i - 1], p1 = pts[i];
+    if (Math.abs(p1.y - p0.y) <= Math.abs(p1.x - p0.x)) continue;
+    const lower = p0.y > p1.y ? p0 : p1, upper = p0.y > p1.y ? p1 : p0;
+    const dir = lower === p0 ? 1 : -1;     // the high side is to the right when dir is 1
+    const face = ctx.createLinearGradient(upper.x, 0, upper.x + dir * 70, 0);
+    face.addColorStop(0, 'rgba(14, 8, 20, 0.42)');
+    face.addColorStop(1, 'rgba(14, 8, 20, 0)');
+    ctx.fillStyle = face;
+    ctx.fillRect(Math.min(upper.x, upper.x + dir * 70), upper.y + 14, 70, H - upper.y + 30);
+  }
   ctx.restore();
+  for (let i = 1; i < pts.length; i++) {
+    const p0 = pts[i - 1], p1 = pts[i];
+    if (Math.abs(p1.y - p0.y) <= Math.abs(p1.x - p0.x)) continue;
+    const lower = p0.y > p1.y ? p0 : p1, upper = p0.y > p1.y ? p1 : p0;
+    const dir = lower === p0 ? 1 : -1;
+    // A shadow cast on the ground at the foot of the cliff.
+    const sh = ctx.createRadialGradient(upper.x - dir * 10, lower.y + 2, 4, upper.x - dir * 10, lower.y + 2, 70);
+    sh.addColorStop(0, 'rgba(14, 8, 20, 0.3)');
+    sh.addColorStop(1, 'rgba(14, 8, 20, 0)');
+    ctx.fillStyle = sh;
+    ctx.fillRect(upper.x - 80, lower.y - 30, 160, 50);
+    // Roots and grass hanging over the edge, down the face of the cliff.
+    ctx.lineCap = 'round';
+    for (let k = 0; k < 4; k++) {
+      const r = hash(upper.x * 0.37 + k * 11.3);
+      const x0 = upper.x + dir * (6 + k * 7);
+      const len = 40 + r * 90;
+      ctx.strokeStyle = k % 2 ? 'rgba(110, 66, 36, 0.9)' : 'rgba(146, 96, 50, 0.85)';
+      ctx.lineWidth = 3 - k * 0.4;
+      ctx.beginPath();
+      ctx.moveTo(x0, upper.y + 6);
+      ctx.bezierCurveTo(x0 - dir * 14, upper.y + 14, x0 - dir * (12 + r * 6), upper.y + len * 0.5, x0 - dir * (8 + r * 10), upper.y + len);
+      ctx.stroke();
+    }
+    for (let k = 0; k < 7; k++) {
+      const r = hash(upper.x * 0.71 + k * 5.1);
+      ctx.strokeStyle = k % 2 ? '#6f9a3c' : '#8cb84a';
+      ctx.lineWidth = 2.2;
+      const gx = upper.x + dir * (k * 5);
+      ctx.beginPath();
+      ctx.moveTo(gx, upper.y + 2);
+      ctx.quadraticCurveTo(gx - dir * 8, upper.y + 4, gx - dir * (10 + r * 6), upper.y + 12 + r * 14);
+      ctx.stroke();
+    }
+  }
   // A soft ink outline down the sides and cliffs, as in a storybook illustration.
   ctx.save();
   groundPath(ctx, pts);
@@ -1099,7 +1171,7 @@ export function stroke(ctx, s, time = 0) {
   const cx = (b.minX + b.maxX) / 2;
   const squash = 1 - s.squash * 1.6;
   const top = b.minY + b.h * (1 - squash) * 0.5;
-  const stemW = Math.max(16, Math.min(28, b.w * 0.32));
+  const stemW = Math.max(12, Math.min(20, b.w * 0.22));
   const sg = ctx.createLinearGradient(cx - stemW / 2, 0, cx + stemW / 2, 0);
   sg.addColorStop(0, '#e9d7b4');
   sg.addColorStop(0.45, '#fff6e2');
@@ -1126,13 +1198,14 @@ export function stroke(ctx, s, time = 0) {
   }
   // The magic still shows: a faint golden zigzag glowing up the stem.
   ctx.save();
-  ctx.globalAlpha = 0.35;
+  ctx.globalAlpha = 0.15;
   magicInk(ctx, s.points, time, 2);
   ctx.restore();
-  const rx = Math.max(34, b.w * 0.7);
+  // A modest cap: it used to grow with the zigzag and could cover half the screen.
+  const rx = Math.max(24, Math.min(44, b.w * 0.42));
   const cap = img('plat-bosque-5') || img('seta');
   if (cap) {
-    const cw = rx * 2.2;
+    const cw = rx * 2;
     const ch = (cap.height / cap.width) * cw * squash;
     // The cap's underside (its gills) rests on the stem top.
     ctx.drawImage(cap, cx - cw / 2, top + 10 - ch * 0.78, cw, ch);
