@@ -43,8 +43,8 @@ export function arcadePage(n, seed) {
   const [world, theme, story, walker, flyer] = WORLDS[n % WORLDS.length];
   // Keeps getting a little harder; gaps stay jumpable with a dash.
   const hard = Math.min(1.6, n / 6);
-  const width = Math.round(3000 + hard * 1200);
-  const terrain = [], movers = [], stars = [], drops = [], enemies = [];
+  const width = Math.round(6000 + hard * 2400);
+  const terrain = [], movers = [], stars = [], drops = [], enemies = [], gates = [];
   const cloudy = world === 'torre' || world === 'islas';
 
   // Solid ground to start on.
@@ -59,6 +59,9 @@ export function arcadePage(n, seed) {
     // Monsters keep away from both edges, so a landing is always safe.
     if (len > 360 && rnd() < Math.min(0.9, 0.35 + hard * 0.4)) {
       enemies.push({ kind: walker, x: x1 + len / 2, y: y - 70, minX: x1 + 150, maxX: x2 - 150 });
+    } else if (len > 420 && rnd() < 0.35) {
+      // Brambles across the way: tear through them with the star dash.
+      gates.push({ kind: 'zarzal', x: x1 + Math.round(len / 2), y });
     }
     if (rnd() < 0.6) stars.push(p(x1 + len * between(0.3, 0.7), y - between(90, 140)));
     if (rnd() < 0.35) stars.push(p(x1 + len * between(0.3, 0.7), y - 215)); // needs the double jump
@@ -135,6 +138,7 @@ export function arcadePage(n, seed) {
     terrain,
     movers,
     thorns: [],
+    gates,
     stars,
     drops,
     enemies,

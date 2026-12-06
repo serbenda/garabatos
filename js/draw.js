@@ -685,6 +685,102 @@ export function thorns(ctx, th) {
   }
 }
 
+// Brambles of ink across the path, up past the top of the page: a star dash tears them open.
+// A stone door, the same: it sinks into the ground when its rune stone is star-stomped.
+export function gate(ctx, g, time) {
+  const a = 1 - (g.openT || 0);
+  if (a <= 0.01) return;
+  ctx.save();
+  ctx.globalAlpha = a;
+  if (g.kind === 'puerta') {
+    const sink = (g.openT || 0) * 560;
+    ctx.beginPath();
+    ctx.rect(g.x - 40, -600, 80, g.y + 600);
+    ctx.clip();
+    const top = -40 + sink, bottom = g.y + sink;
+    ctx.fillStyle = '#8b8798';
+    ctx.fillRect(g.x - 22, top, 44, bottom - top);
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.fillRect(g.x - 22, top, 10, bottom - top);
+    ctx.strokeStyle = PEN;
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(g.x - 22, top, 44, bottom - top);
+    for (let y = bottom - 70; y > top; y -= 70) {
+      ctx.beginPath();
+      ctx.moveTo(g.x - 22, y);
+      ctx.lineTo(g.x + 22, y + 6);
+      ctx.stroke();
+    }
+    // The rune: a star that glows like the stone that opens it.
+    const ry = Math.min(bottom - 110, g.y - 110 + sink);
+    glow(ctx, g.x, ry, 26, 'rgba(247, 208, 74, 1)', 0.35 + Math.sin(time * 3) * 0.15);
+    star5(ctx, g.x, ry, 11, GOLD);
+    ctx.restore();
+    return;
+  }
+  const spread = (g.openT || 0) * 40;
+  ctx.lineCap = 'round';
+  for (let k = 0; k < 5; k++) {
+    const off = (k - 2) * 7;
+    ctx.strokeStyle = k % 2 ? '#2f5a3a' : '#4a2f6e';
+    ctx.lineWidth = 5 - Math.abs(k - 2);
+    ctx.beginPath();
+    for (let y = g.y + 4; y > g.y - 560; y -= 18) {
+      const x = g.x + off + Math.sin(y * 0.045 + k * 1.7 + time * 0.8) * 9 + Math.sign(off || 1) * spread;
+      if (y === g.y + 4) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#2f5a3a';
+  for (let y = g.y - 10; y > g.y - 520; y -= 26) {
+    const r = hash(y + g.x);
+    const x = g.x + (r - 0.5) * 22;
+    const s = r > 0.5 ? 1 : -1;
+    ctx.beginPath();
+    ctx.moveTo(x, y - 3);
+    ctx.lineTo(x + s * 11, y);
+    ctx.lineTo(x, y + 3);
+    ctx.fill();
+    if (r > 0.75) {
+      ctx.fillStyle = '#7a3e9c';
+      ctx.beginPath();
+      ctx.arc(x - s * 5, y + 6, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#2f5a3a';
+    }
+  }
+  ctx.restore();
+}
+
+// A flat rune stone on the ground. Star-stomp it and it lights up.
+export function runeStone(ctx, sw, time) {
+  const lit = sw.pressed;
+  if (!lit) glow(ctx, sw.x, sw.y - 8, 34, 'rgba(247, 208, 74, 1)', 0.25 + Math.sin(time * 3) * 0.12);
+  else glow(ctx, sw.x, sw.y - 8, 44, 'rgba(247, 208, 74, 1)', 0.55);
+  ctx.fillStyle = lit ? '#b9b2c8' : '#8b8798';
+  ctx.strokeStyle = PEN;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.ellipse(sw.x, sw.y - 6, 34, 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  star5(ctx, sw.x, sw.y - 7, 6, lit ? '#fff3b0' : GOLD);
+  if (!lit) {
+    // A little arrow down: stomp here.
+    const bob = Math.sin(time * 4) * 4;
+    ctx.strokeStyle = GOLD;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(sw.x, sw.y - 60 + bob);
+    ctx.lineTo(sw.x, sw.y - 34 + bob);
+    ctx.moveTo(sw.x - 8, sw.y - 42 + bob);
+    ctx.lineTo(sw.x, sw.y - 34 + bob);
+    ctx.lineTo(sw.x + 8, sw.y - 42 + bob);
+    ctx.stroke();
+  }
+}
+
 // Hints are little parchment scrolls with golden edges, like the rest of the storybook.
 export function hints(ctx, list, touch = false, time = 0) {
   for (const h of list) {
@@ -1735,9 +1831,17 @@ export function particle(ctx, p) {
 
 // Blurred plants and clouds in front of the action, for depth.
 export function foreground(ctx, theme, camX, viewW, seed, width) {
+  // The strip is painted once and repeats, so long pages don't need a huge canvas.
   const layer = foregroundLayer(theme, width, seed);
-  const x = camX * layer.factor;
-  ctx.drawImage(layer.canvas, x, 0, Math.min(viewW, layer.canvas.width - x), H, 0, 0, Math.min(viewW, layer.canvas.width - x), H);
+  const W = layer.canvas.width;
+  let x = (camX * layer.factor) % W;
+  let dx = 0;
+  while (dx < viewW) {
+    const w = Math.min(viewW - dx, W - x);
+    ctx.drawImage(layer.canvas, x, 0, w, H, dx, 0, w, H);
+    dx += w;
+    x = 0;
+  }
 }
 
 // ---------- HUD and screens ----------

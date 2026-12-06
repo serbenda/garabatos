@@ -91,10 +91,17 @@ function moverSeg(m) {
   return { x1: m.cx, y1: m.cy, x2: m.cx + m.w, y2: m.cy, wall: false, mover: m };
 }
 
+// A gate is a wall from the ground up past the top of the page: brambles of ink that a star
+// dash breaks through, or a stone door that opens when you star-stomp the rune stone beside it.
+function makeGate(g, terrainSegs) {
+  const y = groundAt(terrainSegs, g.x, g.y || 440);
+  return { ...g, y, open: false, openT: 0, segs: toSegments([{ x: g.x, y: -600 }, { x: g.x + 1, y: y + 4 }]) };
+}
+
 function makeLevel(def) {
   const terrainSegs = def.terrain.flatMap((t) => toSegments(t.points));
   const friends = makeFriends(def).map((f) => ({ ...f, y: groundAt(terrainSegs, f.x, f.y || 440) }));
-  return {
+  const level = {
     def,
     terrainSegs,
     strokes: [],
@@ -113,11 +120,15 @@ function makeLevel(def) {
     stars: (def.stars || []).map((s) => ({ x: s.x, y: s.y, taken: false })),
     clock: 0,
     finale: def.finale ? { phase: 'fight', blocked: 0, t: 0 } : null,
+    gates: (def.gates || []).map((g) => makeGate(g, terrainSegs)),
+    switches: (def.switches || []).map((sw) => ({ ...sw, y: groundAt(terrainSegs, sw.x, sw.y || 440), pressed: false })),
     player: {
       x: def.start.x, y: def.start.y, w: 22, h: 46, vx: 0, vy: 0,
       onGround: false, jumping: false, facing: 1, face: 1, land: 0, invuln: 0, coyote: 0, jumpBuffer: 0, runPhase: 0, knock: 0, knockVx: 0,
     },
   };
+  rebuildSegments(level);
+  return level;
 }
 
 function makeEnemy(e, easy = false) {
@@ -289,7 +300,40 @@ export function keepsakeImage(game, name) {
 function rebuildSegments(level) {
   level.segments = level.terrainSegs.concat(
     level.strokes.filter((s) => s.kind === 'line').flatMap((s) => s.segs),
+    (level.gates || []).filter((g) => !g.open).flatMap((g) => g.segs),
   );
+}
+
+function openGate(game, g) {
+  if (!g || g.open) return;
+  g.open = true;
+  rebuildSegments(game.level);
+  game.sfx('capture');
+  game.shake = 0.2;
+  for (let i = 0; i < 18; i++) sparkle(game, g.x + (Math.random() - 0.5) * 30, g.y - Math.random() * 200, g.kind === 'zarzal' ? '#8a5cd6' : '#f7d04a', 1);
+}
+
+// A star dash into the brambles tears them open.
+function dashGates(game) {
+  const level = game.level;
+  const pl = level.player;
+  if (!(pl.dash > 0)) return;
+  for (const g of level.gates) {
+    if (g.open || g.kind !== 'zarzal') continue;
+    const near = pl.facing > 0 ? g.x - (pl.x + pl.w) : pl.x - g.x;
+    if (near > -4 && near < 34 && pl.y + pl.h > g.y - 260) openGate(game, g);
+  }
+}
+
+// A star stomp on the rune stone opens its stone door.
+function pressSwitch(game, x, foot) {
+  const level = game.level;
+  for (const sw of level.switches) {
+    if (sw.pressed || Math.abs(sw.x - x) > 46 || Math.abs(sw.y - foot) > 24) continue;
+    sw.pressed = true;
+    sparkle(game, sw.x, sw.y - 10, '#f7d04a', 16);
+    openGate(game, level.gates[sw.gate]);
+  }
 }
 
 // ---------- drawing ----------
@@ -548,6 +592,7 @@ function stepPlaying(game, dt) {
     m.cy = pos.y;
     if (riding) { pl.x += dxm; pl.y += dym; }
   }
+  dashGates(game);
   const solid = level.movers.length ? level.segments.concat(level.movers.map(moverSeg)) : level.segments;
   stepBody(pl, dt, solid);
   pl.onMover = pl.onGround && level.movers.some((m) => Math.abs(pl.y + pl.h - m.cy) < 2 && pl.x + pl.w > m.cx && pl.x < m.cx + m.w);
@@ -558,6 +603,7 @@ function stepPlaying(game, dt) {
     pl.pound = false;
     pl.land = 1;
     poundWave(game, pl.x + pl.w / 2, pl.y + pl.h);
+    pressSwitch(game, pl.x + pl.w / 2, pl.y + pl.h);
   }
   // Remember the last calm spot on the ground: that is where friends help Lucas up.
   if (pl.onGround && pl.knock <= 0 && !pl.onMover) {
@@ -1084,6 +1130,8 @@ function renderPlaying(ctx, game, viewW) {
   if (!level.def.finale) draw.blotPeek(ctx, game.camX, vw, level.color ?? 1, game.time);
   for (const t of level.def.terrain) draw.terrain(ctx, t, level.def.theme, level.def.world);
   for (const th of level.def.thorns) draw.thorns(ctx, th);
+  for (const sw of level.switches) draw.runeStone(ctx, sw, game.time);
+  for (const g of level.gates) { g.openT = g.open ? Math.min(1, g.openT + (game.frameDt || 0.016) * 2) : 0; draw.gate(ctx, g, game.time); }
   if (level.portal) draw.portal(ctx, level.portal, game.time);
   for (const m of level.movers) draw.mover(ctx, m, level.def.theme, game.time);
   // The Blot has eaten the colours: the page starts grey and comes back to life as you go.
