@@ -372,6 +372,8 @@ function soften(layer) {
 
 const cache = new Map();
 export function backdropLayers(theme, width, seed) {
+  // The far layers wrap around (see draw.background): long pages reuse a 4200-wide painting.
+  width = Math.min(width, 4200);
   const key = `${theme}:${width}:${seed}`;
   if (!cache.has(key)) {
     const make = theme === 'forest' ? forestLayers : theme === 'clouds' ? cloudLayers : lairLayers;
@@ -384,10 +386,11 @@ export function backdropLayers(theme, width, seed) {
 function paintForeground(theme, width, seed) {
   const factor = 1.25;
   const rand = rng(seed * 101 + 5);
-  const w = width * factor + MAX_VIEW;
+  // It repeats (see draw.foreground), so it never needs to be wider than this.
+  const w = Math.min(width, 4200) * factor + MAX_VIEW;
   const c = makeCanvas(w);
   const g = c.getContext('2d');
-  for (let x = 200 + rand() * 300; x < w; x += 450 + rand() * 650) {
+  for (let x = 200 + rand() * 300; x < w - 200; x += 450 + rand() * 650) {
     if (theme === 'clouds') {
       for (let k = 0; k < 4; k++) {
         const r = 30 + rand() * 30;

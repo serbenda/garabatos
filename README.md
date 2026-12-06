@@ -28,9 +28,16 @@ El Borrón, una mancha de tinta glotona, se está comiendo las páginas de un li
 
 ## Páginas
 
-1. **El Bosque de Tinta**: aprendes a cruzar, a saltar con setas y a hacer burbujas.
-2. **La Torre de las Nubes**: nubes, polillas y mucho vacío.
-3. **La Guarida del Borrón**: zarzas y el Borrón en persona.
+Cada página dura al menos un minuto y está hecha por tramos: el poder que enseña aparece en varios sitios donde hace falta, y los de las páginas anteriores siguen saliendo.
+
+1. **El Bosque Encantado**: saltar, el arcoíris para cruzar, la seta saltarina y la burbuja.
+2. **El Valle de los Arcoíris**: doble salto, nubes que te llevan y un acantilado de seta y doble salto.
+3. **La Torre de las Estrellas**: planear con la capa sobre grandes vacíos y el remolino para subir.
+4. **Las Islas del Cielo**: impulso de estrella para atravesar **zarzales** y el dragón arcoíris.
+5. **El Bosque de las Sombras**: salto bomba sobre las **piedras rúnicas** que abren **puertas de piedra**.
+6. **El Castillo del Borrón**: supersalto para subir al castillo y el Borrón en persona. Primero frenas tres bolas de tinta con rayas; entonces llegan **tus amigos**: tócalos uno a uno y cada uno te da su color. Con el arcoíris completo, rodea al Borrón con un círculo: los colores de todos forman una **burbuja arcoíris** que se lo lleva.
+
+`npm test` comprueba que cada página se puede cruzar con los poderes que tienes en ella, que sin su poder nuevo no se pasa y que es larga. Para revisar una página nueva: `node tools/reach.mjs`.
 
 ## Ejecutarlo en local
 
@@ -58,7 +65,8 @@ js/main.js        canvas, bucle y entrada (teclado, ratón, táctil)
 js/game.js        estado del juego, reglas, enemigos y cámara
 js/physics.js     gravedad y colisiones con trazos (suelos de un solo sentido y paredes)
 js/geometry.js    reconoce si un trazo es raya, zigzag o círculo
-js/levels.js      las tres páginas
+js/levels.js      las seis páginas, construidas por tramos
+tools/reach.mjs   simula los saltos y dice si cada página se puede cruzar
 js/assets.js      carga las ilustraciones de assets/manifest.json
 js/backdrop.js    escenarios pintados por capas (se pintan una vez y se desplazan)
 js/draw.js        suelo, personajes, magia, carteles y pantallas

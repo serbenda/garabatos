@@ -36,7 +36,7 @@ const STRINGS = {
       '{name} lo llenaba todo de colores.',
       'Y lo que más le gustaba era dibujar con sus amigos.',
       'Pero un día, una mancha gris empezó a borrar los colores del cuento.',
-      'Así que {name} cogió su lápiz mágico… y entró en el libro.',
+      'Así que {name} cogió su lápiz mágico y entró en el libro con sus amigos… pero el Borrón los separó.',
     ],
     html: {
       keepH1: 'Tu página del cuento',
@@ -97,7 +97,7 @@ const STRINGS = {
       '{name} filled everything with colour.',
       'And what he loved most was drawing with his friends.',
       'But one day, a grey blot began to wipe the colours from the story.',
-      'So {name} picked up his magic pencil… and stepped into the book.',
+      'So {name} picked up his magic pencil and stepped into the book with his friends… but the Blot split them up.',
     ],
     html: {
       keepH1: 'Your storybook page',
