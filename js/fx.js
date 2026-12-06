@@ -39,6 +39,8 @@ export function bloom(ctx, strength) {
 // Darkness with holes where there is light, plus a coloured glow for each light.
 // lights: [{ x, y, r, color }] in screen-space world units (camera already applied).
 export function lighting(ctx, viewW, darkness, tint, lights) {
+  // No darkness: skip the off-screen pass, only the coloured glows are needed.
+  if (darkness <= 0) return glows(ctx, lights);
   const w = Math.max(1, Math.ceil(viewW / 2)), h = H / 2;
   lightCanvas = canvas(w, h, lightCanvas);
   const g = lightCanvas.getContext('2d');
@@ -60,6 +62,10 @@ export function lighting(ctx, viewW, darkness, tint, lights) {
   }
   ctx.drawImage(lightCanvas, 0, 0, viewW, H);
 
+  glows(ctx, lights);
+}
+
+function glows(ctx, lights) {
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (const l of lights) {

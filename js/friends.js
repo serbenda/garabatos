@@ -357,13 +357,13 @@ function rainbowIcon(ctx, x, y, r) {
 
 // Lucas has fallen: his brother runs in and gives him his hand, the others come behind,
 // and Lucas gets up. `spot` is where he gets up (the last calm place on the ground).
-export function drawHelpScene(ctx, spot, t, total, time) {
+export function drawHelpScene(ctx, spot, t, total, time, known = null) {
   const feet = spot.y + 46;
   const lx = spot.x + 11;
   const k = t / total;
   // Friends arrive from the left; his brother first.
   const arrive = (delay) => Math.min(1, Math.max(0, (t - delay) / 0.9));
-  const others = ['amiga1', 'amigo2', 'amiga3', 'amiga4', 'amiga5'];
+  const others = ['amiga1', 'amigo2', 'amiga3', 'amiga4', 'amiga5'].filter((w) => !known || known.includes(w));
   others.forEach((who, i) => {
     const a = arrive(0.5 + i * 0.15);
     if (a <= 0) return;

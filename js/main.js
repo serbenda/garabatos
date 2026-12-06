@@ -2,7 +2,7 @@ import {
   WORLD_H, createGame, startGame, update, render,
   beginStroke, extendStroke, endStroke, undoStroke, togglePause, restartPage,
   nextStoryPanel, nextScene, finishFace, clearFace, skipCredits, keepsakeImage, knowsMove,
-  savedProgress, continueGame, startArcade,
+  savedProgress, continueGame, startArcade, skipHelp,
 } from './game.js';
 import { loadAssets } from './assets.js';
 import * as audio from './audio.js';
@@ -52,7 +52,7 @@ function resize() {
     game.zoom = Math.max(1, Math.min(1.4, 520 / window.innerHeight));
   }
   document.body.dataset.upright = upright() ? 'yes' : 'no';
-  releaseStick();
+  if (typeof cancelInput === 'function') cancelInput();
 }
 window.addEventListener('resize', resize);
 
@@ -78,6 +78,7 @@ function startOrContinue() {
   audio.initAudio();
   if (game.state === 'story') { nextStoryPanel(game); return true; }
   if (game.state === 'film') { nextScene(game); return true; }
+  if (game.state === 'help') { skipHelp(game); return true; }
   if (game.state === 'credits' || game.state === 'sky') { skipCredits(game); return true; }
   if (game.state === 'ending' || game.state === 'keepsake' || game.state === 'blank') return true;
   if (game.state === 'arcadeOver') {
@@ -127,9 +128,20 @@ window.addEventListener('keyup', (e) => {
   if (action) game.input[action] = false;
 });
 
-window.addEventListener('blur', () => {
+// Leaving the window, hiding the tab or turning the phone: let go of everything,
+// so nothing stays pressed and no half-drawn line is left hanging.
+function cancelInput() {
   releaseStick();
-  game.input.left = game.input.right = game.input.jump = game.input.down = false;
+  Object.assign(game.input, { left: false, right: false, jump: false, down: false, jumpPressed: false, downPressed: false, dashPressed: false });
+  if (game.drawing && !game.drawing.face) game.drawing = null;
+}
+window.addEventListener('blur', () => {
+  cancelInput();
+  if (game.state === 'playing') togglePause(game);
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) return;
+  cancelInput();
   if (game.state === 'playing') togglePause(game);
 });
 
@@ -187,7 +199,8 @@ function moveStick(x, y) {
     game.input.jump = false;
   }
   // Thumb down: star stomp in the air, gather light for a super jump on the ground.
-  const down = dy > STICK_JUMP * 0.8;
+  // Only a clear push down counts (a resting thumb drifts a little).
+  const down = dy > STICK_JUMP * 1.45;
   if (down && !game.input.down) game.input.downPressed = true;
   game.input.down = down;
   stick.kx = Math.max(-STICK_REACH, Math.min(STICK_REACH, dx));
@@ -209,7 +222,7 @@ canvas.addEventListener('pointerdown', (e) => {
   if (startOrContinue()) return;
   if (game.state === 'paused') { togglePause(game); return; }
   if (e.pointerType === 'mouse' && e.button !== 0) return;
-  canvas.setPointerCapture(e.pointerId);
+  try { canvas.setPointerCapture(e.pointerId); } catch { /* the pointer may already be gone */ }
   if (stickZone(e)) {
     if (stick) return;
     stick = { id: e.pointerId, x0: e.clientX, y0: e.clientY, kx: 0, ky: 0, jumped: false };
@@ -412,6 +425,24 @@ document.getElementById('btn-home').addEventListener('click', (e) => {
   game.stateTime = 0;
 });
 
+// ↻ on touch screens: the first tap asks, a second tap within a few seconds starts the page again.
+const restartBtn = document.getElementById('btn-restart');
+let restartTimer = 0;
+restartBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+restartBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (restartBtn.classList.contains('confirm')) {
+    clearTimeout(restartTimer);
+    restartBtn.classList.remove('confirm');
+    restartBtn.textContent = '↻';
+    restartPage(game);
+    return;
+  }
+  restartBtn.classList.add('confirm');
+  restartBtn.textContent = `↻ ${t('html').again}`;
+  restartTimer = setTimeout(() => { restartBtn.classList.remove('confirm'); restartBtn.textContent = '↻'; }, 3000);
+});
+
 // "Carry on the story": shown on the cover when a chapter was reached before.
 const continueBtn = document.getElementById('btn-continue');
 function showContinue() {
@@ -465,7 +496,20 @@ applyLang();
 // ---------- loop ----------
 
 let last = performance.now();
+let lastError = '';
 function frame(now) {
+  // Ask for the next frame first: one mistake must never freeze the game.
+  requestAnimationFrame(frame);
+  try {
+    step(now);
+  } catch (err) {
+    const msg = String(err && err.stack || err);
+    if (msg !== lastError) { lastError = msg; console.error(err); }
+    game.drawing = null;
+  }
+}
+
+function step(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   update(game, dt);
@@ -480,7 +524,6 @@ function frame(now) {
   ctx.setTransform(scale, 0, 0, scale, 0, offY);
   render(ctx, game, viewW);
   if (offY > 0 || bandBottom !== Infinity) frameUpright();
-  requestAnimationFrame(frame);
 
 }
 requestAnimationFrame(frame);
@@ -498,8 +541,8 @@ function frameUpright() {
   const by = offY + band;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   glowCtx.drawImage(canvas, 0, offY, w, band, 0, 0, 8, 8);
+  ctx.save();
   ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
   if (offY > 0) {
     ctx.drawImage(glowCopy, 0.5, 0.5, 7, 2, -w * 0.08, -offY * 0.2, w * 1.16, offY * 1.25);
     ctx.fillStyle = 'rgba(24, 16, 40, 0.25)';
@@ -527,4 +570,5 @@ function frameUpright() {
   b.addColorStop(1, 'rgba(24, 16, 40, 0)');
   ctx.fillStyle = b;
   ctx.fillRect(0, by, w, edge);
+  ctx.restore();
 }

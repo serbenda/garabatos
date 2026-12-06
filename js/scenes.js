@@ -21,12 +21,12 @@ const LINES = {
   4: { es: 'Pero algo estaba borrando sus colores.', en: 'But something was erasing its colours.' },
   5: { es: 'De su arcoíris nació una lucecita: Chispa.', en: 'From his rainbow, a little light was born: Chispa.' },
   6: { es: '«Solo un niño que dibuja puede devolverle los colores.»', en: '“Only a child who draws can bring its colours back.”' },
-  7: { es: 'Y {name} saltó dentro del libro.', en: 'And {name} jumped into the book.' },
+  7: { es: 'Y {name} saltó dentro del libro, a Garabatia.', en: 'And {name} jumped into the book, into Garabatia.' },
   8: { es: 'El Borrón se había llevado el rojo del bosque.', en: "The Blot had taken the forest's red." },
   9: { es: '¡El rojo ha vuelto!', en: 'The red is back!' },
-  10: { es: 'Ella siempre iba la primera.', en: 'She was always the first to go.' },
+  10: { es: 'Ella siempre iba delante: la más valiente.', en: 'She always led the way: the bravest of all.' },
   11: { es: '¡El naranja ha vuelto!', en: 'The orange is back!' },
-  12: { es: '', en: '' },
+  12: { es: 'Con ella, hasta las setas se reían.', en: 'With her around, even the mushrooms laughed.' },
   13: { es: 'Allí se fabricaban las estrellas del cielo.', en: 'That is where the stars of the sky were made.' },
   14: { es: '¡El amarillo ha vuelto!', en: 'The yellow is back!' },
   15: { es: 'Ella conocía el nombre de cada estrella.', en: 'She knew the name of every star.' },
@@ -40,15 +40,16 @@ const LINES = {
   23: { es: 'El Borrón lo quería borrar todo.', en: 'The Blot wanted to erase everything.' },
   24: { es: 'Pero nadie se queda solo.', en: 'But no one is ever left alone.' },
   25: { es: 'El Borrón puede quitar los colores… pero nunca podrá borrar lo que queremos.', en: 'The Blot can take away colours… but it can never erase what we love.' },
-  26: { es: 'Solo quedó una lucecita. Dibuja tú.', en: 'Only a little light was left. Now you draw.' },
+  26: { es: 'Todo quedó en blanco, como una página nueva. Dibuja tú lo primero.', en: 'Everything went white, like a new page. You draw the first thing.' },
   27: { es: 'Y Garabatia volvió a nacer.', en: 'And Garabatia was born again.' },
-  28: { es: 'Garabatia tenía un nuevo guardián.', en: 'Garabatia had a new guardian.' },
+  28: { es: 'Garabatia tenía un nuevo guardián: {name}.', en: 'Garabatia had a new guardian: {name}.' },
   29: { es: '«Ven a verme cuando quieras.»', en: '“Come and see me whenever you like.”' },
   30: { es: '«Cada vez que abras el libro, estaré aquí.»', en: '“Every time you open the book, I will be here.”' },
-  31: { es: '', en: '' },
+  31: { es: 'Aquel niño que lo llenaba todo de colores se llamaba Lucas.', en: 'That boy who filled everything with colour was called Lucas.' },
   32: { es: 'Cuando veas un arcoíris… es Lucas dibujando para ti desde Garabatia.', en: "When you see a rainbow… it's Lucas drawing for you from Garabatia." },
-  33: { es: '', en: '' },
+  33: { es: 'Y el más pequeño fue el primero en señalar las estrellas.', en: 'And the littlest one was the first to point at the stars.' },
   34: { es: 'Esta historia no se acaba nunca: sigue cada vez que alguien dibuja.', en: 'This story never ends: it goes on every time someone draws.' },
+  35: { es: 'Y siguieron caminando juntos, como siempre.', en: 'And they kept walking together, as always.' },
   36: { es: 'Lucas, cada vez que veamos un arcoíris sabremos que estás dibujando. Te queremos.|Tus amigos de familia', en: "Lucas, every time we see a rainbow we'll know you're drawing. We love you.|Your family friends" },
 };
 
@@ -107,7 +108,8 @@ export function chapterOutro(index) {
 
 export const finaleBattle = () => [24, 25, 26].map((n) => shot(n, n === 25 ? { colours: 6, burst: '#ffffff' } : {}));
 export const finaleReborn = () => [27, 28, 29, 30, 31].map((n) => shot(n));
-export const finaleHome = () => [32, 33, 34].map((n) => shot(n, n === 34 ? { time: 7 } : {}));
+// Home: the rainbow, the hill, the walk with the little one, and the wink from the book.
+export const finaleHome = () => [32, 33, 35, 34].map((n) => shot(n, n === 34 ? { time: 7 } : {}));
 export const dedication = () => [shot(36, { time: 10, dedication: true })];
 
 // A small rainbow arc: the colours already won are bright, the rest are faint.

@@ -15,16 +15,25 @@ const FACE_KEY = 'garabatos-face';
 // Where the face sits on the Blot picture (facing right), as fractions of its box.
 const FACE_AT = { x: 0.8, y: 0.47, r: 0.27 };
 
+// Read once and kept in memory; anything that is not a list of strokes is ignored.
+let faceCache;
 export function savedFace() {
+  if (faceCache !== undefined) return faceCache;
+  faceCache = null;
   try {
-    const raw = localStorage.getItem(FACE_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
+    const v = JSON.parse(localStorage.getItem(FACE_KEY) || 'null');
+    if (Array.isArray(v) && v.every((s) => Array.isArray(s) && s.every((p) => p && Number.isFinite(p.x) && Number.isFinite(p.y)))) faceCache = v;
+  } catch { /* nothing usable saved */ }
+  return faceCache;
+}
+
+export function forgetFace() {
+  faceCache = null;
+  try { localStorage.removeItem(FACE_KEY); } catch { /* storage may be blocked */ }
 }
 
 function saveFace(face) {
+  faceCache = face;
   try { localStorage.setItem(FACE_KEY, JSON.stringify(face)); } catch { /* storage may be blocked */ }
 }
 
@@ -240,7 +249,8 @@ export function renderCredits(ctx, game, viewW, background) {
     friendBlot(ctx, viewW * 0.68, 464 - Math.abs(Math.sin(t * 6)) * 6, 170, false, game.face,
       Math.floor(t * 3) % 2 ? 'borron-andar-2' : 'borron-andar-1');
   }
-  const lines = [
+  // No "The End" here: the story goes on. The dedication comes once, at the very end.
+  const lines = img('escena-01') ? [] : [
     [0.8, tx('theEnd'), 72, 110],
     [5, HERO.dedication, 26, 200],
   ];
