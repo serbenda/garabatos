@@ -2,6 +2,8 @@
 // Every image is optional: when one is missing the game draws that thing with code.
 
 const images = {};
+// Loaders by name, kept so a film scene can be asked for first or loaded again after release.
+const loaders = {};
 // A fingerprint per image (tools/stamp_versions.py): a changed picture gets a new address,
 // so browsers that kept the old one download it again.
 let versions = {};
@@ -45,8 +47,31 @@ export async function loadAssets() {
   // Film scenes are big and only needed between pages: they load in the background.
   const later = (name) => /^(escena-|portada-todos|hoja-oficial)/.test(name);
   const entries = Object.entries(manifest);
+  for (const e of entries) loaders[e[0]] = () => load(e);
   await Promise.all(entries.filter(([n]) => !later(n)).map(load));
   (async () => { for (const e of entries.filter(([n]) => later(n))) await load(e); })();
+}
+
+// Is there a painting with this name (loaded or not)?
+export function listed(name) {
+  return Boolean(loaders[name]);
+}
+
+// Asks for a painting now (a film scene about to show); harmless if it is already here.
+const asked = new Set();
+export function want(name) {
+  if (images[name] || !loaders[name] || asked.has(name)) return;
+  asked.add(name);
+  loaders[name]().then(() => asked.delete(name));
+}
+
+// Lets go of a big painting already shown, so phones with little memory keep going.
+// The first scene and the finale's scene stay: other parts of the game look at them.
+const KEEP = new Set(['escena-01', 'escena-26']);
+export function release(name) {
+  if (KEEP.has(name) || !images[name]) return;
+  images[name].src = '';
+  delete images[name];
 }
 
 export function img(name) {

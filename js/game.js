@@ -1,4 +1,5 @@
-import { classifyStroke, toSegments, segmentYAt, bbox, pathLength, pointInPolygon, rectsOverlap, resample, dist, isSpiral, isHeart } from './geometry.js';
+import { img, listed, want, release } from './assets.js';
+import { classifyStroke, toSegments, segmentYAt, bbox, pathLength, pointInPolygon, rectsOverlap, resample, dist, isSpiral, isHeart, guessStroke } from './geometry.js';
 import { stepBody } from './physics.js';
 import { LEVELS } from './levels.js';
 import * as draw from './draw.js';
@@ -192,6 +193,7 @@ export function startLevel(game, index, def = LEVELS[index]) {
   game.camX = 0;
   game.camY = undefined;
   game.chispa = null;
+  game.level.bornAt = game.time;
   game.friendsRun = null;
   if (!game.arcade) saveProgress(game);
   setState(game, 'playing');
@@ -222,7 +224,9 @@ export function startGame(game) {
 
 // Plays painted scenes one after another, then carries on with `after`.
 function playFilm(game, scenes, after) {
-  game.scenes = scenes.filter((s) => s.img || s.title);
+  // Keep scenes whose painting exists even if it is still loading: the film waits for it.
+  game.scenes = scenes.filter((s) => s.img || s.title || (s.name && listed(s.name)));
+  for (const s of game.scenes.slice(0, 3)) if (s.name) want(s.name);
   game.sceneIndex = 0;
   game.narrated = -1;
   game.filmAfter = after;
@@ -243,8 +247,13 @@ function afterFilm(game) {
 export function nextScene(game) {
   if (game.state !== 'film') return;
   if (game.stateTime < 0.6) return;
+  const gone = game.scenes[game.sceneIndex];
   game.sceneIndex += 1;
   game.stateTime = 0;
+  // Let go of the painting just shown (unless the next card reuses it) and ask for the ones ahead.
+  const next = game.scenes[game.sceneIndex];
+  if (gone && gone.name && (!next || next.name !== gone.name)) release(gone.name);
+  for (const s of game.scenes.slice(game.sceneIndex, game.sceneIndex + 3)) if (s.name) want(s.name);
   if (game.sceneIndex >= game.scenes.length) afterFilm(game);
 }
 
@@ -385,11 +394,11 @@ export function endStroke(game, pointerId) {
   }
   const level = game.level;
   const points = resample(d.points, 6);
-  let kind = classifyStroke(points, game.easy);
+  let kind = guessStroke(points, game.easy, knownShapes(game));
   if (kind === 'none') return;
   // Drawings learned later in the story: a spiral of wind and a heart that calls your friends.
-  if ((game.allMoves || game.levelIndex >= WIND_PAGE) && isSpiral(points)) return makeWind(game, points);
-  if ((game.allMoves || game.levelIndex >= HEART_PAGE) && !level.heartUsed && !(game.arcade && game.arcade.heartUsed) && isHeart(points)) return callFriends(game, points);
+  if (kind === 'spiral') return makeWind(game, points);
+  if (kind === 'heart') return callFriends(game, points);
 
   const cost = pathLength(points) * INK_PER_PX;
   if (kind === 'loop') {
@@ -428,6 +437,10 @@ export function endStroke(game, pointerId) {
   const box = bbox(points);
   remember(game, points, box);
   level.strokes.push({ kind, points, segs: kind === 'line' ? toSegments(points) : [], box, squash: 0, cost });
+  // A line drawn over the guide does its job: the guide can go.
+  const g = level.guide;
+  if (g && kind === 'line' && box.minX < Math.min(g.points[0].x, g.points[g.points.length - 1].x) + 60
+    && box.maxX > Math.max(g.points[0].x, g.points[g.points.length - 1].x) - 60) level.guide = null;
   // Keep the page light: the oldest drawing fades away once there are too many.
   if (level.strokes.length > MAX_STROKES) level.strokes.shift();
   if (kind === 'spring') sparkle(game, (box.minX + box.maxX) / 2, box.minY, '#8a5cd6', 10);
@@ -466,7 +479,8 @@ export function update(game, frameDt) {
   game.stateTime += frameDt;
   if (game.state === 'playing') {
     // While the magic quill is drawing, time slows down so you can aim.
-    let t = Math.min(frameDt, 0.1) * (game.drawing ? SLOW_MOTION : 1);
+    // Playing together, the one who walks is not slowed down so much by the one who draws.
+    let t = Math.min(frameDt, 0.1) * (game.drawing ? (game.together ? 0.75 : SLOW_MOTION) : 1);
     // A tiny freeze when you hit something makes the hit feel solid.
     if (game.hitStop > 0) { game.hitStop -= frameDt; t = 0; }
     while (t > 0) {
@@ -491,7 +505,8 @@ export function update(game, frameDt) {
     const sc = game.scenes[game.sceneIndex];
     if (sc && sc.line && sc.n) narrate(sc.n, sc.line);
     else stopNarration();
-  } else if (game.state === 'film' && game.scenes && game.stateTime > game.scenes[game.sceneIndex].time && !isNarrating()) {
+  } else if (game.state === 'film' && game.scenes && game.stateTime > game.scenes[game.sceneIndex].time && !isNarrating()
+    && !waitingForPainting(game)) {
     nextScene(game);
   } else if (game.state === 'blank' && game.stateTime > 1.6) {
     finale.startRedraw(game);
@@ -700,6 +715,8 @@ function stepPlaying(game, dt) {
   updateColor(game, dt);
   updateChispa(game, dt);
   if (level.ink < INK_MAX * INK_FLOOR) level.ink += INK_REGEN * dt;
+  // Playing together, the ink keeps coming back so the one who draws can always help.
+  else if (game.together && level.ink < INK_MAX) level.ink = Math.min(INK_MAX, level.ink + 6 * dt);
   // Garabato gets bored if you leave him alone: he waves at you.
   const still = pl.onGround && pl.vx === 0 && !input.left && !input.right && !game.drawing;
   pl.idleT = still ? (pl.idleT || 0) + dt : 0;
@@ -1030,6 +1047,7 @@ function die(game, message, pit = false) {
   if (!pit) splat(game, pl.x + pl.w / 2, pl.y + pl.h / 2);
   game.drawing = null;
   game.help = rescueScene(game, pit);
+  if (pit) noteFall(game, game.help);
   // The first fall on a page gets the whole calm scene; after that it is quicker.
   level.falls = (level.falls || 0) + 1;
   game.helpTime = level.falls > 1 ? 3.4 : HELP_TIME;
@@ -1201,6 +1219,7 @@ function renderPlaying(ctx, game, viewW) {
   }
   if (!level.def.finale) draw.blotPeek(ctx, game.camX, vw, level.color ?? 1, game.time);
   for (const t of level.def.terrain) draw.terrain(ctx, t, level.def.theme, level.def.world);
+  if (level.guide) draw.guide(ctx, level.guide, game.time);
   for (const th of level.def.thorns) draw.thorns(ctx, th);
   for (const sw of level.switches) draw.runeStone(ctx, sw, game.time);
   for (const g of level.gates) { g.openT = g.open ? Math.min(1, g.openT + (game.frameDt || 0.016) * 2) : 0; draw.gate(ctx, g, game.time); }
@@ -1211,7 +1230,7 @@ function renderPlaying(ctx, game, viewW) {
   for (const st of level.stars) if (!st.taken) draw.hiddenStar(ctx, st, game.time);
   for (const d of level.drops) if (!d.taken) draw.inkDrop(ctx, d, game.time);
   for (const s of level.strokes) draw.stroke(ctx, s, game.time);
-  if (game.drawing) draw.liveStroke(ctx, game.drawing.points, game.time);
+  if (game.drawing) draw.liveStroke(ctx, game.drawing.points, game.time, previewKind(game));
   for (const w of level.winds) draw.wind(ctx, w, game.time);
   if (level.dragon) draw.dragon(ctx, level.dragon, game.time);
   if (level.wizard) draw.wizard(ctx, level.wizard, level.color ?? 1, game.time);
@@ -1245,7 +1264,11 @@ function renderPlaying(ctx, game, viewW) {
 
   draw.hud(ctx, viewW, level.ink / INK_MAX, -1, level.def, game.stars, Boolean(game.arcade));
   if (game.arcade) draw.arcadeHud(ctx, viewW, arcadeScore(game), game.arcade.best, game.lives);
-  if (game.stateTime < 2.2 && game.state === 'playing') draw.pageTitle(ctx, viewW, level.def, game.stateTime);
+  // The page's title, only when the page begins (not again after each fall).
+  const sincePage = game.time - (level.bornAt ?? game.time);
+  if (sincePage < 2.2 && game.state === 'playing') draw.pageTitle(ctx, viewW, level.def, sincePage);
+  // Playing together: a reminder of who does what, after the title.
+  else if (game.together && sincePage < 6 && game.state === 'playing') draw.togetherNote(ctx, viewW, sincePage - 2.2);
   if (learn && level.learnedAt && game.state === 'playing') {
     draw.moveCard(ctx, viewW, learn, game.time - level.learnedAt - 0.6, game.touch, friendKind(level));
   }
@@ -1411,6 +1434,9 @@ function updateChispa(game, dt) {
     if (d < best) { best = d; near = st; }
   }
   c.seek = near;
+  // A drawn guide over a gap comes first: Chispa waits where the line should start.
+  const g = level.guide;
+  if (g) { near = { x: g.points[0].x, y: g.points[0].y - 30 }; }
   const tx = near ? near.x + Math.cos(game.time * 3) * 22 : px - pl.facing * 42 + Math.sin(game.time * 1.7) * 10;
   const ty = near ? near.y - 10 + Math.sin(game.time * 3) * 12 : py - 22 + Math.sin(game.time * 2.3) * 9;
   const k = 1 - Math.exp(-dt * (near ? 3 : 4.5));
@@ -1729,4 +1755,73 @@ function arcadeHit(game) {
 // A tap after the first second skips the friends' help scene.
 export function skipHelp(game) {
   if (game.state === 'help' && game.stateTime > 1) getUp(game);
+}
+
+// ---------- what your drawing will become ----------
+
+// Which later drawings are known right now.
+function knownShapes(game) {
+  const level = game.level;
+  return {
+    spiral: Boolean(game.allMoves || game.levelIndex >= WIND_PAGE),
+    heart: Boolean((game.allMoves || game.levelIndex >= HEART_PAGE) && !level.heartUsed && !(game.arcade && game.arcade.heartUsed)),
+  };
+}
+
+// While the finger is still drawing, guess what the line will turn into, so the child
+// can see it (and fix it) before letting go. Rechecked every few points, not every frame.
+function previewKind(game) {
+  const d = game.drawing;
+  if (!d || d.face || d.points.length < 4) return null;
+  if (d.previewAt !== d.points.length && (d.previewAt === undefined || d.points.length - d.previewAt >= 3)) {
+    d.previewAt = d.points.length;
+    d.preview = guessStroke(resample(d.points, 6), game.easy, knownShapes(game));
+  }
+  return d.preview || null;
+}
+
+// ---------- a guide for the gap that keeps winning ----------
+
+// Each fall into a gap is counted where it happens. After three falls at the same gap
+// (two for little ones) a dotted rainbow appears from edge to edge: just draw over it.
+function noteFall(game, scene) {
+  const level = game.level;
+  if (!scene || game.arcade) return;
+  const edge = scene.x + 11 + scene.dir * 46;
+  const key = Math.round(edge / 150);
+  level.fallSpots = level.fallSpots || {};
+  level.fallSpots[key] = (level.fallSpots[key] || 0) + 1;
+  if (level.fallSpots[key] < (game.easy ? 2 : 3) || level.guide) return;
+  const feet = scene.y + 46;
+  // The first ground on the far side, within reach of a drawn bridge.
+  let land = null;
+  for (let d = 70; d <= 560; d += 10) {
+    const x = edge + scene.dir * d;
+    let best = null;
+    for (const s of level.segments) {
+      if (s.wall) continue;
+      const y = segmentYAt(s, x);
+      if (y !== null && y > feet - 230 && y < feet + 140 && (best === null || y < best)) best = y;
+    }
+    if (best !== null) { land = { x: x + scene.dir * 30, y: best }; break; }
+  }
+  if (!land) return;
+  const a = { x: edge, y: feet - 2 };
+  const top = Math.min(a.y, land.y) - 50 - Math.abs(land.x - a.x) * 0.12;
+  const points = [];
+  for (let i = 0; i <= 24; i++) {
+    const t = i / 24;
+    points.push({
+      x: a.x + (land.x - a.x) * t,
+      y: (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * top + t * t * land.y,
+    });
+  }
+  level.guide = { points, born: game.time };
+}
+
+// A film scene whose painting has not arrived yet waits a little (up to 4 s more) before moving on.
+function waitingForPainting(game) {
+  const s = game.scenes[game.sceneIndex];
+  if (!s || s.img || !s.name || img(s.name)) return false;
+  return game.stateTime < s.time + 4;
 }

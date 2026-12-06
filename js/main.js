@@ -140,6 +140,7 @@ window.addEventListener('blur', () => {
   if (game.state === 'playing') togglePause(game);
 });
 document.addEventListener('visibilitychange', () => {
+  audio.setHidden(document.hidden);
   if (!document.hidden) return;
   cancelInput();
   if (game.state === 'playing') togglePause(game);
@@ -371,6 +372,23 @@ document.getElementById('keepsake-again').addEventListener('click', () => {
   audio.play('start');
 });
 
+// ---------- play together: one moves, the other draws ----------
+
+const togetherBtn = document.getElementById('btn-together');
+const TOGETHER_KEY = 'garabatos-juntos';
+try { game.together = localStorage.getItem(TOGETHER_KEY) === '1'; } catch { /* storage may be blocked */ }
+function showTogether() {
+  togetherBtn.setAttribute('aria-pressed', String(Boolean(game.together)));
+}
+togetherBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  game.together = !game.together;
+  try { localStorage.setItem(TOGETHER_KEY, game.together ? '1' : '0'); } catch { /* not kept */ }
+  showTogether();
+});
+togetherBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+showTogether();
+
 // ---------- language ----------
 
 const langBtn = document.getElementById('btn-lang');
@@ -475,6 +493,8 @@ function applyLang() {
   showContinue();
   const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
   set('btn-arcade', h.arcade);
+  set('btn-together', h.together);
+  togetherBtn.title = h.togetherHint;
   set('arcade-pick-title', h.pick);
   set('arcade-back', h.back);
   set('btn-home', h.home);

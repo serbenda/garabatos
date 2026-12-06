@@ -162,3 +162,20 @@ export function isHeart(points) {
   const tipCentred = Math.abs(bottom.x - (b.minX + b.w / 2)) < b.w * 0.25;
   return dip > b.h * 0.08 && tipCentred;
 }
+
+// What a child most likely meant. Like classifyStroke, but kinder when a shape is almost there:
+// a wobbly zigzag with only a few turns is still a mushroom, and a circle left a bit open is
+// still a bubble. `opts` says which later drawings are already known (spiral, heart).
+export function guessStroke(points, easy = false, opts = {}) {
+  let kind = classifyStroke(points, easy);
+  if (kind === 'none') return kind;
+  if (opts.spiral && isSpiral(points)) return 'spiral';
+  if (opts.heart && isHeart(points)) return 'heart';
+  if (kind !== 'line') return kind;
+  const len = pathLength(points);
+  const b = bbox(points);
+  const gap = dist(points[0], points[points.length - 1]);
+  if (len > 100 && b.w > 30 && b.h > 30 && gap < Math.max(70, len * 0.4)) return 'loop';
+  if (b.h > 40 && countReversals(points) >= 3 && len > Math.hypot(b.w, b.h) * 1.15) return 'spring';
+  return 'line';
+}
