@@ -1,0 +1,73 @@
+"""Stamps every file the game loads with a short fingerprint of its contents,
+so a browser that kept an old copy fetches the new one as soon as it changes.
+
+- assets/versions.json: one fingerprint per image (the game adds ?v=<fingerprint> to its address)
+- index.html: style.css?v=..., js/main.js?v=..., and an import map that gives every
+  JavaScript module its own ?v=..., plus that import map's hash in the page's security policy
+
+Run it after changing any image, script or style:  python3 tools/stamp_versions.py
+`npm test` fails if it was forgotten.
+"""
+import base64
+import hashlib
+import json
+import os
+import re
+import sys
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+
+
+def fingerprint(path):
+    with open(os.path.join(ROOT, path), 'rb') as f:
+        return hashlib.sha256(f.read()).hexdigest()[:10]
+
+
+def build():
+    with open(os.path.join(ROOT, 'assets', 'manifest.json')) as f:
+        manifest = json.load(f)
+    files = sorted({v for v in manifest.values() if isinstance(v, str)})
+    versions = {f: fingerprint(os.path.join('assets', f)) for f in files if os.path.exists(os.path.join(ROOT, 'assets', f))}
+    versions['frames.json'] = fingerprint('assets/frames.json')
+
+    modules = sorted(m for m in os.listdir(os.path.join(ROOT, 'js')) if m.endswith('.js'))
+    imports = {f'./js/{m}': f'./js/{m}?v={fingerprint("js/" + m)}' for m in modules}
+    importmap = json.dumps({'imports': imports}, indent=2)
+    digest = base64.b64encode(hashlib.sha256(importmap.encode()).digest()).decode()
+
+    with open(os.path.join(ROOT, 'index.html')) as f:
+        html = f.read()
+    html = re.sub(r'href="style\.css(\?v=[0-9a-f]+)?"', f'href="style.css?v={fingerprint("style.css")}"', html)
+    html = re.sub(r'\n  <script type="importmap">.*?</script>', '', html, flags=re.S)
+    html = re.sub(r'  <script type="module" src="(\./)?js/main\.js(\?v=[0-9a-f]+)?"></script>',
+                  f'  <script type="importmap">{importmap}</script>\n'
+                  f'  <script type="module" src="{imports["./js/main.js"]}"></script>', html)
+    html = re.sub(r"script-src 'self'( 'sha256-[^']+')?", f"script-src 'self' 'sha256-{digest}'", html)
+    return versions, html
+
+
+def main():
+    versions, html = build()
+    check = '--check' in sys.argv
+    vpath = os.path.join(ROOT, 'assets', 'versions.json')
+    hpath = os.path.join(ROOT, 'index.html')
+    vtext = json.dumps(versions, separators=(',', ':'), sort_keys=True)
+    if check:
+        with open(vpath) as f:
+            same_v = f.read() == vtext
+        with open(hpath) as f:
+            same_h = f.read() == html
+        if not (same_v and same_h):
+            print('Out of date: run python3 tools/stamp_versions.py')
+            sys.exit(1)
+        print('Versions up to date')
+        return
+    with open(vpath, 'w') as f:
+        f.write(vtext)
+    with open(hpath, 'w') as f:
+        f.write(html)
+    print(f'{len(versions)} files stamped')
+
+
+if __name__ == '__main__':
+    main()
