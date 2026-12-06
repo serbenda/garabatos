@@ -29,6 +29,16 @@ def build():
     files = sorted({v for v in manifest.values() if isinstance(v, str)})
     versions = {f: fingerprint(os.path.join('assets', f)) for f in files if os.path.exists(os.path.join(ROOT, 'assets', f))}
     versions['frames.json'] = fingerprint('assets/frames.json')
+    # The wizard's recorded lines (assets/voz/<lang>/linea-NN.m4a), when there are any.
+    voz = os.path.join(ROOT, 'assets', 'voz')
+    if os.path.isdir(voz):
+        for lang in sorted(os.listdir(voz)):
+            folder = os.path.join(voz, lang)
+            if not os.path.isdir(folder):
+                continue
+            for name in sorted(os.listdir(folder)):
+                if re.fullmatch(r'linea-\d\d\.m4a', name):
+                    versions[f'voz/{lang}/{name}'] = fingerprint(f'assets/voz/{lang}/{name}')
 
     modules = sorted(m for m in os.listdir(os.path.join(ROOT, 'js')) if m.endswith('.js'))
     imports = {f'./js/{m}': f'./js/{m}?v={fingerprint("js/" + m)}' for m in modules}
