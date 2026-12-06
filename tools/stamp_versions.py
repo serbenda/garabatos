@@ -51,6 +51,8 @@ def build():
     with open(os.path.join(ROOT, 'index.html')) as f:
         html = f.read()
     html = re.sub(r'href="style\.css(\?v=[0-9a-f]+)?"', f'href="style.css?v={fingerprint("style.css")}"', html)
+    # Home-screen icon: a new picture gets a new address too.
+    html = re.sub(r'href="icons/icon-180\.png(\?v=[0-9a-f]+)?"', f'href="icons/icon-180.png?v={fingerprint("icons/icon-180.png")}"', html)
     html = re.sub(r'\n  <script type="importmap">.*?</script>', '', html, flags=re.S)
     html = re.sub(r'  <script type="module" src="(\./)?js/main\.js(\?v=[0-9a-f]+)?"></script>',
                   f'  <script type="importmap">{importmap}</script>\n'
