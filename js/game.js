@@ -1233,7 +1233,13 @@ function renderPlaying(ctx, game, viewW) {
   if (game.drawing) draw.liveStroke(ctx, game.drawing.points, game.time, previewKind(game));
   for (const w of level.winds) draw.wind(ctx, w, game.time);
   if (level.dragon) draw.dragon(ctx, level.dragon, game.time);
-  if (level.wizard) draw.wizard(ctx, level.wizard, level.color ?? 1, game.time);
+  if (level.wizard) {
+    draw.wizard(ctx, level.wizard, level.color ?? 1, game.time);
+    // The first time Garabato reaches him awake, he says who he is.
+    if (level.wizard.woke === undefined && (level.color ?? 1) > 0.82
+      && Math.abs(level.player.x - level.wizard.x) < 420) level.wizard.woke = game.time;
+    if (level.wizard.woke !== undefined) draw.wizardSays(ctx, level.wizard, game.time - level.wizard.woke);
+  }
   if (game.state !== 'help') drawFriends(ctx, game, game.time);
   for (const e of level.enemies) draw.enemy(ctx, e, game.time);
   if (level.finale?.rainbow) {

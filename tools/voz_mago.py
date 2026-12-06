@@ -62,8 +62,8 @@ LINES = json.loads(r"""{
     "feel": 0.55
   },
   "6": {
-    "es": "«Solo un niño que dibuja puede devolverle los colores.»",
-    "en": "“Only a child who draws can bring its colours back.”",
+    "es": "Una voz antigua habló desde el libro: «Solo un niño que dibuja puede devolverle los colores.»",
+    "en": "An old voice spoke from the book: “Only a child who draws can bring its colours back.”",
     "feel": 0.55
   },
   "7": {
@@ -97,8 +97,8 @@ LINES = json.loads(r"""{
     "feel": 0.55
   },
   "14": {
-    "es": "¡El amarillo ha vuelto!",
-    "en": "The yellow is back!",
+    "es": "¡El amarillo ha vuelto! Y el Cuentacuentos, el guardián del libro, despertó de su piedra.",
+    "en": "The yellow is back! And the Storyteller, keeper of the book, woke from his stone.",
     "feel": 0.55
   },
   "15": {

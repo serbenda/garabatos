@@ -2362,6 +2362,59 @@ export function wizard(ctx, at, color, time) {
   sprite(ctx, im, at.x, at.y + 3, 118, true);
 }
 
+// What the wizard says when he wakes: he is the Storyteller, the voice that spoke from the book
+// at the start, and from now on the one who tells the story (the narrator of the film).
+const WIZARD_WORDS = [
+  { es: '¡Gracias, {name}! El Borrón me había dejado de piedra.', en: 'Thank you, {name}! The Blot had turned me to stone.' },
+  { es: 'Soy el Cuentacuentos, el guardián de este libro. Mi voz fue la que oíste al abrirlo.', en: 'I am the Storyteller, keeper of this book. Mine was the voice you heard when it opened.' },
+  { es: 'Desde ahora, yo contaré tu historia.', en: 'From now on, I will tell your story.' },
+];
+const WORDS_TIME = 3.8;
+
+// Speech bubble over the waking wizard, one sentence after another (t: seconds since he woke).
+export function wizardSays(ctx, at, t) {
+  const i = Math.floor(t / WORDS_TIME);
+  if (t < 0.6 || i >= WIZARD_WORDS.length) return;
+  const local = t - i * WORDS_TIME;
+  const a = Math.max(0, Math.min(1, (local - (i ? 0 : 0.6)) * 4, (WORDS_TIME - local) * 4));
+  const msg = tr(WIZARD_WORDS[i]).replace('{name}', tx('character'));
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.font = `18px ${FONT}`;
+  // Wrap to at most 250 px a line.
+  const lines = [];
+  let cur = '';
+  for (const w of msg.split(' ')) {
+    const tryLine = cur ? `${cur} ${w}` : w;
+    if (ctx.measureText(tryLine).width > 250 && cur) { lines.push(cur); cur = w; } else cur = tryLine;
+  }
+  if (cur) lines.push(cur);
+  const lh = 23;
+  const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 28;
+  const h = lines.length * lh + 18;
+  const x = at.x - w / 2 - 20, y = at.y - 150 - h;
+  ctx.fillStyle = 'rgba(255, 250, 236, 0.96)';
+  ctx.strokeStyle = '#5b3fa8';
+  ctx.lineWidth = 2.5;
+  roundRect(ctx, x, y, w, h, 14);
+  ctx.fill();
+  ctx.stroke();
+  // The little tail pointing at his head.
+  ctx.beginPath();
+  ctx.moveTo(at.x - 8, y + h - 1);
+  ctx.lineTo(at.x + 2, y + h + 16);
+  ctx.lineTo(at.x + 12, y + h - 1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(at.x - 8, y + h);
+  ctx.lineTo(at.x + 2, y + h + 16);
+  ctx.lineTo(at.x + 12, y + h);
+  ctx.stroke();
+  lines.forEach((l, k) => text(ctx, l, x + w / 2, y + 21 + k * lh, 18, '#2b1d4f', 'center'));
+  ctx.restore();
+}
+
 // The rainbow dragon: hovers waiting with a soft glow, flaps faster while carrying you.
 export function dragon(ctx, d, time) {
   const fps = d.state === 'wait' ? 7 : 12;
