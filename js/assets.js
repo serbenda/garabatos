@@ -2,6 +2,14 @@
 // Every image is optional: when one is missing the game draws that thing with code.
 
 const images = {};
+// A fingerprint per image (tools/stamp_versions.py): a changed picture gets a new address,
+// so browsers that kept the old one download it again.
+let versions = {};
+
+export function assetUrl(file) {
+  const v = versions[file];
+  return v && /^[0-9a-f]+$/.test(v) ? `assets/${file}?v=${v}` : `assets/${file}`;
+}
 
 export async function loadAssets() {
   let manifest = {};
@@ -11,6 +19,10 @@ export async function loadAssets() {
   } catch {
     return;
   }
+  try {
+    const res = await fetch('assets/versions.json', { cache: 'no-cache' });
+    if (res.ok) versions = await res.json();
+  } catch { /* plain addresses */ }
   // How to steady each animation frame: extra scale and body centre (see tools/fit_frames.py).
   let fit = {};
   try {
@@ -24,7 +36,7 @@ export async function loadAssets() {
     if (Array.isArray(f)) im.fit = { s: Number(f[0]) || 1, ax: Number(f[1]) || 0 };
     im.onload = () => { images[name] = im; resolve(); };
     im.onerror = resolve;
-    im.src = `assets/${file}`;
+    im.src = assetUrl(file);
   });
   // Film scenes are big and only needed between pages: they load in the background.
   const later = (name) => /^(escena-|portada-todos|hoja-oficial)/.test(name);

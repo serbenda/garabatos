@@ -355,61 +355,68 @@ function rainbowIcon(ctx, x, y, r) {
   }
 }
 
-// Lucas has fallen: his brother runs in and gives him his hand, the others come behind,
-// and Lucas gets up. `spot` is where he gets up (the last calm place on the ground).
-export function drawHelpScene(ctx, spot, t, total, time, known = null) {
-  const feet = spot.y + 46;
-  const lx = spot.x + 11;
-  const k = t / total;
-  // Friends arrive from the left; his brother first.
-  const arrive = (delay) => Math.min(1, Math.max(0, (t - delay) / 0.9));
-  const others = ['amiga1', 'amigo2', 'amiga3', 'amiga4', 'amiga5'].filter((w) => !known || known.includes(w));
-  others.forEach((who, i) => {
-    const a = arrive(0.5 + i * 0.15);
-    if (a <= 0) return;
-    const x = lx - 150 - i * 34 - (1 - a) * 300;
-    drawKid(ctx, who, x, feet, 80, time + i, { run: a < 1, cheer: a >= 1 && t > 2.4, wave: a >= 1 });
-  });
-  const am = arrive(0.2);
-  const mx = lx - 52 - (1 - am) * 320;
-  const reaching = t > 1.1;
-  drawKid(ctx, 'hermano', mx, feet, 92, time, { reach: reaching && t < total - 0.6, run: !reaching, cheer: t >= total - 0.6 });
-  if (reaching && t < total - 0.4) heartIcon(ctx, (mx + lx) / 2, feet - 105 - Math.sin(time * 4) * 4, 11);
+// Garabato has fallen. One friend comes on their own, walking calmly.
+// Into a gap: they walk to its edge, kneel, reach down and pull him back up.
+// Anywhere else: they walk to where he sits, give him their hand and he stands.
+// scene: { x, y (where he will stand, top-left of his box), dir (+1 the drop is to the right), pit, who }
+export function drawHelpScene(ctx, scene, t, total, time) {
+  const smooth = (a) => { const c = Math.max(0, Math.min(1, a)); return c * c * (3 - 2 * c); };
+  const feet = scene.y + 46;
+  const lx = scene.x + 11;
+  const dir = scene.dir || 1;
+  const who = scene.who || 'hermano';
+  const k2 = 100 / img('lucas-gestos-1').height;
 
-  // Lucas: lying down, then lifted up by the hand.
-  const up = Math.min(1, Math.max(0, (t - 1.7) / 0.9));
-  const ease = up * up * (3 - 2 * up);
-  const lying = heroImg('caido');
-  const stand = heroImg('quieto');
-  const seq = img('lucas-caido-6') && img('lucas-gestos-1');
-  if (seq) {
-    // Painted sequence: sitting sad, looking up, reaching for the hand, pulled up, standing happy.
-    const n = t < 1.1 ? 2 : t < 1.5 ? 3 : t < 1.9 ? 4 : t < 2.4 ? 5 : 6;
-    const im = img(`lucas-caido-${n}`);
-    const k2 = 100 / img('lucas-gestos-1').height;
-    sprite(ctx, im, lx, feet + 3, im.height * k2, true);
-  } else if (lying && stand) {
-    // Painted: sitting on the ground reaching up, then standing (a quick cross-fade with a little hop).
-    const sitH = lying.height * (100 / stand.height);
-    if (up < 1) {
-      ctx.globalAlpha = 1 - ease;
-      sprite(ctx, lying, lx + 14, feet + 2, sitH);
+  // The friend walks in from behind (away from the drop) and stops beside him.
+  // At a gap they stand right by the edge; otherwise beside him.
+  const standX = scene.pit ? lx - dir * 18 : lx - dir * 62;
+  const walk = smooth(t / 2.1);
+  const fx = standX - dir * (1 - walk) * 300;
+  const walking = walk < 0.98;
+  const reaching = !walking && t < total - 1;
+  const happy = t >= total - 1;
+  // Walking pace: the run cycle played slowly reads as a calm walk.
+  drawKid(ctx, who, fx, feet, 92, walking ? time * 0.5 : time, {
+    flip: dir < 0, run: walking, reach: reaching, cheer: happy,
+  });
+  if (reaching) heartIcon(ctx, (fx + lx) / 2, feet - 112 - Math.sin(time * 3) * 4, 11);
+
+  if (scene.pit) {
+    // Pulled up from below the edge: he rises slowly, holding the hand, and lands softly.
+    const rise = smooth((t - 2.5) / 1.4);
+    if (t > 2.2) {
+      const drop = (1 - rise) * 130;
+      // He comes up at the very edge, then takes a small step onto the ground.
+      const step = smooth((t - 4) / 0.6);
+      const hx = lx + dir * 40 * (1 - step);
+      const pose = rise < 1 ? heroImg('saltar') : heroImg('quieto');
+      ctx.save();
+      // Hidden below the edge until he comes up.
+      ctx.beginPath();
+      ctx.rect(hx - 90, feet - 230, 180, 232);
+      ctx.clip();
+      const sway = Math.sin(time * 2) * (1 - rise) * 0.05;
+      sprite(ctx, pose, hx, feet + 3 + drop, pose.height * k2, dir > 0, 1, 1, sway);
+      ctx.restore();
     }
-    if (up > 0) {
-      ctx.globalAlpha = ease;
-      const hop = Math.sin(ease * Math.PI) * 10;
-      sprite(ctx, stand, lx, feet + 3 - hop, 100, true, 1 + (1 - ease) * 0.1, 0.9 + ease * 0.1);
+  } else {
+    // Sitting where he fell: sad, looking up, taking the hand, pulled up, standing happy.
+    const seq = img('lucas-caido-6');
+    const u = t / total;
+    if (seq && img('lucas-gestos-1') && !scene.notLucas) {
+      const n = u < 0.42 ? 2 : u < 0.52 ? 3 : u < 0.62 ? 4 : u < 0.74 ? 5 : 6;
+      const im = img(`lucas-caido-${n}`);
+      sprite(ctx, im, lx, feet + 3, im.height * k2, dir > 0);
+    } else {
+      const im = u < 0.62 ? heroImg('caido') : heroImg('quieto');
+      sprite(ctx, im, lx, feet + 3, im.height * k2, dir > 0);
     }
-    ctx.globalAlpha = 1;
-  } else if (stand) {
-    const rot = -(1 - ease) * Math.PI / 2; // head towards his brother
-    sprite(ctx, stand, lx, feet + 3, 100, true, 1, 1, rot);
   }
-  if (t > 2.4) {
+  if (happy) {
     for (let i = 0; i < 6; i++) {
-      const a = time * 3 + i;
+      const a = time * 2 + i;
       star(ctx, lx + Math.cos(a) * 34, feet - 60 + Math.sin(a) * 30, 3 + (i % 3), ['#e8434b', '#f7d04a', '#3f8fe0'][i % 3]);
     }
   }
-  return k;
+  return t / total;
 }

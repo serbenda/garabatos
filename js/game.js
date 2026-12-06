@@ -26,7 +26,7 @@ const MAX_STROKES = 24;
 const INK_FLOOR = 0.3;   // below this share, ink trickles back
 const INK_REGEN = 4;     // ink per second while low
 const SKY_TIME = 17;
-export const HELP_TIME = 3.4;
+export const HELP_TIME = 5;      // a calm rescue; quicker after the first fall on a page
 const ACCEL = 1700;
 const DECEL = 2400;
 const SHOT_GRAVITY = 320;
@@ -640,7 +640,7 @@ function stepPlaying(game, dt) {
   for (const th of level.def.thorns) {
     if (pl.invuln <= 0 && rectsOverlap(pl, { x: th.x1, y: th.y - 14, w: th.x2 - th.x1, h: 60 })) return die(game, '¡Ay! Las zarzas pinchan');
   }
-  if (pl.y > WORLD_H + 80) return die(game, 'Te has caído de la página');
+  if (pl.y > WORLD_H + 80) return die(game, 'Te has caído de la página', true);
 
   if (level.finale) updateFinale(game, dt);
 
@@ -902,25 +902,60 @@ function updateFinale(game, dt) {
   }
 }
 
-function die(game, message) {
+function die(game, message, pit = false) {
   buzz(game, 120);
   if (game.arcade) return arcadeHit(game);
   game.sfx('die');
   game.deathMessage = message;
-  const pl = game.level.player;
-  splat(game, pl.x + pl.w / 2, pl.y + pl.h / 2);
+  const level = game.level;
+  const pl = level.player;
+  if (!pit) splat(game, pl.x + pl.w / 2, pl.y + pl.h / 2);
   game.drawing = null;
-  // The first fall on a page gets the whole scene; after that it is quicker.
-  game.level.falls = (game.level.falls || 0) + 1;
-  game.helpTime = game.level.falls > 1 ? 2.3 : HELP_TIME;
+  game.help = rescueScene(game, pit);
+  // The first fall on a page gets the whole calm scene; after that it is quicker.
+  level.falls = (level.falls || 0) + 1;
+  game.helpTime = level.falls > 1 ? 3.4 : HELP_TIME;
   setState(game, 'help');
+}
+
+// Who comes, and where. One friend comes on their own: the child of this page
+// (the brother on the last page). After a fall into a gap they walk to its edge
+// and pull Garabato back up; otherwise they come to where he sat down.
+function rescueScene(game, pit) {
+  const level = game.level;
+  const pl = level.player;
+  const fellAt = pl.x + pl.w / 2;
+  let who = level.def.friends?.[0]?.who || 'hermano';
+  if (who === heroOf(game)) who = 'hermano';
+  let x = level.safe.x, y = level.safe.y, dir = fellAt >= x + pl.w / 2 ? 1 : -1;
+  if (pit) {
+    // The edge of the ground he jumped from, a step back from the drop.
+    const cx = level.safe.x + pl.w / 2;
+    const piece = level.def.terrain.find((t) => {
+      const xs = t.points.map((q) => q.x);
+      return cx >= Math.min(...xs) - 4 && cx <= Math.max(...xs) + 4 && Math.abs(groundAt(toSegments(t.points), cx, level.safe.y + pl.h) - (level.safe.y + pl.h)) < 40;
+    });
+    if (piece) {
+      const ends = piece.points;
+      const edge = dir > 0 ? ends[ends.length - 1].x : ends[0].x;
+      if (Math.abs(edge - cx) < 400) {
+        const ex = edge - dir * 46;
+        x = ex - pl.w / 2;
+        y = groundAt(level.terrainSegs, ex, level.safe.y + pl.h) - pl.h;
+      }
+    }
+  }
+  return { x, y, dir, pit, who };
 }
 
 // After a fall, his brother gives Lucas his hand and he gets up at the last calm spot.
 function getUp(game) {
   const level = game.level;
   const pl = level.player;
-  Object.assign(pl, { x: level.safe.x, y: level.safe.y, vx: 0, vy: 0, knock: 0, invuln: game.easy ? 4 : 2.2, land: 0, pound: false, dash: 0 });
+  const spot = game.help || level.safe;
+  level.safe = { x: spot.x, y: spot.y };
+  Object.assign(pl, { x: spot.x, y: spot.y, vx: 0, vy: 0, knock: 0, invuln: game.easy ? 4 : 2.2, land: 0, pound: false, dash: 0, facing: spot.dir || 1 });
+  game.help = null;
   // Back on your feet with at least half the ink, so you are never stuck.
   level.ink = Math.max(level.ink, INK_MAX * 0.5);
   level.shots = [];
@@ -1024,11 +1059,11 @@ function renderPlaying(ctx, game, viewW) {
   const ease = 1 - Math.exp(-(game.frameDt || 0.016) * 5);
   // Camera: eases towards the player with a little look-ahead, at the same pace on any screen.
   const ahead = pl.face * vw * 0.08 + pl.vx * 0.15;
-  const focus = game.state === 'help' ? level.safe.x : pl.x;
+  const focus = game.state === 'help' ? (game.help || level.safe).x : pl.x;
   const target = Math.max(0, Math.min(focus - vw * 0.42 + ahead, level.def.width - vw));
   game.camX += (target - game.camX) * ease;
   if (level.def.width <= vw) game.camX = 0;
-  const focusY = game.state === 'help' ? level.safe.y : pl.y + pl.h / 2;
+  const focusY = game.state === 'help' ? (game.help || level.safe).y : pl.y + pl.h / 2;
   const targetY = Math.max(0, Math.min(focusY - vh * 0.6, WORLD_H - vh));
   game.camY = z === 1 ? 0 : (game.camY ?? targetY) + (targetY - (game.camY ?? targetY)) * ease;
   game.viewZoom = z;
@@ -1130,12 +1165,10 @@ function sceneLights(game, viewW) {
 }
 
 function drawHelp(ctx, game) {
-  // Only friends already met come to help (the brother is always there); a quicker
-  // scene plays the same animation faster.
-  const known = LEVELS.slice(0, game.levelIndex).flatMap((d) => (d.friends || []).map((f) => f.who))
-    .concat(game.level.friends.filter((f) => f.met).map((f) => f.who));
+  // A later fall plays the same calm scene a little faster.
   const speed = HELP_TIME / (game.helpTime || HELP_TIME);
-  drawHelpScene(ctx, game.level.safe, Math.min(HELP_TIME, game.stateTime * speed), HELP_TIME, game.time, game.arcade ? null : known);
+  const scene = game.help || { ...game.level.safe, dir: 1, pit: false, who: 'hermano' };
+  drawHelpScene(ctx, scene, Math.min(HELP_TIME, game.stateTime * speed), HELP_TIME, game.time);
 }
 
 export function togglePause(game) {

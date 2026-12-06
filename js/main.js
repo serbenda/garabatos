@@ -4,7 +4,7 @@ import {
   nextStoryPanel, nextScene, finishFace, clearFace, skipCredits, keepsakeImage, knowsMove,
   savedProgress, continueGame, startArcade, skipHelp,
 } from './game.js';
-import { loadAssets } from './assets.js';
+import { loadAssets, assetUrl } from './assets.js';
 import * as audio from './audio.js';
 import { t, getLang, setLang } from './i18n.js';
 
@@ -395,7 +395,7 @@ for (const who of ARCADE_KIDS) {
   const b = document.createElement('button');
   b.type = 'button';
   const im = document.createElement('img');
-  im.src = `assets/sprites/${who}-gestos-1.png`;
+  im.dataset.who = who;
   im.alt = '';
   b.append(im);
   b.addEventListener('click', (e) => {
@@ -410,6 +410,11 @@ for (const who of ARCADE_KIDS) {
 }
 document.getElementById('btn-arcade').addEventListener('click', (e) => {
   e.stopPropagation();
+  // Pictures are set when the picker opens, once the image fingerprints have loaded.
+  for (const im of kidsBox.querySelectorAll('img')) {
+    const src = assetUrl(`sprites/${im.dataset.who}-gestos-1.png`);
+    if (im.getAttribute('src') !== src) im.src = src;
+  }
   pick.hidden = false;
   kidsBox.querySelector('button')?.focus();
 });
