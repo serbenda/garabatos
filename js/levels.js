@@ -41,10 +41,12 @@ class Page {
     return x1;
   }
 
-  // Ground that climbs a cliff halfway: you walk `low` at the current height, then a wall up to `top`.
+  // A high ledge: you walk `low` at the current height, then the way on is a platform up at `top`,
+  // over a hole. (A floating platform reads better than a tall block of earth.)
   cliff(low, top, len, amp = 10) {
     const x1 = this.x;
-    this.terrain.push({ style: 'ground', points: [...hills(x1, x1 + low, this.y, amp, 1), p(x1 + low + 4, top), p(x1 + low + len, top)] });
+    this.terrain.push({ style: 'ground', points: hills(x1, x1 + low, this.y, amp, 1) });
+    this.terrain.push({ style: 'cloud', points: [p(x1 + low + 50, top), p(x1 + low + len, top)] });
     this.x += low + len;
     this.y = top;
     return x1 + low;
