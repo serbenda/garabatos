@@ -5,7 +5,7 @@ import * as draw from './draw.js';
 import * as fx from './fx.js';
 import * as finale from './finale.js';
 import * as film from './scenes.js';
-import { t as tx } from './i18n.js';
+import { t as tx, tr } from './i18n.js';
 import { makeFriends, updateFriends, drawFriends, drawHelpScene, drawKid } from './friends.js';
 import { arcadePage } from './arcade.js';
 import { setHero } from './hero.js';
@@ -393,6 +393,15 @@ export function endStroke(game, pointerId) {
     // Forgiving on purpose: enemies keep moving while you draw around them.
     const c = points.reduce((acc, p) => ({ x: acc.x + p.x / points.length, y: acc.y + p.y / points.length }), { x: 0, y: 0 });
     const radius = points.reduce((acc, p) => acc + dist(p, c), 0) / points.length;
+    // With every friend's colour, a circle round the Blot is the rainbow bubble.
+    const boss = level.finale?.phase === 'circle' && level.enemies.find((e) => e.boss && e.state === 'alive');
+    if (boss) {
+      const center = { x: boss.x + boss.w / 2, y: boss.y + boss.h / 2 };
+      if (pointInPolygon(center, points) || dist(center, c) <= radius + boss.w * 0.9) {
+        remember(game, points, bbox(points));
+        return rainbowBubble(game, boss);
+      }
+    }
     const caught = level.enemies.filter((e) => {
       if (e.state !== 'alive' || e.boss) return false;
       const center = { x: e.x + e.w / 2, y: e.y + e.h / 2 };
@@ -664,6 +673,12 @@ function stepPlaying(game, dt) {
   // Little ones mode: monsters move more slowly.
   updateEnemies(game, game.easy ? dt * 0.55 : dt);
   updateFriends(game, dt, (f) => {
+    if (f.ring && level.finale && !level.finale.colors.includes(f.ring)) {
+      level.finale.colors.push(f.ring);
+      sparkle(game, f.x, f.y - 60, f.ring, 26);
+      react(pl, 'cheer', 1.2);
+      return;
+    }
     sparkle(game, f.x, f.y - 60, '#f7d04a', 22);
     const move = pageMove(game);
     if (move && !level.learnedAt) {
@@ -840,6 +855,7 @@ function updateMoth(game, e, dt, dx, dy, pcx, pcy) {
 function updateBlot(game, e, dt, dx, dy, level) {
   if (e.mode === 'tired') {
     e.vx = 0;
+    if (level.finale?.rainbow) { e.y -= 38 * dt; e.x += Math.sin(e.t * 2) * 12 * dt; return; }
     stepBody(e, dt, level.segments);
     return;
   }
@@ -929,19 +945,66 @@ function knockBack(game, dir) {
   game.sfx('land');
 }
 
-// Last page: block three ink balls with your own lines and the Blot gives up.
+// Last page, in two parts. First, block three ink balls with your own lines.
+// Then your friends come running into the castle: touch each one and they give you their colour.
+// With the whole rainbow, draw a circle around the Blot: everyone's colours make one big bubble.
+export const FRIEND_RING = [
+  { who: 'hermano', color: '#8a5cd6', dx: 60 },
+  { who: 'amiga1', color: '#e8505b', dx: 200 },
+  { who: 'amiga3', color: '#f39a2e', dx: 335, y: 300 },
+  { who: 'amiga4', color: '#f5d33a', dx: 650, y: 200 },
+  { who: 'amiga5', color: '#4fbf6a', dx: 880, y: 290 },
+  { who: 'amigo2', color: '#4a8fe0', dx: 1260, y: 250 },
+];
+
+function friendsArrive(game) {
+  const level = game.level;
+  const f = level.finale;
+  const arena = level.def.arena ?? 0;
+  f.phase = 'friends';
+  f.t = 0;
+  f.colors = [];
+  level.shots = [];
+  game.sfx('portal');
+  for (const r of FRIEND_RING) {
+    const x = arena + r.dx;
+    const y = groundAt(level.terrainSegs, x, r.y || 440);
+    let kid = level.friends.find((k) => k.who === r.who);
+    if (!kid) {
+      kid = { who: r.who, t: Math.random() * 6 };
+      level.friends.push(kid);
+    }
+    Object.assign(kid, { x, y, met: false, talk: 0, demo: null, shift: 0, gift: null, ring: r.color });
+    sparkle(game, x, y - 50, r.color, 18);
+  }
+}
+
+function rainbowBubble(game, boss) {
+  const level = game.level;
+  const f = level.finale;
+  f.phase = 'tired';
+  f.t = 0;
+  f.rainbow = true;
+  boss.mode = 'tired';
+  setAnim(boss, 'hurt');
+  level.shots = [];
+  game.sfx('capture');
+  game.shake = 0.3;
+  for (const kid of level.friends) kid.talk = 3.2;
+  for (const r of FRIEND_RING) sparkle(game, boss.x + boss.w / 2, boss.y + boss.h / 2, r.color, 10);
+}
+
 function updateFinale(game, dt) {
   const f = game.level.finale;
   f.t += dt;
   const boss = game.level.enemies.find((e) => e.boss);
   if (f.phase === 'fight' && f.blocked >= 3 && boss) {
-    f.phase = 'tired';
+    friendsArrive(game);
+  } else if (f.phase === 'friends' && f.colors.length >= FRIEND_RING.length) {
+    f.phase = 'circle';
     f.t = 0;
-    boss.mode = 'tired';
-    setAnim(boss, 'hurt');
-    game.level.shots = [];
-    game.sfx('die');
-  } else if (f.phase === 'tired' && f.t > 2.4) {
+    game.sfx('springMade');
+  } else if (f.phase === 'tired' && f.t > (f.rainbow ? 3.4 : 2.4)) {
     f.phase = 'done';
     if (film.hasFilm()) playFilm(game, film.finaleBattle(), { state: 'redraw' });
     else setState(game, 'blank');
@@ -1145,6 +1208,10 @@ function renderPlaying(ctx, game, viewW) {
   if (level.wizard) draw.wizard(ctx, level.wizard, level.color ?? 1, game.time);
   if (game.state !== 'help') drawFriends(ctx, game, game.time);
   for (const e of level.enemies) draw.enemy(ctx, e, game.time);
+  if (level.finale?.rainbow) {
+    const boss = level.enemies.find((e) => e.boss);
+    if (boss) draw.rainbowBubble(ctx, boss, level.finale.t, FRIEND_RING.map((r) => r.color));
+  }
   for (const s of level.shots) draw.inkShot(ctx, s, game.time);
   if (game.state === 'help') drawHelp(ctx, game);
   else if (pl.invuln <= 0 || Math.floor(game.time * 12) % 2 === 0) draw.player(ctx, pl, game.time);
@@ -1172,6 +1239,16 @@ function renderPlaying(ctx, game, viewW) {
   if (game.stateTime < 2.2 && game.state === 'playing') draw.pageTitle(ctx, viewW, level.def, game.stateTime);
   if (learn && level.learnedAt && game.state === 'playing') {
     draw.moveCard(ctx, viewW, learn, game.time - level.learnedAt - 0.6, game.touch, friendKind(level));
+  }
+  const fin = level.finale;
+  if (fin && (fin.phase === 'friends' || fin.phase === 'circle') && game.state === 'playing') {
+    draw.friendColors(ctx, viewW, FRIEND_RING.map((r) => r.color), fin.colors, game.time);
+    if (fin.t < 4) {
+      const msg = fin.phase === 'friends'
+        ? tr({ es: '¡Han venido tus amigos! Toca a cada uno', en: 'Your friends are here! Touch each one' })
+        : tr({ es: '¡Todos juntos! Rodea al Borrón con un círculo', en: 'All together! Draw a circle round the Blot' });
+      draw.banner(ctx, viewW, msg, Math.min(fin.t, 4 - fin.t));
+    }
   }
   if (game.state === 'paused') draw.banner(ctx, viewW, tx(game.touch ? 'pauseTouch' : 'pause'), 1);
   if (game.state === 'pageTurn') draw.pageTurn(ctx, viewW, game.stateTime / 1.4);

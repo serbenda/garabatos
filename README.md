@@ -35,7 +35,7 @@ Cada página dura al menos un minuto y está hecha por tramos: el poder que ense
 3. **La Torre de las Estrellas**: planear con la capa sobre grandes vacíos y el remolino para subir.
 4. **Las Islas del Cielo**: impulso de estrella para atravesar **zarzales** y el dragón arcoíris.
 5. **El Bosque de las Sombras**: salto bomba sobre las **piedras rúnicas** que abren **puertas de piedra**.
-6. **El Castillo del Borrón**: supersalto para subir al castillo y el Borrón en persona.
+6. **El Castillo del Borrón**: supersalto para subir al castillo y el Borrón en persona. Primero frenas tres bolas de tinta con rayas; entonces llegan **tus amigos**: tócalos uno a uno y cada uno te da su color. Con el arcoíris completo, rodea al Borrón con un círculo: los colores de todos forman una **burbuja arcoíris** que se lo lleva.
 
 `npm test` comprueba que cada página se puede cruzar con los poderes que tienes en ella, que sin su poder nuevo no se pasa y que es larga. Para revisar una página nueva: `node tools/reach.mjs`.
 

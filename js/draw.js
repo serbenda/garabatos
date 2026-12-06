@@ -781,6 +781,53 @@ export function runeStone(ctx, sw, time) {
   }
 }
 
+// The friends' rainbow: one ring of colour for each friend, round the Blot as it floats away.
+export function rainbowBubble(ctx, boss, t, colors) {
+  const cx = boss.x + boss.w / 2, cy = boss.y + boss.h / 2;
+  const grow = Math.min(1, t / 0.6);
+  const r = (Math.max(boss.w, boss.h) * 0.75 + 14) * (0.6 + grow * 0.4);
+  glow(ctx, cx, cy, r * 1.5, 'rgba(255, 245, 220, 1)', 0.35);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.lineWidth = 5;
+  colors.forEach((c, i) => {
+    ctx.strokeStyle = c;
+    ctx.globalAlpha = 0.85;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r - i * 5, -Math.PI * 0.95 + t * 0.6, Math.PI * 1.05 + t * 0.6);
+    ctx.stroke();
+  });
+  ctx.globalAlpha = 0.7;
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.ellipse(cx - r * 0.45, cy - r * 0.5, r * 0.14, r * 0.08, -0.6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+}
+
+// The colours the friends have given you, as little paint drops at the top of the screen.
+export function friendColors(ctx, viewW, colors, got, time) {
+  const n = colors.length, gap = 34;
+  const x0 = viewW / 2 - ((n - 1) * gap) / 2;
+  ctx.fillStyle = 'rgba(253, 248, 236, 0.9)';
+  roundRect(ctx, x0 - 26, 62, (n - 1) * gap + 52, 40, 14);
+  ctx.fill();
+  colors.forEach((c, i) => {
+    const x = x0 + i * gap, y = 82;
+    const has = got.includes(c);
+    if (has) glow(ctx, x, y, 18, c, 0.5 + Math.sin(time * 4 + i) * 0.15);
+    ctx.fillStyle = has ? c : 'rgba(120, 110, 140, 0.25)';
+    ctx.strokeStyle = PEN;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x, y, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  });
+}
+
 // Hints are little parchment scrolls with golden edges, like the rest of the storybook.
 export function hints(ctx, list, touch = false, time = 0) {
   for (const h of list) {

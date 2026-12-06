@@ -465,6 +465,8 @@ function page5() {
 }
 
 // ---------- Last page: the super jump on the way up to the castle, then the Blot ----------
+// Against the Blot: block three ink balls with lines, then gather a colour from each friend
+// and draw a circle round it together (see updateFinale in js/game.js).
 function page6() {
   const pg = new Page();
   pg.ground(700, 10, 1);
@@ -490,6 +492,10 @@ function page6() {
   const arena = pg.x;
   pg.terrain.push({ style: 'ground', points: [p(arena, 440), p(arena + 460, 436), p(arena + 960, 440), p(arena + 1560, 440)] });
   pg.terrain.push({ style: 'cloud', points: [p(arena + 560, 200), p(arena + 740, 200)] });
+  // Where the friends wait at the end (see FRIEND_RING in js/game.js).
+  pg.terrain.push({ style: 'island', points: [p(arena + 250, 300), p(arena + 420, 300)] });
+  pg.terrain.push({ style: 'island', points: [p(arena + 800, 290), p(arena + 960, 290)] });
+  pg.terrain.push({ style: 'island', points: [p(arena + 1180, 250), p(arena + 1340, 250)] });
   pg.x = arena + 1500;
   pg.star(arena + 760, 350); pg.star(arena + 650, 150);
   pg.drop(arena + 360, 390); pg.drop(arena + 660, 390); pg.drop(arena + 510, 300);
@@ -497,6 +503,7 @@ function page6() {
   pg.hint({ x: arena + 530, y: 230, shape: 'line', text: { es: 'Frena su tinta con una raya', en: 'Block its ink with a line' } });
   pg.hint({ x: arena + 530, y: 280, text: { es: 'Aquí no se pierde: ¡inténtalo!', en: 'You can\'t lose here: give it a try!' } });
   return pg.done({
+    arena,
     name: { es: 'Última página', en: 'Last page' },
     title: { es: 'El Castillo del Borrón', en: "The Blot's Castle" },
     world: 'castillo',

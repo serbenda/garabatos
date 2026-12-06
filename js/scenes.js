@@ -21,7 +21,7 @@ const LINES = {
   4: { es: 'Pero algo estaba borrando sus colores.', en: 'But something was erasing its colours.' },
   5: { es: 'De su arcoíris nació una lucecita: Chispa.', en: 'From his rainbow, a little light was born: Chispa.' },
   6: { es: '«Solo un niño que dibuja puede devolverle los colores.»', en: '“Only a child who draws can bring its colours back.”' },
-  7: { es: 'Y {name} saltó dentro del libro, a Garabatia.', en: 'And {name} jumped into the book, into Garabatia.' },
+  7: { es: 'Y {name} saltó dentro del libro, a Garabatia, con todos sus amigos. Pero el Borrón sopló y los repartió por las páginas.', en: 'And {name} jumped into the book, into Garabatia, with all his friends. But the Blot blew, and scattered them across the pages.' },
   8: { es: 'El Borrón se había llevado el rojo del bosque.', en: "The Blot had taken the forest's red." },
   9: { es: '¡El rojo ha vuelto!', en: 'The red is back!' },
   10: { es: 'Ella siempre iba delante: la más valiente.', en: 'She always led the way: the bravest of all.' },
