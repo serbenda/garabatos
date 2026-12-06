@@ -670,7 +670,7 @@ export function thorns(ctx, th) {
 }
 
 // Hints are little parchment scrolls with golden edges, like the rest of the storybook.
-export function hints(ctx, list, touch = false) {
+export function hints(ctx, list, touch = false, time = 0) {
   for (const h of list) {
     const label = tr(touch && h.touch ? h.touch : h.text);
     ctx.font = `18px ${FONT}`;
@@ -705,7 +705,64 @@ export function hints(ctx, list, touch = false) {
     }
     star5(ctx, x + 16, y + hh / 2, 6, '#e0a020');
     text(ctx, label, h.x + 4, h.y, 18, '#4a3a78', 'left');
+    // For children who can't read yet: a ghost finger draws the shape under the scroll.
+    if (h.shape) shapeGhost(ctx, h.shape, x + Math.min(w, 220) / 2, y + hh + 52, time);
   }
+}
+
+// Each shape as a list of points in a ~90×70 box around its middle.
+const SHAPES = (() => {
+  const arc = [], circle = [], spiral = [], heart = [];
+  for (let i = 0; i <= 24; i++) {
+    const a = Math.PI + (i / 24) * Math.PI;
+    arc.push({ x: Math.cos(a) * 45, y: 20 + Math.sin(a) * 38 });
+  }
+  for (let i = 0; i <= 32; i++) {
+    const a = (i / 32) * Math.PI * 2 - Math.PI / 2;
+    circle.push({ x: Math.cos(a) * 34, y: Math.sin(a) * 30 });
+  }
+  for (let i = 0; i <= 48; i++) {
+    const a = (i / 48) * Math.PI * 4.4, r = 4 + i * 0.7;
+    spiral.push({ x: Math.cos(a) * r, y: Math.sin(a) * r * 0.85 });
+  }
+  for (let i = 0; i <= 40; i++) {
+    const t = (i / 40) * Math.PI * 2;
+    heart.push({ x: 16 * Math.sin(t) ** 3 * 2.2, y: -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 2.2 });
+  }
+  const zigzag = [-40, -24, -8, 8, 24, 40].map((x, i) => ({ x: x * 0.5, y: 30 - i * 12 + (i % 2 ? -10 : 10) }));
+  return { line: arc, circle, spiral, heart, zigzag };
+})();
+
+function shapeGhost(ctx, shape, cx, cy, time) {
+  const pts = SHAPES[shape];
+  if (!pts) return;
+  const k = Math.min(1, ((time || 0) % 2.6) / 1.8);
+  const n = Math.max(1, Math.floor(k * (pts.length - 1)));
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.setLineDash([3, 7]);
+  ctx.strokeStyle = 'rgba(255, 250, 230, 0.55)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle = 'rgba(247, 208, 74, 0.95)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  for (let i = 0; i <= n; i++) (i ? ctx.lineTo(pts[i].x, pts[i].y) : ctx.moveTo(pts[i].x, pts[i].y));
+  ctx.stroke();
+  const tip = pts[n];
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.strokeStyle = 'rgba(74, 58, 120, 0.8)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(tip.x, tip.y, 9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
 }
 
 export function portal(ctx, p, time) {
@@ -935,7 +992,7 @@ export function stroke(ctx, s, time = 0) {
 export function liveStroke(ctx, points, time) {
   ctx.save();
   ctx.shadowColor = '#ffd36b';
-  ctx.shadowBlur = 14;
+  ctx.shadowBlur = 8;
   magicInk(ctx, points, time);
   ctx.restore();
   const tip = points[points.length - 1];
@@ -1892,9 +1949,7 @@ export function blotPeek(ctx, camX, viewW, color, time) {
   const y = 360 + color * 160 + Math.sin(time * 1.1) * 6;
   ctx.save();
   ctx.globalAlpha = a;
-  ctx.filter = 'blur(1.5px)';
   sprite(ctx, im, x, y, 150, Math.sin(time * 0.3) > 0);
-  ctx.filter = 'none';
   ctx.restore();
 }
 

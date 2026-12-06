@@ -159,6 +159,28 @@ body:not([data-dash="on"]) #btn-dash { display: none; }
   cursor: pointer;
 }
 
+/* Start the page again (touch screens, while playing): asks for a second tap. */
+#btn-restart {
+  position: fixed;
+  top: max(160px, env(safe-area-inset-top));
+  right: max(14px, env(safe-area-inset-right));
+  min-width: 40px;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 20px;
+  border: 2px solid #2b2f5c;
+  background: rgba(253, 248, 236, 0.8);
+  color: #2b2f5c;
+  font: bold 18px system-ui, sans-serif;
+  cursor: pointer;
+  display: none;
+}
+#btn-restart.confirm { background: #f7d04a; font-size: 14px; }
+@media (pointer: coarse) {
+  body[data-state="playing"] #btn-restart,
+  body[data-state="paused"] #btn-restart { display: block; }
+}
+
 #btn-lang {
   position: fixed;
   top: max(112px, env(safe-area-inset-top));

@@ -22,6 +22,9 @@ const DROP_INK = 25;
 const CAPTURE_REFUND = 10;
 const START_LIVES = 3;
 const SLOW_MOTION = 0.35;
+const MAX_STROKES = 24;
+const INK_FLOOR = 0.3;   // below this share, ink trickles back
+const INK_REGEN = 4;     // ink per second while low
 const SKY_TIME = 17;
 export const HELP_TIME = 3.4;
 const ACCEL = 1700;
@@ -188,6 +191,7 @@ function setState(game, state) {
 }
 
 export function startGame(game) {
+  if (film.hasFilm()) finale.forgetFace();
   game.lives = START_LIVES;
   game.album = [];
   game.face = null;
@@ -246,6 +250,8 @@ export function finishFace(game) {
   if (!finale.faceDone(game)) return false;
   game.sfx('portal');
   if (!wasGift && film.hasFilm()) playFilm(game, film.finaleReborn(), { state: 'sky' });
+  // The drawing for Lucas leads to the dedication, the last picture, then the page to keep.
+  else if (wasGift && film.hasFilm()) playFilm(game, film.dedication(), { state: 'keepsake' });
   else setState(game, wasGift ? 'keepsake' : 'ending');
   return true;
 }
@@ -268,8 +274,7 @@ function afterSky(game) {
 function afterCredits(game) {
   // The story is finished: next time it starts again from the beginning.
   clearProgress();
-  if (film.hasFilm()) playFilm(game, film.dedication(), { state: 'gift' });
-  else startGift(game);
+  startGift(game);
 }
 
 function startGift(game) {
@@ -296,6 +301,8 @@ export function beginStroke(game, worldPoint, pointerId) {
     return;
   }
   if (game.state !== 'playing' || game.level.ink <= 0) return;
+  // One drawing at a time: a second finger (or a palm) never wipes the one in progress.
+  if (game.drawing) return;
   game.drawing = { points: [worldPoint], pointerId };
 }
 
@@ -335,7 +342,7 @@ export function endStroke(game, pointerId) {
   if (kind === 'none') return;
   // Drawings learned later in the story: a spiral of wind and a heart that calls your friends.
   if ((game.allMoves || game.levelIndex >= WIND_PAGE) && isSpiral(points)) return makeWind(game, points);
-  if ((game.allMoves || game.levelIndex >= HEART_PAGE) && !level.heartUsed && isHeart(points)) return callFriends(game, points);
+  if ((game.allMoves || game.levelIndex >= HEART_PAGE) && !level.heartUsed && !(game.arcade && game.arcade.heartUsed) && isHeart(points)) return callFriends(game, points);
 
   const cost = pathLength(points) * INK_PER_PX;
   if (kind === 'loop') {
@@ -365,6 +372,8 @@ export function endStroke(game, pointerId) {
   const box = bbox(points);
   remember(game, points, box);
   level.strokes.push({ kind, points, segs: kind === 'line' ? toSegments(points) : [], box, squash: 0, cost });
+  // Keep the page light: the oldest drawing fades away once there are too many.
+  if (level.strokes.length > MAX_STROKES) level.strokes.shift();
   if (kind === 'spring') sparkle(game, (box.minX + box.maxX) / 2, box.minY, '#8a5cd6', 10);
   rebuildSegments(level);
   game.sfx(kind === 'spring' ? 'springMade' : 'lineMade');
@@ -381,8 +390,13 @@ function remember(game, points, box) {
 export function undoStroke(game) {
   if (game.state !== 'playing') return;
   const level = game.level;
-  const s = level.strokes.pop();
-  if (!s) return;
+  const pl = level.player;
+  // Never pull away the line Garabato is standing on: undo the newest other one instead.
+  const under = (st) => pl.onGround && st.box && pl.x + pl.w > st.box.minX && pl.x < st.box.maxX && Math.abs(pl.y + pl.h - st.box.minY) < 60;
+  let i = level.strokes.length - 1;
+  while (i >= 0 && under(level.strokes[i])) i -= 1;
+  if (i < 0) return;
+  const [s] = level.strokes.splice(i, 1);
   level.ink = Math.min(INK_MAX, level.ink + s.cost * 0.5);
   rebuildSegments(level);
 }
@@ -405,7 +419,7 @@ export function update(game, frameDt) {
       t -= dt;
       if (game.state !== 'playing') break;
     }
-  } else if (game.state === 'help' && game.stateTime > HELP_TIME) {
+  } else if (game.state === 'help' && game.stateTime > (game.helpTime || HELP_TIME)) {
     getUp(game);
   } else if (game.state === 'pageTurn' && game.stateTime > 1.4 && game.arcade) {
     nextArcadePage(game);
@@ -615,6 +629,7 @@ function stepPlaying(game, dt) {
   });
   updateColor(game, dt);
   updateChispa(game, dt);
+  if (level.ink < INK_MAX * INK_FLOOR) level.ink += INK_REGEN * dt;
   // Garabato gets bored if you leave him alone: he waves at you.
   const still = pl.onGround && pl.vx === 0 && !input.left && !input.right && !game.drawing;
   pl.idleT = still ? (pl.idleT || 0) + dt : 0;
@@ -895,6 +910,9 @@ function die(game, message) {
   const pl = game.level.player;
   splat(game, pl.x + pl.w / 2, pl.y + pl.h / 2);
   game.drawing = null;
+  // The first fall on a page gets the whole scene; after that it is quicker.
+  game.level.falls = (game.level.falls || 0) + 1;
+  game.helpTime = game.level.falls > 1 ? 2.3 : HELP_TIME;
   setState(game, 'help');
 }
 
@@ -902,7 +920,9 @@ function die(game, message) {
 function getUp(game) {
   const level = game.level;
   const pl = level.player;
-  Object.assign(pl, { x: level.safe.x, y: level.safe.y, vx: 0, vy: 0, knock: 0, invuln: game.easy ? 4 : 2.2, land: 0 });
+  Object.assign(pl, { x: level.safe.x, y: level.safe.y, vx: 0, vy: 0, knock: 0, invuln: game.easy ? 4 : 2.2, land: 0, pound: false, dash: 0 });
+  // Back on your feet with at least half the ink, so you are never stuck.
+  level.ink = Math.max(level.ink, INK_MAX * 0.5);
   level.shots = [];
   for (const e of level.enemies) {
     if (Math.abs(e.x - pl.x) < 320) {
@@ -964,8 +984,9 @@ export function render(ctx, game, viewW) {
   game.viewY = 0;
   if (game.state === 'title') {
     draw.titleScreen(ctx, viewW, game.time, game.easy, game.touch);
-    // Your friend from last time waits for you on the cover.
-    const face = finale.savedFace();
+    // Without the film, your friend from last time waits for you on the cover.
+    // With the film the Blot is never a friend: what you draw at the end is the new world.
+    const face = film.hasFilm() ? null : finale.savedFace();
     if (face) finale.friendBlot(ctx, viewW - 120, WORLD_H - 92 - Math.abs(Math.sin(game.time * 3)) * 6, 120, true, face);
     return;
   }
@@ -1020,7 +1041,7 @@ function renderPlaying(ctx, game, viewW) {
   draw.background(ctx, level.def.theme, game.camX, vw, game.levelIndex, game.time, level.def.width, level.def.world);
   ctx.save();
   ctx.translate(-game.camX, 0);
-  draw.hints(ctx, level.def.hints, game.touch);
+  draw.hints(ctx, level.def.hints, game.touch, game.time);
   if (learn && level.def.moveHint && level.learnedAt) {
     const h = draw.moveHint(learn);
     if (h) draw.hints(ctx, [{ ...level.def.moveHint, ...h }], game.touch);
@@ -1055,8 +1076,11 @@ function renderPlaying(ctx, game, viewW) {
   const lights = sceneLights(game, viewW);
   if (theme === 'lair') fx.lighting(ctx, viewW, 0.5, '#0c0620', lights);
   else fx.lighting(ctx, viewW, 0, '#000', lights);
-  fx.grade(ctx, theme, viewW);
-  fx.bloom(ctx, { forest: 0.3, clouds: 0.18, lair: 0.7 }[theme]);
+  // Phones skip the two full-screen passes: the paintings already carry the colour.
+  if (!game.touch) {
+    fx.grade(ctx, theme, viewW);
+    fx.bloom(ctx, { forest: 0.3, clouds: 0.18, lair: 0.7 }[theme]);
+  }
   draw.finish(ctx, viewW);
   if (game.drawing) draw.spellTint(ctx, viewW);
 
@@ -1094,7 +1118,8 @@ function sceneLights(game, viewW) {
   if (po) add(po.x, po.y - 50, 230, 'rgba(190, 140, 255, 0.4)');
   for (const d of level.drops) if (!d.taken) add(d.x, d.y, 80, 'rgba(160, 110, 255, 0.3)');
   for (const s of level.strokes) {
-    for (let i = 0; i < s.points.length; i += 6) add(s.points[i].x, s.points[i].y, 70, 'rgba(255, 200, 90, 0.18)');
+    const step = Math.max(6, Math.ceil(s.points.length / 3));
+    for (let i = 0; i < s.points.length; i += step) add(s.points[i].x, s.points[i].y, 90, 'rgba(255, 200, 90, 0.18)');
   }
   if (game.drawing && game.drawing.points.length) {
     const tip = game.drawing.points[game.drawing.points.length - 1];
@@ -1105,7 +1130,12 @@ function sceneLights(game, viewW) {
 }
 
 function drawHelp(ctx, game) {
-  drawHelpScene(ctx, game.level.safe, game.stateTime, HELP_TIME, game.time);
+  // Only friends already met come to help (the brother is always there); a quicker
+  // scene plays the same animation faster.
+  const known = LEVELS.slice(0, game.levelIndex).flatMap((d) => (d.friends || []).map((f) => f.who))
+    .concat(game.level.friends.filter((f) => f.met).map((f) => f.who));
+  const speed = HELP_TIME / (game.helpTime || HELP_TIME);
+  drawHelpScene(ctx, game.level.safe, Math.min(HELP_TIME, game.stateTime * speed), HELP_TIME, game.time, game.arcade ? null : known);
 }
 
 export function togglePause(game) {
@@ -1116,7 +1146,12 @@ export function togglePause(game) {
 export function restartPage(game) {
   if (game.state === 'playing' || game.state === 'paused') {
     game.stars = game.starsAtPage ?? game.stars;
-    startLevel(game, game.levelIndex);
+    if (game.arcade) {
+      game.arcade.score = game.arcade.base;
+      startArcadePageNow(game);
+    } else {
+      startLevel(game, game.levelIndex);
+    }
   }
 }
 
@@ -1433,6 +1468,7 @@ function callFriends(game, points) {
   const level = game.level;
   const b = bbox(points);
   level.heartUsed = true;
+  if (game.arcade) game.arcade.heartUsed = true;
   const kids = LEVELS.slice(0, game.arcade ? LEVELS.length : game.levelIndex + 1).flatMap((def) => (def.friends || []).map((f) => f.who))
     .filter((k) => k !== heroOf(game));
   game.friendsRun = { t: 0, kids, y: level.player.y + level.player.h };
@@ -1521,4 +1557,9 @@ function arcadeHit(game) {
     return;
   }
   getUp(game);
+}
+
+// A tap after the first second skips the friends' help scene.
+export function skipHelp(game) {
+  if (game.state === 'help' && game.stateTime > 1) getUp(game);
 }

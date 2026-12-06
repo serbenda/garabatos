@@ -41,7 +41,8 @@ export function arcadePage(n, seed) {
   const pick = (list) => list[Math.floor(rnd() * list.length)];
   const between = (a, b) => a + rnd() * (b - a);
   const [world, theme, story, walker, flyer] = WORLDS[n % WORLDS.length];
-  const hard = Math.min(1, n / 6);
+  // Keeps getting a little harder; gaps stay jumpable with a dash.
+  const hard = Math.min(1.6, n / 6);
   const width = Math.round(3000 + hard * 1200);
   const terrain = [], movers = [], stars = [], drops = [], enemies = [];
   const cloudy = world === 'torre' || world === 'islas';
@@ -55,8 +56,9 @@ export function arcadePage(n, seed) {
     const x1 = x, x2 = x + len;
     terrain.push({ style: 'ground', points: hills(x1, x2, y, between(8, 26), 1) });
     // Something to do on it: a monster, stars, an ink drop.
-    if (len > 300 && rnd() < 0.35 + hard * 0.4) {
-      enemies.push({ kind: walker, x: x1 + len / 2, y: y - 70, minX: x1 + 20, maxX: x2 - 20 });
+    // Monsters keep away from both edges, so a landing is always safe.
+    if (len > 360 && rnd() < Math.min(0.9, 0.35 + hard * 0.4)) {
+      enemies.push({ kind: walker, x: x1 + len / 2, y: y - 70, minX: x1 + 150, maxX: x2 - 150 });
     }
     if (rnd() < 0.6) stars.push(p(x1 + len * between(0.3, 0.7), y - between(90, 140)));
     if (rnd() < 0.35) stars.push(p(x1 + len * between(0.3, 0.7), y - 215)); // needs the double jump
@@ -67,7 +69,7 @@ export function arcadePage(n, seed) {
   while (x < width - 800) {
     const kind = pick(cloudy ? ['gap', 'clouds', 'clouds', 'mover', 'step'] : ['gap', 'gap', 'step', 'clouds', 'mover']);
     if (kind === 'gap') {
-      x += Math.round(between(110, 170 + hard * 130));
+      x += Math.round(Math.min(300, between(110, 170 + hard * 130)));
       y = Math.max(300, Math.min(440, y + pick([-60, 0, 0, 40, 60])));
       groundPiece(Math.round(between(320, 620)));
     } else if (kind === 'step') {
@@ -77,7 +79,7 @@ export function arcadePage(n, seed) {
       const top = Math.max(260, y - up), x2 = mid + Math.round(between(260, 420));
       terrain.push({ style: 'ground', points: [...hills(x1, mid, y, 10, 1), p(mid + 4, top), p(x2, top)] });
       if (rnd() < 0.5) stars.push(p((mid + x2) / 2, top - 120));
-      if (rnd() < 0.4 + hard * 0.3) enemies.push({ kind: walker, x: (mid + x2) / 2, y: top - 70, minX: mid + 20, maxX: x2 - 20 });
+      if (x2 - mid > 340 && rnd() < Math.min(0.85, 0.4 + hard * 0.3)) enemies.push({ kind: walker, x: (mid + x2) / 2, y: top - 70, minX: mid + 140, maxX: x2 - 140 });
       y = top;
       x = x2;
     } else if (kind === 'clouds') {
