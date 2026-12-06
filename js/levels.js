@@ -65,8 +65,12 @@ export const LEVELS = [
     terrain: [
       { style: 'ground', points: hills(-60, 900, 440, 40, 2) },
       { style: 'cloud', points: [p(560, 250), p(740, 250)] },
-      { style: 'ground', points: [...hills(1300, 1600, 440, 25, 1), p(1700, 330), p(2000, 330), p(2100, 440), p(2300, 440)] },
-      { style: 'ground', points: [p(2480, 230), p(2700, 222), p(2900, 230)] },
+      { style: 'ground', points: hills(1300, 2300, 440, 14, 1) },
+      // The rainbow stone arch stands on the valley floor; you walk on its grassy top.
+      { style: 'arch', ground: 440, points: [p(1760, 330), p(1950, 330)] },
+      // Two little flower islands, reached on the cloud that rises.
+      { style: 'island', points: [p(2470, 240), p(2650, 240)] },
+      { style: 'island', points: [p(2730, 215), p(2900, 215)] },
       { style: 'ground', points: hills(3000, 3660, 440, 30, 1) },
     ],
     movers: [
@@ -74,12 +78,11 @@ export const LEVELS = [
       { x: 2330, y: 420, w: 110, dx: 0, dy: -200, period: 5 },
     ],
     thorns: [],
-    stars: [p(200, 330), p(650, 200), p(700, 120), p(1060, 300), p(1850, 230), p(2385, 150), p(2700, 120), p(3300, 330), p(3450, 300)],
+    stars: [p(200, 330), p(650, 200), p(700, 120), p(1060, 300), p(1855, 250), p(2560, 150), p(2815, 120), p(3300, 330), p(3450, 300)],
     drops: [p(450, 360), p(1450, 370), p(2200, 380), p(3150, 370)],
     enemies: [
-      { kind: 'tinterito', x: 2700, y: 160, minX: 2560, maxX: 2840 },
       { kind: 'polilla', x: 2150, y: 250, range: 80 },
-      { kind: 'goteron', x: 1850, y: 270, minX: 1760, maxX: 1980 },
+      { kind: 'goteron', x: 2100, y: 370, minX: 2020, maxX: 2240 },
       { kind: 'goteron', x: 1500, y: 370, minX: 1450, maxX: 1590 },
       { kind: 'goteron', big: true, x: 3250, y: 330, minX: 3060, maxX: 3440 },
     ],

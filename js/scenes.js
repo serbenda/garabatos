@@ -15,7 +15,7 @@ export const RAINBOW = ['#e8584f', '#f39a3c', '#f5cf45', '#6cc36a', '#4f9be0', '
 // Subtitles. {name} is the hero's name inside the story (Garabato / Scribble);
 // Lucas is named only at the end.
 const LINES = {
-  1: { es: 'Había una vez un niño que lo llenaba todo de colores…', en: 'Once upon a time there was a boy who filled everything with colour…' },
+  1: { es: 'Había una vez un niño rubio que lo llenaba todo de colores… Sus amigos le llamaban {name}.', en: 'Once upon a time there was a fair-haired boy who filled everything with colour… His friends called him {name}.' },
   2: { es: 'Una noche de tormenta, encontró un libro sin nombre.', en: 'One stormy night, he found a book with no name.' },
   3: { es: 'Y el libro… se abrió.', en: 'And the book… opened.' },
   4: { es: 'Pero algo estaba borrando sus colores.', en: 'But something was erasing its colours.' },
