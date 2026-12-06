@@ -425,6 +425,7 @@ function paintedGround(ctx, pts, theme, strip) {
 export function terrain(ctx, t, theme, world = null) {
   const pts = t.points;
   if (t.style === 'island') return islandPlatform(ctx, pts, world);
+  if (t.style === 'arch') return archPlatform(ctx, pts, t.ground || 440);
   if (t.style === 'cloud') return cloudPlatform(ctx, pts, world);
   const strip = groundStrip(theme, world);
   if (strip) return paintedGround(ctx, pts, theme, strip);
@@ -525,20 +526,35 @@ function platformImage(world, width) {
   return long || short;
 }
 
-// A painted floating island of earth and roots, stretched to the walkable span.
-// The grass top of the painting sits exactly on the line you walk on.
-const ISLAND_TOP = 0.07; // share of the painting above its grass line
+// A painted floating island for each world, stretched to the walkable span.
+// [painting, share of the painting above its grass line (measured)], so the grass sits
+// exactly on the line you walk on.
+const ISLAND_ART = {
+  bosque: ['plat-bosque-3', 0.047],
+  valle: ['plat-valle-4', 0.185],
+  islas: ['plat-islas-3', 0.189],
+  sombras: ['plat-sombras-3', 0.056],
+  torre: ['plat-torre-3', 0.027],
+};
 function islandPlatform(ctx, pts, world) {
   const x1 = pts[0].x, x2 = pts[pts.length - 1].x, y = pts[0].y;
-  const im = img(`plat-${world || 'bosque'}-3`) || img('plat-bosque-3');
+  const [name, top] = ISLAND_ART[world] || ISLAND_ART.bosque;
+  const im = img(name);
   if (!im) return cloudPlatform(ctx, pts, world);
   const w = (x2 - x1) * 1.12;
   const h = (im.height / im.width) * w;
-  ctx.fillStyle = 'rgba(30, 20, 40, 0.12)';
-  ctx.beginPath();
-  ctx.ellipse((x1 + x2) / 2, y + h * 0.95, w * 0.3, 8, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.drawImage(im, (x1 + x2) / 2 - w / 2, y - h * ISLAND_TOP, w, h);
+  ctx.drawImage(im, (x1 + x2) / 2 - w / 2, y - h * top, w, h);
+}
+
+// The valley's rainbow stone arch: it stands on the ground, and you walk on its grassy top.
+const ARCH_TOP = 0.033;
+function archPlatform(ctx, pts, ground) {
+  const x1 = pts[0].x, x2 = pts[pts.length - 1].x, y = pts[0].y;
+  const im = img('plat-valle-3');
+  if (!im) return cloudPlatform(ctx, pts, 'valle');
+  const h = (ground - y + 6) / (1 - ARCH_TOP);
+  const w = (im.width / im.height) * h;
+  ctx.drawImage(im, (x1 + x2) / 2 - w / 2, y - h * ARCH_TOP, w, h);
 }
 
 function cloudPlatform(ctx, pts, world = null) {
