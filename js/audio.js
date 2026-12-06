@@ -209,6 +209,12 @@ SONGS.lucasFull = { bpm: 76, chords: THEME_CHORDS, theme: true, full: true, root
 
 let song = null, nextTime = 0, step = 0, casting = false, melody = 2;
 
+// While the wizard reads, the music steps back.
+export function duckMusic(on) {
+  if (!ac || !musicBus) return;
+  musicBus.gain.setTargetAtTime(on ? 0.12 : 0.32, ac.currentTime, 0.25);
+}
+
 export function setMusic(name) {
   if (!ac) return;
   const next = SONGS[name] || null;

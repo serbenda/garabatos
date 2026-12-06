@@ -8,6 +8,7 @@ import * as film from './scenes.js';
 import { t as tx, tr } from './i18n.js';
 import { makeFriends, updateFriends, drawFriends, drawHelpScene, drawKid } from './friends.js';
 import { arcadePage } from './arcade.js';
+import { narrate, stopNarration, isNarrating } from './narrator.js';
 import { setHero } from './hero.js';
 
 export const WORLD_H = 540;
@@ -223,12 +224,14 @@ export function startGame(game) {
 function playFilm(game, scenes, after) {
   game.scenes = scenes.filter((s) => s.img || s.title);
   game.sceneIndex = 0;
+  game.narrated = -1;
   game.filmAfter = after;
   if (!game.scenes.length) return afterFilm(game);
   setState(game, 'film');
 }
 
 function afterFilm(game) {
+  stopNarration();
   const a = game.filmAfter || {};
   game.scenes = null;
   if (a.level !== undefined) startLevel(game, a.level);
@@ -482,7 +485,13 @@ export function update(game, frameDt) {
       playFilm(game, [...film.chapterOutro(game.levelIndex), ...film.chapterIntro(next)], next < LEVELS.length ? { level: next } : { state: 'win' });
     } else if (next < LEVELS.length) startLevel(game, next);
     else setState(game, 'win');
-  } else if (game.state === 'film' && game.scenes && game.stateTime > game.scenes[game.sceneIndex].time) {
+  } else if (game.state === 'film' && game.scenes && game.narrated !== game.sceneIndex) {
+    // Each picture: the wizard reads its line.
+    game.narrated = game.sceneIndex;
+    const sc = game.scenes[game.sceneIndex];
+    if (sc && sc.line && sc.n) narrate(sc.n, sc.line);
+    else stopNarration();
+  } else if (game.state === 'film' && game.scenes && game.stateTime > game.scenes[game.sceneIndex].time && !isNarrating()) {
     nextScene(game);
   } else if (game.state === 'blank' && game.stateTime > 1.6) {
     finale.startRedraw(game);

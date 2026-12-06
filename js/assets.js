@@ -6,6 +6,10 @@ const images = {};
 // so browsers that kept the old one download it again.
 let versions = {};
 
+export function hasAsset(file) {
+  return Boolean(versions[file]);
+}
+
 export function assetUrl(file) {
   const v = versions[file];
   return v && /^[0-9a-f]+$/.test(v) ? `assets/${file}?v=${v}` : `assets/${file}`;
