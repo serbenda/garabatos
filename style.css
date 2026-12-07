@@ -195,73 +195,8 @@ body:not([data-dash="on"]) #btn-dash { display: none; }
   cursor: pointer;
 }
 
-#btn-easy {
-  position: fixed;
-  top: max(160px, env(safe-area-inset-top));
-  right: max(14px, env(safe-area-inset-right));
-  min-width: 40px;
-  height: 40px;
-  padding: 0 12px;
-  border-radius: 20px;
-  border: 2px solid #2b2f5c;
-  background: rgba(253, 248, 236, 0.8);
-  color: #2b2f5c;
-  font: bold 13px system-ui, sans-serif;
-  cursor: pointer;
-}
-/* Play together: one moves Garabato, the other draws. Same look as the little-ones button. */
-#btn-together {
-  position: fixed;
-  top: calc(max(160px, env(safe-area-inset-top)) + 50px);
-  right: max(14px, env(safe-area-inset-right));
-  min-width: 40px;
-  height: 40px;
-  padding: 0 12px;
-  border-radius: 20px;
-  border: 2px solid #2b2f5c;
-  background: rgba(253, 248, 236, 0.8);
-  color: #2b2f5c;
-  font: bold 13px system-ui, sans-serif;
-  cursor: pointer;
-}
-#btn-together[aria-pressed="true"] { background: #b9e6a8; border-color: #3f7a2e; }
-body:not([data-state="title"]) #btn-together { visibility: hidden; }
-#btn-together:focus-visible { outline: 3px solid #fbf6ea; outline-offset: 2px; }
 
-#btn-continue {
-  position: fixed;
-  top: calc(max(160px, env(safe-area-inset-top)) + 100px);
-  right: max(14px, env(safe-area-inset-right));
-  max-width: 46vw;
-  min-height: 48px;
-  padding: 6px 20px;
-  border-radius: 24px;
-  border: 3px solid #b8860b;
-  background: #f7d04a;
-  color: #2b2f5c;
-  font: 19px "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
-  cursor: pointer;
-  box-shadow: 0 4px 0 rgba(120, 80, 10, 0.35);
-}
-#btn-continue[hidden],
-body:not([data-state="title"]) #btn-continue { display: none; }
-#btn-continue:focus-visible { outline: 3px solid #26346e; outline-offset: 3px; }
 
-#btn-arcade {
-  position: fixed;
-  bottom: max(18px, env(safe-area-inset-bottom));
-  right: max(18px, env(safe-area-inset-right));
-  height: 44px;
-  padding: 0 20px;
-  border-radius: 22px;
-  box-shadow: 0 3px 0 rgba(40, 30, 80, 0.35);
-  border: 2px solid #2b2f5c;
-  background: #b9a6f0;
-  color: #2b2f5c;
-  font: bold 14px system-ui, sans-serif;
-  cursor: pointer;
-}
-body:not([data-state="title"]) #btn-arcade { display: none; }
 
 #btn-home {
   position: fixed;
@@ -338,10 +273,7 @@ body:not([data-state="arcadeOver"]) #btn-home { display: none; }
   #arcade-pick { gap: 10px; }
 }
 
-#btn-easy[aria-pressed="true"] { background: #f7d04a; border-color: #b8860b; }
-body:not([data-state="title"]) #btn-easy { visibility: hidden; }
 
-#btn-easy:focus-visible,
 #btn-lang:focus-visible,
 #btn-sound:focus-visible,
 #touch-controls button:focus-visible {
@@ -461,3 +393,142 @@ body:not([data-state="playing"]) #touch-controls { visibility: hidden; }
   pointer-events: none;
 }
 body:not([data-state="title"]) #build-tag { display: none; }
+
+/* ---------- cover menu ----------
+   A page of the storybook resting on the cover, on the same watercolour paper as the
+   character sheet, inked in warm brown like the paintings, with Chispa perched on its corner.
+   Landscape: on the right, over the sky and the rainbows. Upright: under the picture. */
+#title-menu {
+  --ink: #5a3b22;
+  position: fixed;
+  right: max(22px, env(safe-area-inset-right));
+  /* Just under the title's line, growing downwards. */
+  top: max(118px, 30%);
+  width: min(330px, 40vw);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 16px 12px;
+  /* Hand-cut, not machine-round. */
+  border-radius: 26px 18px 24px 20px / 20px 26px 18px 24px;
+  background: url("assets/ui/papel.jpg") center / cover, #f7ead2;
+  border: 2px solid var(--ink);
+  box-shadow:
+    inset 0 0 26px rgba(150, 100, 45, 0.35),
+    inset 0 0 3px rgba(90, 59, 34, 0.5),
+    0 12px 30px rgba(25, 18, 50, 0.4);
+}
+#menu-chispa {
+  position: absolute;
+  top: -38px;
+  right: 8px;
+  width: 64px;
+  transform: scaleX(-1);
+  pointer-events: none;
+  filter: drop-shadow(0 0 10px rgba(255, 220, 140, 0.9));
+  animation: chispa-float 3.2s ease-in-out infinite;
+}
+@keyframes chispa-float {
+  0%, 100% { transform: scaleX(-1) translateY(0) rotate(-4deg); }
+  50% { transform: scaleX(-1) translateY(-6px) rotate(3deg); }
+}
+@media (prefers-reduced-motion: reduce) { #menu-chispa { animation: none; } }
+body:not([data-state="title"]) #title-menu { display: none; }
+#title-menu button { cursor: pointer; color: var(--ink); }
+#title-menu button[hidden] { display: none; }
+/* Painted buttons: a wash of colour over the same paper, inked edge, a little wobble. */
+.menu-main, .menu-second, .menu-toggle {
+  border: 2px solid var(--ink);
+  border-radius: 24px 30px 26px 28px / 28px 24px 30px 26px;
+  background-blend-mode: multiply;
+  background-size: cover;
+}
+.menu-main {
+  min-height: 56px;
+  padding: 6px 18px;
+  background-image:
+    radial-gradient(ellipse at 30% 25%, rgba(255, 250, 220, 0.9), rgba(255, 250, 220, 0) 55%),
+    linear-gradient(#f9d86a, #eab53c),
+    url("assets/ui/papel.jpg");
+  font: bold 22px "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive;
+  box-shadow: 0 4px 0 rgba(90, 59, 34, 0.45), inset 0 0 10px rgba(160, 100, 20, 0.35);
+}
+.menu-main:active, .menu-second:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(90, 59, 34, 0.45); }
+/* With a story already begun, "carry on" leads and "start again" steps back. */
+#btn-continue:not([hidden]) + #btn-start {
+  min-height: 44px;
+  font-size: 17px;
+  background-image: url("assets/ui/papel.jpg");
+  box-shadow: 0 3px 0 rgba(90, 59, 34, 0.3), inset 0 0 10px rgba(150, 100, 45, 0.3);
+}
+.menu-second {
+  min-height: 46px;
+  background-image:
+    radial-gradient(ellipse at 30% 25%, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0) 55%),
+    linear-gradient(#d9c9fa, #b8a2ee),
+    url("assets/ui/papel.jpg");
+  font: bold 18px "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive;
+  box-shadow: 0 3px 0 rgba(90, 59, 34, 0.35), inset 0 0 10px rgba(90, 60, 160, 0.3);
+}
+.menu-more {
+  min-height: 38px;
+  border: none;
+  border-top: 1px dashed rgba(90, 59, 34, 0.45);
+  background: transparent;
+  font: bold 17px "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive;
+}
+.menu-more::after { content: " ▾"; }
+.menu-more[aria-expanded="true"]::after { content: " ▴"; }
+/* Everything that tunes the game, folded away until asked for. */
+.menu-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.menu-options[hidden] { display: none; }
+/* Options open: they take the place of the big buttons, so the card keeps its size. */
+#title-menu.options-open .menu-main,
+#title-menu.options-open .menu-second { display: none; }
+#title-menu.options-open .menu-more { order: 2; }
+#title-menu.options-open .menu-more::after { content: ""; }
+#title-menu.options-open .menu-options { order: 1; }
+.menu-toggle {
+  min-height: 48px;
+  padding: 4px 8px;
+  border-color: rgba(90, 59, 34, 0.7);
+  background-image: url("assets/ui/papel.jpg");
+  font: bold 16px "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive;
+  box-shadow: inset 0 0 8px rgba(150, 100, 45, 0.3);
+}
+/* Switched on: a green wash and a tick. */
+.menu-toggle[aria-pressed="true"] {
+  background-image: linear-gradient(#cdeeb5, #a9dc8c), url("assets/ui/papel.jpg");
+  border-color: #3f6a26;
+}
+.menu-toggle[aria-pressed="true"]::before { content: "✓ "; }
+.menu-hint {
+  grid-column: 1 / -1;
+  margin: 2px 4px 0;
+  font: 13px/1.35 system-ui, sans-serif;
+  color: #6b4d33;
+}
+/* On the cover the menu holds sound and language too. */
+body[data-state="title"] #btn-sound,
+body[data-state="title"] #btn-lang { display: none; }
+#title-menu button:focus-visible { outline: 3px solid #5b3fa8; outline-offset: 3px; }
+
+/* Short landscape phones: a little tighter so it fits under the title. */
+@media (max-height: 430px) and (orientation: landscape) {
+  #title-menu { gap: 7px; padding: 12px 12px 10px; width: min(300px, 38vw); }
+  .menu-main { min-height: 46px; font-size: 19px; }
+  .menu-second { min-height: 40px; font-size: 16px; }
+  .menu-toggle { min-height: 36px; font-size: 13px; }
+}
+/* Upright: the picture sits in a band in the middle; the menu goes underneath it. */
+body[data-upright="yes"] #title-menu {
+  top: auto;
+  bottom: max(28px, calc(env(safe-area-inset-bottom) + 12px));
+  right: 50%;
+  transform: translateX(50%);
+  width: min(360px, calc(100vw - 40px));
+}

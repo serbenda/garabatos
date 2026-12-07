@@ -85,7 +85,7 @@ function startOrContinue() {
     if (game.stateTime > 1) startArcade(game, game.arcade.who);
     return true;
   }
-  if (game.state === 'title' || game.state === 'gameover' || game.state === 'win') {
+  if (game.state === 'gameover' || game.state === 'win') {
     goFullscreen();
     startGame(game);
     audio.play('start');
@@ -115,7 +115,9 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.repeat) return;
   if (DASH_KEYS.includes(e.code)) game.input.dashPressed = true;
-  if (e.code === 'Enter') startOrContinue();
+  if (e.code === 'Enter') {
+    if (game.state === 'title') { if (savedProgress()) continueBtn.click(); else startFromCover(); } else startOrContinue();
+  }
   if (e.code === 'KeyP' || e.code === 'Escape') togglePause(game);
   if (e.code === 'KeyZ' || e.code === 'Backspace') undoStroke(game);
   if (e.code === 'KeyR') restartPage(game);
@@ -258,7 +260,9 @@ canvas.addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   try { canvas.setPointerCapture(e.pointerId); } catch { /* the pointer may already be gone */ }
   if (stickZone(e)) {
-    if (stick) return;
+    // A new thumb on the stick always takes over: if the old one's "lift" got lost
+    // (an edge swipe, a notification, a sixth finger), the stick would otherwise stay stuck.
+    if (stick) releaseStick();
     stick = { id: e.pointerId, x0: e.clientX, y0: e.clientY, kx: 0, ky: 0, jumped: false };
     placeStick();
     return;
@@ -283,6 +287,17 @@ canvas.addEventListener('pointermove', (e) => {
     lastMove = { x: e.clientX, y: e.clientY, t: now };
   }
 });
+canvas.addEventListener('lostpointercapture', (e) => {
+  if (stick && stick.id === e.pointerId) releaseStick();
+});
+// The phone's own count of fingers is the last word: none on the glass, nothing held.
+for (const type of ['touchend', 'touchcancel']) {
+  window.addEventListener(type, (e) => {
+    if (e.touches.length > 0) return;
+    releaseStick();
+    if (game.drawing) endStroke(game, game.drawing.pointerId);
+  }, { passive: true });
+}
 for (const type of ['pointerup', 'pointercancel']) {
   canvas.addEventListener(type, (e) => {
     if (stick && stick.id === e.pointerId) { releaseStick(); return; }
@@ -366,6 +381,7 @@ function syncUi() {
   if (game.state === shownState) return;
   shownState = game.state;
   if (game.state === 'title') showContinue();
+  else if (!optionsBox.hidden) setOptions(false);
   document.body.dataset.state = game.state;
   finaleUi.hidden = game.state !== 'redraw' && game.state !== 'gift';
   keepsake.hidden = game.state !== 'keepsake';
@@ -421,6 +437,36 @@ togetherBtn.addEventListener('click', (e) => {
 });
 togetherBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
 showTogether();
+
+// ---------- cover menu: options folded away ----------
+
+// Chispa perches on the corner of the menu page.
+document.getElementById('menu-chispa').src = assetUrl('sprites/chispa-1.png');
+const optionsBtn = document.getElementById('btn-options');
+const optionsBox = document.getElementById('menu-options');
+const menuSound = document.getElementById('menu-sound');
+const menuLang = document.getElementById('menu-lang');
+optionsBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  setOptions(optionsBox.hidden);
+});
+function setOptions(open) {
+  optionsBox.hidden = !open;
+  optionsBtn.setAttribute('aria-expanded', String(open));
+  document.getElementById('title-menu').classList.toggle('options-open', open);
+  showMenuOptions();
+}
+menuSound.addEventListener('click', (e) => { e.stopPropagation(); soundBtn.click(); showMenuOptions(); });
+menuLang.addEventListener('click', (e) => { e.stopPropagation(); langBtn.click(); showMenuOptions(); });
+for (const el of [optionsBtn, menuSound, menuLang]) el.addEventListener('pointerdown', (e) => e.stopPropagation());
+function showMenuOptions() {
+  const h = t('html');
+  optionsBtn.textContent = optionsBox.hidden ? h.options : `← ${h.back}`;
+  document.getElementById('menu-hint').textContent = h.optionsHint;
+  menuSound.textContent = h.soundLabel;
+  menuSound.setAttribute('aria-pressed', String(!audio.isMuted()));
+  menuLang.textContent = getLang() === 'es' ? 'English' : 'Español';
+}
 
 // ---------- language ----------
 
@@ -500,12 +546,26 @@ restartBtn.addEventListener('click', (e) => {
 });
 
 // "Carry on the story": shown on the cover when a chapter was reached before.
+// Then the start button steps back and says "start again".
 const continueBtn = document.getElementById('btn-continue');
+const startBtn = document.getElementById('btn-start');
 function showContinue() {
   const saved = savedProgress();
   continueBtn.hidden = !saved;
   if (saved) continueBtn.textContent = t('html').continue.replace('{n}', String(saved.level + 1));
+  startBtn.textContent = saved ? t('html').startAgain : t('html').startStory;
 }
+// The cover starts only from its buttons (or Enter), so a stray tap never begins the story.
+function startFromCover() {
+  if (game.state !== 'title') return;
+  audio.initAudio();
+  goFullscreen();
+  startGame(game);
+  audio.play('start');
+}
+startBtn.addEventListener('click', (e) => { e.stopPropagation(); startFromCover(); });
+startBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+continueBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
 continueBtn.addEventListener('click', (e) => {
   e.stopPropagation();
   audio.initAudio();
@@ -542,6 +602,7 @@ function applyLang() {
   set('rotate-hint', h.rotate);
   keepsakeName.placeholder = h.keepPlaceholder;
   showSound();
+  showMenuOptions();
   if (game.state === 'keepsake') refreshKeepsake();
 }
 function toggleLang() {
@@ -571,6 +632,8 @@ function step(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   update(game, dt);
+  // A fall, a film or a pause lets go of the stick: after it, put the thumb down again.
+  if (stick && game.state !== 'playing') releaseStick();
   const music = {
     title: 'lucas', story: 'title', film: 'title', win: 'clouds', gameover: 'lair', blank: 'title', redraw: 'title',
     ending: 'lucasFull', sky: 'lucasFull', credits: 'lucasFull', gift: 'lucas', keepsake: 'lucas',
