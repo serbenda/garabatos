@@ -222,6 +222,26 @@ export function startGame(game) {
   startLevel(game, 0);
 }
 
+// "Watch the film" from the cover: the whole story, every painting in order, no playing.
+// Taps move on; at the end (or with the cover button) it goes back to the cover.
+export function watchFilm(game) {
+  const all = [...film.prologueScenes()];
+  for (let i = 0; i < LEVELS.length; i++) all.push(...film.chapterIntro(i), ...film.chapterOutro(i));
+  all.push(...film.finaleBattle(), ...film.finaleReborn(), ...film.finaleHome());
+  playFilm(game, all, { state: 'title' });
+  game.watching = game.state === 'film';
+}
+
+// Leaves the film early, back to the cover.
+export function stopWatching(game) {
+  if (!game.watching) return;
+  stopNarration();
+  for (const s of game.scenes || []) if (s.name) release(s.name);
+  game.scenes = null;
+  game.watching = false;
+  setState(game, 'title');
+}
+
 // Plays painted scenes one after another, then carries on with `after`.
 function playFilm(game, scenes, after) {
   // Keep scenes whose painting exists even if it is still loading: the film waits for it.
@@ -238,6 +258,7 @@ function afterFilm(game) {
   stopNarration();
   const a = game.filmAfter || {};
   game.scenes = null;
+  game.watching = false;
   if (a.level !== undefined) startLevel(game, a.level);
   else if (a.state === 'redraw') { finale.startRedraw(game); setState(game, 'redraw'); }
   else if (a.state === 'gift') startGift(game);

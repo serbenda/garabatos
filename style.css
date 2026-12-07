@@ -212,7 +212,9 @@ body:not([data-dash="on"]) #btn-dash { display: none; }
   font: bold 15px system-ui, sans-serif;
   cursor: pointer;
 }
-body:not([data-state="arcadeOver"]) #btn-home { display: none; }
+body:not([data-state="arcadeOver"]):not([data-watching="yes"]) #btn-home { display: none; }
+/* Watching the film: a way back to the cover, out of the way in the corner. */
+body[data-watching="yes"] #btn-home { bottom: auto; top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); transform: none; }
 
 /* Choosing who runs in the arcade: just their pictures, no names. */
 #arcade-pick {
@@ -407,6 +409,9 @@ body:not([data-state="title"]) #build-tag { display: none; }
   /* Just under the title's line, growing downwards. */
   top: max(112px, 28%);
   width: min(340px, 42vw);
+}
+/* The page itself: folded away behind Chispa until she is touched. */
+#menu-page {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -415,21 +420,63 @@ body:not([data-state="title"]) #build-tag { display: none; }
   border-width: 0;
   border-image: url("assets/ui/menu-papel.webp") 120 fill / 46px stretch;
   filter: drop-shadow(0 10px 18px rgba(25, 18, 50, 0.45));
+  transform-origin: 85% 0;
+  transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.25), opacity 0.2s ease;
+}
+#title-menu.closed #menu-page {
+  transform: scale(0.15) rotate(8deg);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 0.2s ease-in, opacity 0.2s ease-in, visibility 0s 0.2s;
+}
+@media (prefers-reduced-motion: reduce) { #menu-page, #title-menu.closed #menu-page { transition: none; } }
+/* Chispa opens and folds the menu. Closed, she is bigger, glows and wears a little tag. */
+#btn-chispa {
+  position: absolute;
+  z-index: 1;
+  top: -46px;
+  right: 34px;
+  width: 76px;
+  height: 76px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 #menu-chispa {
-  position: absolute;
-  top: -40px;
-  right: 46px;
-  width: 64px;
+  width: 100%;
   pointer-events: none;
   filter: drop-shadow(0 0 10px rgba(255, 220, 140, 0.9));
+  transform: scaleX(-1);
   animation: chispa-float 3.2s ease-in-out infinite;
 }
+#title-menu.closed #btn-chispa { top: -10px; right: 30px; width: 104px; height: 104px; }
+#title-menu.closed #menu-chispa {
+  filter: drop-shadow(0 0 16px rgba(255, 225, 150, 1)) drop-shadow(0 0 30px rgba(255, 200, 120, 0.7));
+}
+#chispa-tag {
+  position: absolute;
+  left: 50%;
+  bottom: -26px;
+  transform: translateX(-50%);
+  padding: 4px 14px 6px;
+  border-style: solid;
+  border-width: 0;
+  border-image: url("assets/ui/menu-crema.webp") 30 60 30 60 fill / 8px 16px 8px 16px stretch;
+  color: var(--ink);
+  font: bold 16px "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#title-menu:not(.closed) #chispa-tag { display: none; }
+#btn-chispa:focus-visible { outline: 3px solid #5b3fa8; outline-offset: 4px; border-radius: 50%; }
 @keyframes chispa-float {
   0%, 100% { transform: scaleX(-1) translateY(0) rotate(-4deg); }
   50% { transform: scaleX(-1) translateY(-6px) rotate(3deg); }
 }
-@media (prefers-reduced-motion: reduce) { #menu-chispa { animation: none; transform: scaleX(-1); } }
+@media (prefers-reduced-motion: reduce) { #menu-chispa { animation: none; } }
 body:not([data-state="title"]) #title-menu { display: none; }
 #title-menu button {
   cursor: pointer;
@@ -452,13 +499,18 @@ body:not([data-state="title"]) #title-menu { display: none; }
   line-height: 1.1;
   text-shadow: 0 1px 0 rgba(255, 245, 210, 0.8);
 }
-/* With a story already begun, "carry on" leads and "start again" steps back to a cream plaque. */
-#btn-continue:not([hidden]) + #btn-start {
+/* A plain cream plaque (watch the film, start again). */
+.menu-plain {
   min-height: 46px;
   padding: 6px 22px;
   border-image: url("assets/ui/menu-crema.webp") 30 60 30 60 fill / 10px 20px 10px 20px stretch;
   font-size: 17px;
 }
+/* With a story already begun, "carry on" leads and "start from the beginning" waits in the options. */
+#btn-continue:not([hidden]) + #btn-start { display: none; }
+.menu-options .wide { grid-column: 1 / -1; }
+#title-menu.options-open .menu-options .menu-plain { display: block; }
+#title-menu .menu-options .menu-plain[hidden] { display: none; }
 .menu-second {
   min-height: 50px;
   padding: 6px 48px;
@@ -482,6 +534,7 @@ body:not([data-state="title"]) #title-menu { display: none; }
 .menu-options[hidden] { display: none; }
 /* Options open: they take the place of the big buttons, so the page keeps its size. */
 #title-menu.options-open .menu-main,
+#title-menu.options-open .menu-plain,
 #title-menu.options-open .menu-second { display: none; }
 #title-menu.options-open .menu-more { order: 2; }
 #title-menu.options-open .menu-options { order: 1; }
@@ -525,10 +578,16 @@ body[data-state="title"] #btn-lang { display: none; }
   #title-menu { gap: 6px; padding: 26px 22px 14px; width: min(310px, 40vw); }
   .menu-main { min-height: 54px; font-size: 19px; }
   .menu-second { min-height: 44px; font-size: 17px; }
-  .menu-toggle { min-height: 42px; font-size: 14px; }
+  .menu-toggle { min-height: 40px; font-size: 14px; white-space: nowrap; padding: 4px 8px; }
+  .menu-toggle::before { width: 20px; height: 20px; }
+  .menu-plain { min-height: 40px; font-size: 15px; }
+  /* No room for the explanation here; each option keeps it as its tooltip. */
+  .menu-hint { display: none; }
   .menu-more { min-height: 30px; }
 }
 /* Upright: the picture sits in a band in the middle; the menu goes underneath it. */
+/* Upright and folded: Chispa waits in the middle, under the picture. */
+body[data-upright="yes"] #title-menu.closed #btn-chispa { right: calc(50% - 52px); top: auto; bottom: 40px; }
 body[data-upright="yes"] #title-menu {
   top: auto;
   bottom: max(28px, calc(env(safe-area-inset-bottom) + 12px));
