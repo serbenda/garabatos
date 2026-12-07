@@ -33,7 +33,7 @@ const LINES = {
   16: { es: 'Y entonces… el puente se rompió.', en: 'And then… the bridge broke.' },
   17: { es: '¡Chispa!', en: 'Chispa!' },
   18: { es: '¡El verde ha vuelto! La más pequeña acarició al dragón… y él se puso a ronronear.', en: 'The green is back! The littlest one stroked the dragon… and he began to purr.' },
-  19: { es: 'Ella era la ternura de todos: el dragón solo la obedecía a ella.', en: 'She was everyone’s tenderness: the dragon only listened to her.' },
+  19: { es: 'La pequeña y su hermanito guiaban al dragón: eran la ternura de todos.', en: 'The littlest one and her baby brother guided the dragon: they were everyone’s tenderness.' },
   20: { es: 'Todo estaba oscuro…', en: 'Everything was dark…' },
   21: { es: '…hasta que apareció una luz. ¡El azul ha vuelto!', en: '…until a light appeared. The blue is back!' },
   22: { es: 'Él era la luz: con él, hasta la noche se llenaba de estrellas.', en: 'He was the light: with him, even the night filled with stars.' },
@@ -50,6 +50,7 @@ const LINES = {
   33: { es: 'Y el más pequeño fue el primero en señalar las estrellas.', en: 'And the littlest one was the first to point at the stars.' },
   34: { es: 'Esta historia no se acaba nunca: sigue cada vez que alguien dibuja.', en: 'This story never ends: it goes on every time someone draws.' },
   35: { es: 'Y siguieron caminando juntos, como siempre.', en: 'And they kept walking together, as always.' },
+  37: { es: 'En la puerta del castillo le esperaba su hermano pequeño, el de los dinosaurios. Juntos, como siempre.', en: 'At the castle gate his little brother was waiting, the one who loved dinosaurs. Together, as always.' },
   36: { es: 'Lucas, cada vez que veamos un arcoíris sabremos que estás dibujando. Te queremos.|Tus amigos de familia', en: "Lucas, every time we see a rainbow we'll know you're drawing. We love you.|Your family friends" },
 };
 
@@ -60,7 +61,7 @@ const CHAPTERS = [
   { intro: [13], outro: [14, 15] },
   { intro: [16, 17], outro: [18, 19] },
   { intro: [20], outro: [21, 22] },
-  { intro: [23], outro: [] },
+  { intro: [23, 37], outro: [] },
 ];
 const WORLD_COLOUR = { bosque: 0, valle: 1, torre: 2, islas: 3, sombras: 4, castillo: 5 };
 
