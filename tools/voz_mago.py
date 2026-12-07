@@ -117,8 +117,13 @@ LINES = json.loads(r"""{
     "feel": 0.55
   },
   "18": {
-    "es": "El dragón solo obedecía a la más pequeña. ¡El verde ha vuelto!",
-    "en": "The dragon only listened to the littlest one. The green is back!",
+    "es": "¡El verde ha vuelto! La más pequeña acarició al dragón… y él se puso a ronronear.",
+    "en": "The green is back! The littlest one stroked the dragon… and he began to purr.",
+    "feel": 0.55
+  },
+  "19": {
+    "es": "Ella era la ternura de todos: el dragón solo la obedecía a ella.",
+    "en": "She was everyone’s tenderness: the dragon only listened to her.",
     "feel": 0.55
   },
   "20": {
@@ -132,8 +137,8 @@ LINES = json.loads(r"""{
     "feel": 0.55
   },
   "22": {
-    "es": "Los mejores amigos dibujan estrellas juntos.",
-    "en": "Best friends draw stars together.",
+    "es": "Él era la luz: con él, hasta la noche se llenaba de estrellas.",
+    "en": "He was the light: with him, even the night filled with stars.",
     "feel": 0.55
   },
   "23": {
@@ -142,8 +147,8 @@ LINES = json.loads(r"""{
     "feel": 0.55
   },
   "24": {
-    "es": "Pero su hermano llegó corriendo y le dio la mano: nadie se queda solo.",
-    "en": "But his brother came running and took his hand: no one is ever left alone.",
+    "es": "Pero su hermano pequeño llegó corriendo y le dio la mano, como siempre. ¡El violeta ha vuelto! Nadie se queda solo.",
+    "en": "But his little brother came running and took his hand, as always. The violet is back! No one is ever left alone.",
     "feel": 0.7
   },
   "25": {

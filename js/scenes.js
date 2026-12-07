@@ -32,13 +32,13 @@ const LINES = {
   15: { es: 'Ella conocía el nombre de cada estrella.', en: 'She knew the name of every star.' },
   16: { es: 'Y entonces… el puente se rompió.', en: 'And then… the bridge broke.' },
   17: { es: '¡Chispa!', en: 'Chispa!' },
-  18: { es: 'El dragón solo obedecía a la más pequeña. ¡El verde ha vuelto!', en: 'The dragon only listened to the littlest one. The green is back!' },
-  19: { es: '', en: '' },
+  18: { es: '¡El verde ha vuelto! La más pequeña acarició al dragón… y él se puso a ronronear.', en: 'The green is back! The littlest one stroked the dragon… and he began to purr.' },
+  19: { es: 'Ella era la ternura de todos: el dragón solo la obedecía a ella.', en: 'She was everyone’s tenderness: the dragon only listened to her.' },
   20: { es: 'Todo estaba oscuro…', en: 'Everything was dark…' },
   21: { es: '…hasta que apareció una luz. ¡El azul ha vuelto!', en: '…until a light appeared. The blue is back!' },
-  22: { es: 'Los mejores amigos dibujan estrellas juntos.', en: 'Best friends draw stars together.' },
+  22: { es: 'Él era la luz: con él, hasta la noche se llenaba de estrellas.', en: 'He was the light: with him, even the night filled with stars.' },
   23: { es: 'El Borrón lo quería borrar todo.', en: 'The Blot wanted to erase everything.' },
-  24: { es: 'Pero su hermano llegó corriendo y le dio la mano: nadie se queda solo.', en: 'But his brother came running and took his hand: no one is ever left alone.' },
+  24: { es: 'Pero su hermano pequeño llegó corriendo y le dio la mano, como siempre. ¡El violeta ha vuelto! Nadie se queda solo.', en: 'But his little brother came running and took his hand, as always. The violet is back! No one is ever left alone.' },
   25: { es: 'El Borrón puede quitar los colores… pero nunca podrá borrar lo que queremos.', en: 'The Blot can take away colours… but it can never erase what we love.' },
   26: { es: 'Todo quedó en blanco, como una página nueva. Dibuja tú lo primero.', en: 'Everything went white, like a new page. You draw the first thing.' },
   27: { es: 'Y Garabatia volvió a nacer.', en: 'And Garabatia was born again.' },
@@ -108,7 +108,9 @@ export function chapterOutro(index) {
   return CHAPTERS[index].outro.map((n, i) => shot(n, i === 0 ? { burst: RAINBOW[c], colours: c + 1 } : {}));
 }
 
-export const finaleBattle = () => [24, 25, 26].map((n) => shot(n, n === 25 ? { colours: 6, burst: '#ffffff' } : {}));
+// 24: the brother's hand brings back the last colour, violet; 25: the heart, every colour.
+export const finaleBattle = () => [24, 25, 26].map((n) => shot(n,
+  n === 24 ? { colours: 6, burst: RAINBOW[5] } : n === 25 ? { colours: 6, burst: '#ffffff' } : {}));
 export const finaleReborn = () => [27, 28, 29, 30, 31].map((n) => shot(n));
 // Home: the rainbow, the hill, the walk with the little one, and the wink from the book.
 export const finaleHome = () => [32, 33, 35, 34].map((n) => shot(n, n === 34 ? { time: 7 } : {}));
