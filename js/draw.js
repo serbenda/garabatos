@@ -2378,11 +2378,12 @@ export function wizard(ctx, at, color, time) {
   sprite(ctx, im, at.x, at.y + 3, 118, true);
 }
 
-// What the wizard says when he wakes: he is the Storyteller, the voice that spoke from the book
-// at the start, and from now on the one who tells the story (the narrator of the film).
+// What the wizard says when he wakes: he is the old wizard who gave Garabato his cape and pencil
+// (scene 6), keeper of the book, and from now on the one who tells the story (the film's narrator).
+// At the end (scene 28) he hands the book over to Garabato, its new guardian.
 const WIZARD_WORDS = [
-  { es: '¡Gracias, {name}! El Borrón me había dejado de piedra.', en: 'Thank you, {name}! The Blot had turned me to stone.' },
-  { es: 'Soy el Cuentacuentos, el guardián de este libro. Mi voz fue la que oíste al abrirlo.', en: 'I am the Storyteller, keeper of this book. Mine was the voice you heard when it opened.' },
+  { es: '¡Gracias, {name}! Después de darte la capa, el Borrón me dejó de piedra.', en: 'Thank you, {name}! After I gave you the cape, the Blot turned me to stone.' },
+  { es: 'Soy el viejo mago, el guardián de este libro.', en: 'I am the old wizard, keeper of this book.' },
   { es: 'Desde ahora, yo contaré tu historia.', en: 'From now on, I will tell your story.' },
 ];
 const WORDS_TIME = 3.8;

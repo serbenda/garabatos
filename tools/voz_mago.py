@@ -37,8 +37,8 @@ CLONE_MODEL = "mlx-community/chatterbox-fp16"
 
 LINES = json.loads(r"""{
   "1": {
-    "es": "Había una vez un niño rubio que lo llenaba todo de colores… Sus amigos le llamaban Garabato.",
-    "en": "Once upon a time there was a fair-haired boy who filled everything with colour… His friends called him Scribble.",
+    "es": "Había una vez un niño rubio que lo llenaba todo de colores con su hermano pequeño… Sus amigos le llamaban {name}.",
+    "en": "Once upon a time there was a fair-haired boy who filled everything with colour with his little brother… His friends called him {name}.",
     "feel": 0.55
   },
   "2": {
@@ -62,8 +62,8 @@ LINES = json.loads(r"""{
     "feel": 0.55
   },
   "6": {
-    "es": "Una voz antigua habló desde el libro: «Solo un niño que dibuja puede devolverle los colores.»",
-    "en": "An old voice spoke from the book: “Only a child who draws can bring its colours back.”",
+    "es": "Un viejo mago, casi borrado, le dio una capa de estrellas y un lápiz mágico: «Solo un niño que dibuja puede devolverle los colores.»",
+    "en": "An old wizard, almost erased, gave him a starry cape and a magic pencil: “Only a child who draws can bring its colours back.”",
     "feel": 0.55
   },
   "7": {
@@ -97,8 +97,8 @@ LINES = json.loads(r"""{
     "feel": 0.55
   },
   "14": {
-    "es": "¡El amarillo ha vuelto! Y el Cuentacuentos, el guardián del libro, despertó de su piedra.",
-    "en": "The yellow is back! And the Storyteller, keeper of the book, woke from his stone.",
+    "es": "¡El amarillo ha vuelto! Y el viejo mago despertó de su piedra.",
+    "en": "The yellow is back! And the old wizard woke from his stone.",
     "feel": 0.55
   },
   "15": {
@@ -142,8 +142,8 @@ LINES = json.loads(r"""{
     "feel": 0.55
   },
   "24": {
-    "es": "Pero nadie se queda solo.",
-    "en": "But no one is ever left alone.",
+    "es": "Pero su hermano llegó corriendo y le dio la mano: nadie se queda solo.",
+    "en": "But his brother came running and took his hand: no one is ever left alone.",
     "feel": 0.7
   },
   "25": {
@@ -162,18 +162,18 @@ LINES = json.loads(r"""{
     "feel": 0.45
   },
   "28": {
-    "es": "Garabatia tenía un nuevo guardián: Garabato.",
-    "en": "Garabatia had a new guardian: Scribble.",
+    "es": "El viejo mago le dio su pluma de oro: Garabatia tenía un nuevo guardián, {name}.",
+    "en": "The old wizard gave him his golden quill: Garabatia had a new guardian, {name}.",
     "feel": 0.45
   },
   "29": {
-    "es": "«Ven a verme cuando quieras.»",
-    "en": "“Come and see me whenever you like.”",
+    "es": "{name} abrazó a su hermano: «Ven a verme cuando quieras.»",
+    "en": "{name} hugged his brother: “Come and see me whenever you like.”",
     "feel": 0.45
   },
   "30": {
-    "es": "«Cada vez que abras el libro, estaré aquí.»",
-    "en": "“Every time you open the book, I will be here.”",
+    "es": "Sus amigos volvieron a casa. {name} se quedó en Garabatia: «Cada vez que abras el libro, estaré aquí.»",
+    "en": "His friends went back home. {name} stayed in Garabatia: “Every time you open the book, I will be here.”",
     "feel": 0.45
   },
   "31": {

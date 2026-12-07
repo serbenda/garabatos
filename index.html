@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Z4pF8kDkh7A+BcuYzuG3GJZiOSgng6PP2LADT1wm5i0='; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
-  <meta name="build" content="f601281b79">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-dpjwKt1ZfvKva5NbmnSOg1c1Yw27j6i3fBAh9157k4E='; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="build" content="686aa5983a">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="Garabatos: un juego de plataformas de fantasía donde lo que dibujas se convierte en puentes, setas saltarinas y burbujas mágicas.">
   <meta name="theme-color" content="#f6eed9">
@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="stylesheet" href="style.css?v=1d128f966a">
+  <link rel="stylesheet" href="style.css?v=d58c80d8bc">
 </head>
 <body>
   <canvas id="game" aria-label="Garabatos: juego de plataformas en el que dibujas para avanzar">
@@ -41,11 +41,14 @@
       <span id="chispa-tag">Menú</span>
     </button>
     <div id="menu-page">
-    <button id="btn-continue" class="menu-main" type="button" hidden>Seguir el cuento</button>
-    <button id="btn-start" class="menu-main" type="button">Empezar el cuento</button>
-    <button id="btn-film" class="menu-plain" type="button">Ver la película</button>
-    <button id="btn-arcade" class="menu-second" type="button">Arcade</button>
-    <button id="btn-options" class="menu-more" type="button" aria-expanded="false" aria-controls="menu-options">Opciones</button>
+    <button id="btn-resume" class="menu-main only-pause" type="button">Seguir jugando</button>
+    <button id="btn-page-again" class="menu-plain only-pause" type="button">Empezar la página otra vez</button>
+    <button id="btn-to-cover" class="menu-plain only-pause" type="button">Volver a la portada</button>
+    <button id="btn-continue" class="menu-main only-title" type="button" hidden>Seguir el cuento</button>
+    <button id="btn-start" class="menu-main only-title" type="button">Empezar el cuento</button>
+    <button id="btn-film" class="menu-plain only-title" type="button">Ver la película</button>
+    <button id="btn-arcade" class="menu-second only-title" type="button">Arcade</button>
+    <button id="btn-options" class="menu-more only-title" type="button" aria-expanded="false" aria-controls="menu-options">Opciones</button>
     <div id="menu-options" class="menu-options" hidden>
       <button id="btn-easy" class="menu-toggle" type="button" aria-pressed="false">Peques</button>
       <button id="btn-together" class="menu-toggle" type="button" aria-pressed="false">Jugar juntos</button>
@@ -93,21 +96,21 @@
     "./js/assets.js": "./js/assets.js?v=f6b9e95b71",
     "./js/audio.js": "./js/audio.js?v=e0c1a9765a",
     "./js/backdrop.js": "./js/backdrop.js?v=5aec5cc378",
-    "./js/draw.js": "./js/draw.js?v=404989f79a",
+    "./js/draw.js": "./js/draw.js?v=c547b6ebb6",
     "./js/finale.js": "./js/finale.js?v=761f4b5702",
     "./js/friends.js": "./js/friends.js?v=288d619bb6",
     "./js/fx.js": "./js/fx.js?v=d573856206",
-    "./js/game.js": "./js/game.js?v=8f854887a7",
+    "./js/game.js": "./js/game.js?v=55b5e8334e",
     "./js/geometry.js": "./js/geometry.js?v=c7c2935e20",
     "./js/hero.js": "./js/hero.js?v=cbcd260a3e",
-    "./js/i18n.js": "./js/i18n.js?v=8b8edc7bfe",
+    "./js/i18n.js": "./js/i18n.js?v=551758775d",
     "./js/levels.js": "./js/levels.js?v=5493875afa",
-    "./js/main.js": "./js/main.js?v=be158662b8",
+    "./js/main.js": "./js/main.js?v=1dba7b4edb",
     "./js/narrator.js": "./js/narrator.js?v=94971831bb",
     "./js/physics.js": "./js/physics.js?v=d5b8f45a9f",
-    "./js/scenes.js": "./js/scenes.js?v=6990307e62"
+    "./js/scenes.js": "./js/scenes.js?v=fd3994933f"
   }
 }</script>
-  <script type="module" src="./js/main.js?v=be158662b8"></script>
+  <script type="module" src="./js/main.js?v=1dba7b4edb"></script>
 </body>
 </html>
