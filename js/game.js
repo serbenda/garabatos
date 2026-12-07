@@ -1309,7 +1309,8 @@ function renderPlaying(ctx, game, viewW) {
       draw.banner(ctx, viewW, msg, Math.min(fin.t, 4 - fin.t));
     }
   }
-  if (game.state === 'paused') draw.banner(ctx, viewW, tx(game.touch ? 'pauseTouch' : 'pause'), 1);
+  // Paused: Chispa's page (HTML) says what you can do; the page just dims behind it.
+  if (game.state === 'paused') { ctx.fillStyle = 'rgba(25, 18, 50, 0.35)'; ctx.fillRect(0, 0, viewW, WORLD_H); }
   if (game.state === 'pageTurn') draw.pageTurn(ctx, viewW, game.stateTime / 1.4);
   if (game.state === 'blank') {
     // The page goes blank around the Blot.

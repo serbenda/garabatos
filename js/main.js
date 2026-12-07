@@ -52,6 +52,8 @@ function resize() {
     game.zoom = Math.max(1, Math.min(1.4, 520 / window.innerHeight));
   }
   document.body.dataset.upright = upright() ? 'yes' : 'no';
+  // Where the page band starts (upright), so Chispa can sit on its top corner while playing.
+  document.documentElement.style.setProperty('--band-top', `${Math.round(offY / dpr)}px`);
   if (typeof cancelInput === 'function') cancelInput();
 }
 window.addEventListener('resize', resize);
@@ -384,6 +386,7 @@ function syncUi() {
   else if (!optionsBox.hidden) setOptions(false);
   document.body.dataset.state = game.state;
   document.body.dataset.watching = game.watching ? 'yes' : 'no';
+  syncMenu();
   finaleUi.hidden = game.state !== 'redraw' && game.state !== 'gift';
   keepsake.hidden = game.state !== 'keepsake';
   if (game.state === 'keepsake') refreshKeepsake();
@@ -445,15 +448,58 @@ showTogether();
 document.getElementById('menu-chispa').src = assetUrl('sprites/chispa-1.png');
 const titleMenu = document.getElementById('title-menu');
 const chispaBtn = document.getElementById('btn-chispa');
-function setMenuOpen(open) {
+function setMenuOpen(open, quiet = false) {
   titleMenu.classList.toggle('closed', !open);
   chispaBtn.setAttribute('aria-expanded', String(open));
   chispaBtn.setAttribute('aria-label', open ? t('html').menuClose : t('html').menuOpen);
   if (!open && !optionsBox.hidden) setOptions(false);
+  if (quiet) return;
   audio.initAudio();
   audio.play(open ? 'chime' : 'pop');
 }
-chispaBtn.addEventListener('click', (e) => { e.stopPropagation(); setMenuOpen(titleMenu.classList.contains('closed')); });
+chispaBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  // In the game she pauses (and the page opens); paused, she lets you carry on.
+  if (game.state === 'playing' || game.state === 'paused') { togglePause(game); return; }
+  setMenuOpen(titleMenu.classList.contains('closed'));
+});
+// The page follows the game: open while paused, folded while playing and on arriving at the cover.
+let menuState = null;
+function syncMenu() {
+  if (game.state === menuState) return;
+  const was = menuState;
+  menuState = game.state;
+  if (game.state === 'paused') setMenuOpen(true, true);
+  else if (game.state === 'playing' || (game.state === 'title' && was !== null)) setMenuOpen(false, true);
+}
+// Pause page: keep playing, start the page again (asks twice), back to the cover (asks twice).
+function confirmTap(btn, label, action) {
+  let timer = 0;
+  btn.addEventListener('pointerdown', (e) => e.stopPropagation());
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (btn.classList.contains('confirm')) {
+      clearTimeout(timer);
+      btn.classList.remove('confirm');
+      btn.textContent = t('html')[label];
+      action();
+      return;
+    }
+    btn.classList.add('confirm');
+    btn.textContent = t('html').sure;
+    timer = setTimeout(() => { btn.classList.remove('confirm'); btn.textContent = t('html')[label]; }, 3000);
+  });
+}
+const resumeBtn = document.getElementById('btn-resume');
+resumeBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+resumeBtn.addEventListener('click', (e) => { e.stopPropagation(); if (game.state === 'paused') togglePause(game); });
+confirmTap(document.getElementById('btn-page-again'), 'pageAgain', () => restartPage(game));
+confirmTap(document.getElementById('btn-to-cover'), 'toCover', () => {
+  game.arcade = null;
+  game.drawing = null;
+  game.state = 'title';
+  game.stateTime = 0;
+});
 chispaBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
 // The film: every painting of the story, one after another.
 const filmBtn = document.getElementById('btn-film');
@@ -486,6 +532,10 @@ function showMenuOptions() {
   optionsBtn.textContent = optionsBox.hidden ? h.options : `← ${h.back}`;
   document.getElementById('btn-film').textContent = h.watchFilm;
   document.getElementById('chispa-tag').textContent = h.menu;
+  for (const [id, key] of [['btn-resume', 'resume'], ['btn-page-again', 'pageAgain'], ['btn-to-cover', 'toCover']]) {
+    const el = document.getElementById(id);
+    if (!el.classList.contains('confirm')) el.textContent = h[key];
+  }
   document.getElementById('menu-hint').textContent = h.optionsHint;
   menuSound.textContent = h.soundLabel;
   menuSound.setAttribute('aria-pressed', String(!audio.isMuted()));

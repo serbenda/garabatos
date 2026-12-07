@@ -477,7 +477,7 @@ body:not([data-state="title"]) #build-tag { display: none; }
   50% { transform: scaleX(-1) translateY(-6px) rotate(3deg); }
 }
 @media (prefers-reduced-motion: reduce) { #menu-chispa { animation: none; } }
-body:not([data-state="title"]) #title-menu { display: none; }
+body:not([data-state="title"]):not([data-state="playing"]):not([data-state="paused"]) #title-menu { display: none; }
 #title-menu button {
   cursor: pointer;
   color: var(--ink);
@@ -595,3 +595,41 @@ body[data-upright="yes"] #title-menu {
   transform: translateX(50%);
   width: min(360px, calc(100vw - 40px));
 }
+
+/* ---------- Chispa during the game ----------
+   Playing: only Chispa, small, in the top-right corner; touching her pauses and opens the page
+   with Keep playing, Start this page again, Back to the cover, Sound and Language.
+   The loose sound, language and restart buttons give way to her. */
+.only-pause { display: none; }
+body[data-state="paused"] #title-menu .only-pause { display: block; }
+body[data-state="paused"] #title-menu .only-title { display: none !important; }
+body[data-state="paused"] #menu-options[hidden] { display: grid; }
+body[data-state="paused"] #btn-easy,
+body[data-state="paused"] #btn-together,
+body[data-state="paused"] #btn-from-start,
+body[data-state="paused"] #menu-hint { display: none; }
+body[data-state="playing"] #btn-sound, body[data-state="paused"] #btn-sound,
+body[data-state="playing"] #btn-lang, body[data-state="paused"] #btn-lang,
+body[data-state="playing"] #btn-restart, body[data-state="paused"] #btn-restart { display: none !important; }
+body[data-state="playing"] #title-menu,
+body[data-upright="yes"][data-state="playing"] #title-menu {
+  top: max(8px, env(safe-area-inset-top));
+  bottom: auto;
+  right: max(8px, env(safe-area-inset-right));
+  transform: none;
+  width: 70px;
+}
+body[data-upright="yes"][data-state="playing"] #title-menu { top: max(8px, calc(var(--band-top, 0px) - 72px)); }
+body[data-state="playing"] #title-menu #btn-chispa,
+body[data-upright="yes"][data-state="playing"] #title-menu.closed #btn-chispa { top: 0; right: 0; bottom: auto; width: 64px; height: 64px; }
+body[data-state="playing"] #chispa-tag { display: none; }
+body[data-state="paused"] #title-menu,
+body[data-upright="yes"][data-state="paused"] #title-menu {
+  top: 50%;
+  bottom: auto;
+  right: 50%;
+  transform: translate(50%, -45%);
+  width: min(340px, calc(100vw - 40px));
+}
+body[data-state="paused"] #title-menu #btn-chispa { top: -46px; right: 34px; bottom: auto; width: 76px; height: 76px; }
+.menu-plain.confirm { color: #9b2f1e; }
