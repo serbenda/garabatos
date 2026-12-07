@@ -2,7 +2,7 @@ import {
   WORLD_H, createGame, startGame, update, render,
   beginStroke, extendStroke, endStroke, undoStroke, togglePause, restartPage,
   nextStoryPanel, nextScene, finishFace, clearFace, skipCredits, keepsakeImage, knowsMove,
-  savedProgress, continueGame, startArcade, skipHelp,
+  savedProgress, continueGame, startArcade, skipHelp, watchFilm, stopWatching,
 } from './game.js';
 import { loadAssets, assetUrl } from './assets.js';
 import * as audio from './audio.js';
@@ -383,6 +383,7 @@ function syncUi() {
   if (game.state === 'title') showContinue();
   else if (!optionsBox.hidden) setOptions(false);
   document.body.dataset.state = game.state;
+  document.body.dataset.watching = game.watching ? 'yes' : 'no';
   finaleUi.hidden = game.state !== 'redraw' && game.state !== 'gift';
   keepsake.hidden = game.state !== 'keepsake';
   if (game.state === 'keepsake') refreshKeepsake();
@@ -440,8 +441,29 @@ showTogether();
 
 // ---------- cover menu: options folded away ----------
 
-// Chispa perches on the corner of the menu page.
+// Chispa holds the menu: touch her to unfold the page, touch her again to fold it away.
 document.getElementById('menu-chispa').src = assetUrl('sprites/chispa-1.png');
+const titleMenu = document.getElementById('title-menu');
+const chispaBtn = document.getElementById('btn-chispa');
+function setMenuOpen(open) {
+  titleMenu.classList.toggle('closed', !open);
+  chispaBtn.setAttribute('aria-expanded', String(open));
+  chispaBtn.setAttribute('aria-label', open ? t('html').menuClose : t('html').menuOpen);
+  if (!open && !optionsBox.hidden) setOptions(false);
+  audio.initAudio();
+  audio.play(open ? 'chime' : 'pop');
+}
+chispaBtn.addEventListener('click', (e) => { e.stopPropagation(); setMenuOpen(titleMenu.classList.contains('closed')); });
+chispaBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+// The film: every painting of the story, one after another.
+const filmBtn = document.getElementById('btn-film');
+filmBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  audio.initAudio();
+  goFullscreen();
+  watchFilm(game);
+});
+filmBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
 const optionsBtn = document.getElementById('btn-options');
 const optionsBox = document.getElementById('menu-options');
 const menuSound = document.getElementById('menu-sound');
@@ -462,6 +484,8 @@ for (const el of [optionsBtn, menuSound, menuLang]) el.addEventListener('pointer
 function showMenuOptions() {
   const h = t('html');
   optionsBtn.textContent = optionsBox.hidden ? h.options : `← ${h.back}`;
+  document.getElementById('btn-film').textContent = h.watchFilm;
+  document.getElementById('chispa-tag').textContent = h.menu;
   document.getElementById('menu-hint').textContent = h.optionsHint;
   menuSound.textContent = h.soundLabel;
   menuSound.setAttribute('aria-pressed', String(!audio.isMuted()));
@@ -522,6 +546,7 @@ document.getElementById('arcade-back').addEventListener('click', (e) => {
 pick.addEventListener('pointerdown', (e) => e.stopPropagation());
 document.getElementById('btn-home').addEventListener('click', (e) => {
   e.stopPropagation();
+  if (game.watching) { stopWatching(game); return; }
   game.arcade = null;
   game.state = 'title';
   game.stateTime = 0;
@@ -549,11 +574,14 @@ restartBtn.addEventListener('click', (e) => {
 // Then the start button steps back and says "start again".
 const continueBtn = document.getElementById('btn-continue');
 const startBtn = document.getElementById('btn-start');
+const fromStartBtn = document.getElementById('btn-from-start');
 function showContinue() {
   const saved = savedProgress();
   continueBtn.hidden = !saved;
   if (saved) continueBtn.textContent = t('html').continue.replace('{n}', String(saved.level + 1));
-  startBtn.textContent = saved ? t('html').startAgain : t('html').startStory;
+  startBtn.textContent = t('html').startStory;
+  fromStartBtn.hidden = !saved;
+  fromStartBtn.textContent = t('html').startAgain;
 }
 // The cover starts only from its buttons (or Enter), so a stray tap never begins the story.
 function startFromCover() {
@@ -564,6 +592,8 @@ function startFromCover() {
   audio.play('start');
 }
 startBtn.addEventListener('click', (e) => { e.stopPropagation(); startFromCover(); });
+fromStartBtn.addEventListener('click', (e) => { e.stopPropagation(); startFromCover(); });
+fromStartBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
 startBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
 continueBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
 continueBtn.addEventListener('click', (e) => {

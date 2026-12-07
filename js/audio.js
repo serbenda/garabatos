@@ -164,6 +164,9 @@ const SFX = {
     tone({ freq: midi(86), dur: 0.55, vol: 0.07, when: 0.07, wet: 0.6 });
   },
   springMade() { tone({ freq: 220, to: 440, type: 'triangle', dur: 0.2, vol: 0.1 }); },
+  // Chispa unfolds the menu (a little rising sparkle) or folds it (falling).
+  chime() { [76, 79, 84].forEach((n, i) => tone({ freq: midi(n), type: 'sine', dur: 0.35, vol: 0.08, when: i * 0.06, wet: 0.6 })); },
+  pop() { [79, 74].forEach((n, i) => tone({ freq: midi(n), type: 'sine', dur: 0.2, vol: 0.06, when: i * 0.06, wet: 0.5 })); },
   start() {
     [67, 72, 76, 79].forEach((n, i) => tone({ freq: midi(n), type: 'triangle', dur: 0.8, vol: 0.12, when: i * 0.09, wet: 0.7 }));
   },
