@@ -152,13 +152,13 @@ LINES = json.loads(r"""{
     "feel": 0.55
   },
   "24": {
-    "es": "Pero su hermano pequeño llegó corriendo y le dio la mano, como siempre. ¡El violeta ha vuelto! Nadie se queda solo.",
-    "en": "But his little brother came running and took his hand, as always. The violet is back! No one is ever left alone.",
+    "es": "Pero su hermano pequeño, que no se había separado de él, le dio la mano, como siempre. ¡El violeta ha vuelto! Nadie se queda solo.",
+    "en": "But his little brother, who had never left his side, took his hand, as always. The violet is back! No one is ever left alone.",
     "feel": 0.7
   },
   "25": {
-    "es": "El Borrón puede quitar los colores… pero nunca podrá borrar lo que queremos.",
-    "en": "The Blot can take away colours… but it can never erase what we love.",
+    "es": "El Borrón puede quitar los colores… pero nunca podrá borrar a quienes queremos.",
+    "en": "The Blot can take away colours… but it can never erase the ones we love.",
     "feel": 0.7
   },
   "26": {

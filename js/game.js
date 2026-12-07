@@ -183,6 +183,7 @@ export function continueGame(game) {
 
 export function startLevel(game, index, def = LEVELS[index]) {
   makeLevel.easy = game.easy;
+  wantPage(index);
   game.levelIndex = index;
   if (!def.arcade) { game.arcade = null; game.allMoves = false; setHero('lucas'); }
   // Stars found on this page only count once you finish it, so they are saved per page.
@@ -200,6 +201,8 @@ export function startLevel(game, index, def = LEVELS[index]) {
 }
 
 function setState(game, state) {
+  // The story is finished, drawing for Lucas included: next time it starts from the beginning.
+  if (state === 'keepsake' && !game.watching) clearProgress();
   game.state = state;
   game.stateTime = 0;
 }
@@ -243,7 +246,15 @@ export function stopWatching(game) {
 }
 
 // Plays painted scenes one after another, then carries on with `after`.
+// The page about to be played asks for its paintings first, ahead of the film scenes still loading.
+function wantPage(index) {
+  const world = LEVELS[index]?.world;
+  if (!world) return;
+  for (const n of [`fondo-${world}`, `plat-${world}-1`, `plat-${world}-2`, `plat-${world}-3`, `plat-${world}-4`]) want(n);
+}
+
 function playFilm(game, scenes, after) {
+  if (typeof after?.level === 'number') wantPage(after.level);
   // Keep scenes whose painting exists even if it is still loading: the film waits for it.
   game.scenes = scenes.filter((s) => s.img || s.title || (s.name && listed(s.name)));
   for (const s of game.scenes.slice(0, 3)) if (s.name) want(s.name);
@@ -316,8 +327,6 @@ function afterSky(game) {
 }
 
 function afterCredits(game) {
-  // The story is finished: next time it starts again from the beginning.
-  clearProgress();
   startGift(game);
 }
 
@@ -1240,7 +1249,9 @@ function renderPlaying(ctx, game, viewW) {
   draw.background(ctx, level.def.theme, game.camX, vw, game.levelIndex, game.time, level.def.width, level.def.world);
   ctx.save();
   ctx.translate(-game.camX, 0);
-  draw.hints(ctx, level.def.hints, game.touch, game.time);
+  // Castle hints belong to one part of the fight: once the friends come, they step aside.
+  const phase = level.finale?.phase;
+  draw.hints(ctx, level.def.hints.filter((h) => !h.phase || h.phase === phase), game.touch, game.time);
   if (learn && level.def.moveHint && level.learnedAt) {
     const h = draw.moveHint(learn);
     if (h) draw.hints(ctx, [{ ...level.def.moveHint, ...h }], game.touch);

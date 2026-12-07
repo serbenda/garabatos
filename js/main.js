@@ -6,6 +6,7 @@ import {
 } from './game.js';
 import { loadAssets, assetUrl } from './assets.js';
 import * as audio from './audio.js';
+import { stopNarration } from './narrator.js';
 import { t, getLang, setLang } from './i18n.js';
 
 const canvas = document.getElementById('game');
@@ -323,6 +324,7 @@ function showSound() {
 function toggleSound() {
   audio.initAudio();
   audio.setMuted(!audio.isMuted());
+  if (audio.isMuted()) stopNarration();
   showSound();
 }
 soundBtn.addEventListener('click', toggleSound);

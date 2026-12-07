@@ -6,11 +6,17 @@
 
 import { assetUrl, hasAsset } from './assets.js';
 import { getLang } from './i18n.js';
-import { isMuted, duckMusic } from './audio.js';
+import { isMuted, duckMusic, voiceOutput } from './audio.js';
 
-let clip = null;       // the recorded line playing now
+let clip = null;       // the recorded line playing now (an AudioBufferSourceNode, or an <audio> fallback)
 let speaking = false;  // anything being read right now
 let token = 0;         // stops late callbacks from an earlier line
+let guard = 0;         // timer that ends a line that never reports its end
+// Recorded lines decoded through Web Audio: iOS lets these play after the first tap, unlike a
+// new <audio> element per line. A few are kept, so going back and forth costs nothing.
+const decoded = new Map();
+const KEEP_DECODED = 6;
+const LOAD_TIMEOUT = 8000;
 const BROWSER_VOICE = false;
 
 // Deep, calm voices that tend to exist on phones and computers, best first.
@@ -30,10 +36,28 @@ function pickVoice(lang) {
   return voices.find((v) => /es-ES|en-GB/i.test(v.lang)) || voices[0] || null;
 }
 
+function decode(file, ac) {
+  if (decoded.has(file)) return decoded.get(file);
+  const p = fetch(assetUrl(file))
+    .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('missing'))))
+    .then((buf) => new Promise((resolve, reject) => ac.decodeAudioData(buf, resolve, reject)));
+  p.catch(() => decoded.delete(file));
+  decoded.set(file, p);
+  while (decoded.size > KEEP_DECODED) decoded.delete(decoded.keys().next().value);
+  return p;
+}
+
+function stopClip() {
+  if (!clip) return;
+  try { if (clip.stop) clip.stop(); else clip.pause(); } catch { /* already over */ }
+  clip = null;
+}
+
 export function stopNarration() {
   token += 1;
   speaking = false;
-  if (clip) { clip.pause(); clip = null; }
+  clearTimeout(guard);
+  stopClip();
   try { window.speechSynthesis?.cancel(); } catch { /* not available */ }
   duckMusic(false);
 }
@@ -43,17 +67,37 @@ export function narrate(n, text) {
   stopNarration();
   if (!text || isMuted()) return;
   const mine = token;
-  const done = () => { if (mine === token) { speaking = false; duckMusic(false); } };
+  const done = () => { if (mine === token) { clearTimeout(guard); speaking = false; duckMusic(false); } };
   const lang = getLang() === 'en' ? 'en' : 'es';
   const file = `voz/${lang}/linea-${String(n).padStart(2, '0')}.m4a`;
   if (!hasAsset(file) && !BROWSER_VOICE) return;
   speaking = true;
   duckMusic(true);
   if (hasAsset(file)) {
-    clip = new Audio(assetUrl(file));
-    clip.onended = done;
-    clip.onerror = done;
-    clip.play().catch(done);
+    // Never stuck "reading": a line that has not started after a while is given up.
+    guard = setTimeout(done, LOAD_TIMEOUT);
+    const voice = voiceOutput();
+    if (voice) {
+      decode(file, voice.ac).then((buffer) => {
+        if (mine !== token) return;
+        clearTimeout(guard);
+        const src = voice.ac.createBufferSource();
+        src.buffer = buffer;
+        src.connect(voice.out);
+        src.onended = done;
+        clip = src;
+        src.start();
+        // Belt and braces for a context that is paused (page in the background) and resumed.
+        guard = setTimeout(() => { if (mine === token && voice.ac.state === 'running') done(); }, (buffer.duration + 4) * 1000);
+      }).catch(done);
+      return;
+    }
+    const el = new Audio(assetUrl(file));
+    el.onended = done;
+    el.onerror = done;
+    el.onplaying = () => clearTimeout(guard);
+    clip = el;
+    el.play().catch(done);
     return;
   }
   const synth = window.speechSynthesis;

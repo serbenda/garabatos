@@ -502,8 +502,8 @@ function page6() {
   pg.star(arena + 760, 350); pg.star(arena + 650, 150);
   pg.drop(arena + 360, 390); pg.drop(arena + 660, 390); pg.drop(arena + 510, 300);
   pg.enemy({ kind: 'borron', boss: true, x: arena + 1210, y: 340, minX: arena + 1060, maxX: arena + 1480 });
-  pg.hint({ x: arena + 530, y: 230, shape: 'line', text: { es: 'Frena su tinta con una raya', en: 'Block its ink with a line' } });
-  pg.hint({ x: arena + 530, y: 280, text: { es: 'Aquí no se pierde: ¡inténtalo!', en: 'You can\'t lose here: give it a try!' } });
+  pg.hint({ x: arena + 530, y: 230, shape: 'line', phase: 'fight', text: { es: 'Frena su tinta con una raya', en: 'Block its ink with a line' } });
+  pg.hint({ x: arena + 530, y: 280, phase: 'fight', text: { es: 'Aquí no se pierde: ¡inténtalo!', en: 'You can\'t lose here: give it a try!' } });
   return pg.done({
     arena,
     name: { es: 'Última página', en: 'Last page' },
