@@ -2,7 +2,7 @@
 // camera, letterbox bars and one line of subtitle each, plus a title card for every chapter.
 // The whole script lives here so the story can be read, and changed, in one place.
 
-import { img } from './assets.js';
+import { img, listed } from './assets.js';
 import { text, FONT } from './draw.js';
 import { t as tx, tr } from './i18n.js';
 import { LEVELS } from './levels.js';
@@ -38,8 +38,8 @@ const LINES = {
   21: { es: '…hasta que apareció una luz. ¡El azul ha vuelto!', en: '…until a light appeared. The blue is back!' },
   22: { es: 'Él era la luz: con él, hasta la noche se llenaba de estrellas.', en: 'He was the light: with him, even the night filled with stars.' },
   23: { es: 'El Borrón lo quería borrar todo.', en: 'The Blot wanted to erase everything.' },
-  24: { es: 'Pero su hermano pequeño llegó corriendo y le dio la mano, como siempre. ¡El violeta ha vuelto! Nadie se queda solo.', en: 'But his little brother came running and took his hand, as always. The violet is back! No one is ever left alone.' },
-  25: { es: 'El Borrón puede quitar los colores… pero nunca podrá borrar lo que queremos.', en: 'The Blot can take away colours… but it can never erase what we love.' },
+  24: { es: 'Pero su hermano pequeño, que no se había separado de él, le dio la mano, como siempre. ¡El violeta ha vuelto! Nadie se queda solo.', en: 'But his little brother, who had never left his side, took his hand, as always. The violet is back! No one is ever left alone.' },
+  25: { es: 'El Borrón puede quitar los colores… pero nunca podrá borrar a quienes queremos.', en: 'The Blot can take away colours… but it can never erase the ones we love.' },
   26: { es: 'Todo quedó en blanco, como una página nueva. Dibuja tú lo primero.', en: 'Everything went white, like a new page. You draw the first thing.' },
   27: { es: 'Y Garabatia volvió a nacer.', en: 'And Garabatia was born again.' },
   28: { es: 'El viejo mago le dio su pluma de oro: Garabatia tenía un nuevo guardián, {name}.', en: 'The old wizard gave him his golden quill: Garabatia had a new guardian, {name}.' },
@@ -78,8 +78,9 @@ function shot(n, extra = {}) {
   };
 }
 
+// The film is there when its first painting is listed; a slow download is waited for, not skipped.
 export function hasFilm() {
-  return Boolean(img('escena-01'));
+  return listed('escena-01');
 }
 
 export function prologueScenes() {

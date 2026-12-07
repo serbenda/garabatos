@@ -301,8 +301,8 @@ function foundStars(ctx, viewW, count, t, time) {
 }
 
 // The big rainbow from the hill to the sky, as a quadratic curve.
-function arcPoint(viewW, u) {
-  const p0 = { x: viewW * 0.46, y: 478 }, c = { x: viewW * 0.6, y: 10 }, p2 = { x: viewW * 0.9, y: 110 };
+function arcPoint(viewW, u, from = null) {
+  const p0 = from || { x: viewW * 0.46, y: 478 }, c = { x: viewW * 0.6, y: 10 }, p2 = { x: viewW * 0.9, y: 110 };
   const v = 1 - u;
   return { x: v * v * p0.x + 2 * v * u * c.x + u * u * p2.x, y: v * v * p0.y + 2 * v * u * c.y + u * u * p2.y };
 }
@@ -347,8 +347,28 @@ function friendsOnHill(ctx, viewW, time, face) {
   if (face && !img('escena-01')) friendBlot(ctx, viewW * 0.03 + FRIEND_ORDER.length * 50 + 45, 468, 84, false, face);
 }
 
+// The painted evening sky over Garabatia (fondo-colina): drawn to cover the view, sunset at the
+// left, the hill's grassy top along the bottom. HILL is that grassy line, measured on the
+// painting (share of its width → share of its height), so the children stand right on it.
+const HILL = [[0, 0.813], [0.3, 0.828], [0.5, 0.85], [0.72, 0.89], [0.9, 0.945], [1, 0.99]];
+function skyFit(im, viewW) {
+  const s = Math.max(viewW / im.width, H / im.height);
+  return { s, x: (viewW - im.width * s) / 2, y: (H - im.height * s) / 2 };
+}
+function paintedHillY(im, viewW, x) {
+  const f = skyFit(im, viewW);
+  const u = Math.max(0, Math.min(1, (x - f.x) / (im.width * f.s)));
+  let i = 0;
+  while (i < HILL.length - 2 && u > HILL[i + 1][0]) i++;
+  const [u0, v0] = HILL[i], [u1, v1] = HILL[i + 1];
+  const v = v0 + ((v1 - v0) * (u - u0)) / (u1 - u0);
+  return f.y + v * im.height * f.s;
+}
+
 export function renderSky(ctx, game, viewW) {
   const t = game.stateTime;
+  const painted = img('fondo-colina');
+  if (painted) return renderPaintedSky(ctx, game, viewW, painted);
   nightSky(ctx, viewW, H, Math.min(1, t / 6));
   const stars = skyStars(viewW, 70);
   // Stars appear one by one once Lucas reaches the top.
@@ -554,4 +574,104 @@ export function makeKeepsake(game, name) {
   write(tx('keepLine'), 1575, 30, '#6a5a8c');
   write(HERO.dedication, HH - 110, 32, '#9a8bb8');
   return c.toDataURL('image/png');
+}
+
+// A rainbow in watercolour: soft, see-through bands laid twice with a little blur, a pale glow
+// along it, so it sits in the painting instead of on top of it.
+function watercolourRainbow(ctx, viewW, upTo, from) {
+  const pts = [];
+  for (let u = 0; u <= upTo; u += 0.01) pts.push(arcPoint(viewW, u, from));
+  if (pts.length < 2) return;
+  const band = 8;
+  const path = (d) => {
+    ctx.beginPath();
+    pts.forEach((p, i) => {
+      const q = pts[Math.min(pts.length - 1, i + 1)], r = pts[Math.max(0, i - 1)];
+      const dx = q.x - r.x, dy = q.y - r.y, len = Math.hypot(dx, dy) || 1;
+      const x = p.x - (dy / len) * d, y = p.y + (dx / len) * d;
+      if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    });
+  };
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  // Glow behind it.
+  ctx.strokeStyle = 'rgba(255, 240, 210, 0.1)';
+  ctx.lineWidth = band * 7.5;
+  ctx.shadowColor = 'rgba(255, 235, 190, 0.6)';
+  ctx.shadowBlur = 24;
+  path(0);
+  ctx.stroke();
+  ctx.shadowBlur = 6;
+  for (const pass of [0, 1]) {
+    RAINBOW.forEach((col, k) => {
+      const d = (k - 2.5) * band + (pass ? 1.5 : -1);
+      ctx.strokeStyle = col;
+      ctx.shadowColor = col;
+      ctx.globalAlpha = pass ? 0.35 : 0.5;
+      ctx.lineWidth = band + (pass ? 3 : 1);
+      path(d);
+      ctx.stroke();
+    });
+  }
+  ctx.restore();
+}
+
+function renderPaintedSky(ctx, game, viewW, im) {
+  const t = game.stateTime;
+  const f = skyFit(im, viewW);
+  ctx.drawImage(im, f.x, f.y, im.width * f.s, im.height * f.s);
+  // Evening turns into night, slowly, leaving the hill and the children lit.
+  const night = Math.min(1, t / 7);
+  const dark = ctx.createLinearGradient(0, 0, 0, H);
+  dark.addColorStop(0, `rgba(14, 12, 48, ${0.62 * night})`);
+  dark.addColorStop(0.75, `rgba(30, 22, 70, ${0.4 * night})`);
+  dark.addColorStop(1, `rgba(30, 22, 70, ${0.18 * night})`);
+  ctx.fillStyle = dark;
+  ctx.fillRect(0, 0, viewW, H);
+  // Night stars, then the golden ones found on the journey.
+  const stars = skyStars(viewW, 70);
+  stars.forEach((st, i) => {
+    const at = 8.5 + i * 0.07;
+    if (t < at) return;
+    const k = Math.min(1, (t - at) * 2);
+    const tw = 0.7 + 0.3 * Math.sin(game.time * 3 + i);
+    star(ctx, st.x, st.y, st.s * k * tw + (k < 1 ? (1 - k) * 6 : 0), st.c);
+  });
+  foundStars(ctx, viewW, game.stars || 0, t - 9.5, game.time);
+  // The rainbow grows from the hill up into the sky.
+  const from = { x: viewW * 0.46, y: paintedHillY(im, viewW, viewW * 0.46) + 4 };
+  const grow = Math.max(0, Math.min(1, (t - 1) / 3));
+  watercolourRainbow(ctx, viewW, grow, from);
+  // The friends wave from the grass.
+  FRIEND_ORDER.forEach((who, i) => {
+    const x = viewW * 0.05 + i * 50;
+    drawKid(ctx, who, x, paintedHillY(im, viewW, x) + 6, 78, game.time + i, { wave: true });
+  });
+  // Lucas climbs the rainbow, then stays at the top drawing stars.
+  const u = Math.max(0, Math.min(1, (t - 4) / 4.5));
+  const p = arcPoint(viewW, Math.max(0.001, u), from);
+  const climbing = t > 4 && u < 1;
+  const frame = !climbing && t > 8.5 ? 'saltar' : Math.floor(t * 8) % 2 ? 'correr-1' : 'correr-2';
+  const hero = heroImg(t < 4 ? 'quieto' : frame);
+  if (hero) {
+    const idle = heroImg('quieto');
+    const h = hero.height * (70 / idle.height);
+    const bob = t > 8.5 ? Math.sin(t * 3) * 4 : 0;
+    const at = t < 4 ? arcPoint(viewW, 0, from) : p;
+    sprite(ctx, hero, at.x, at.y - 2 + bob, h);
+    if (t > 8.5) {
+      for (let i = 0; i < 5; i++) {
+        const a = game.time * 4 + i * 1.3;
+        star(ctx, at.x + 20 + Math.cos(a) * 26, at.y - 60 + Math.sin(a) * 18, 3, RAINBOW[i]);
+      }
+    }
+  }
+  const lines = [[10, tx('sky1'), 26, 200], [11.8, tx('sky2', { name: HERO.name }), 32, 240]];
+  for (const [at, str, size, y] of lines) {
+    if (t < at) continue;
+    ctx.globalAlpha = Math.min(1, (t - at) * 1.2);
+    text(ctx, str, viewW * 0.3, y, size, '#fff8e6', 'center', 'rgba(20, 12, 40, 0.85)');
+  }
+  ctx.globalAlpha = 1;
 }

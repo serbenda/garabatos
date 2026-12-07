@@ -212,6 +212,19 @@ SONGS.lucasFull = { bpm: 76, chords: THEME_CHORDS, theme: true, full: true, root
 
 let song = null, nextTime = 0, step = 0, casting = false, melody = 2;
 
+// The wizard's voice goes through the same volume as everything else, so "sound off" silences it
+// and a page in the background pauses it. Null until the first tap has started the sound.
+let voiceBus = null;
+export function voiceOutput() {
+  if (!ac) return null;
+  if (!voiceBus) {
+    voiceBus = ac.createGain();
+    voiceBus.gain.value = 1;
+    voiceBus.connect(master);
+  }
+  return { ac, out: voiceBus };
+}
+
 // While the wizard reads, the music steps back.
 export function duckMusic(on) {
   if (!ac || !musicBus) return;

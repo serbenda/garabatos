@@ -46,15 +46,26 @@ export async function loadAssets() {
     im.onerror = resolve;
     im.src = assetUrl(file);
   });
-  // Film scenes are big and only needed between pages: they load in the background.
-  const later = (name) => /^(escena-|hoja-oficial)/.test(name);
+  // Only the first page's art is needed to start playing. The later pages' paintings load next,
+  // in page order, then the film scenes (big, and only needed between pages).
+  const WORLDS = ['valle', 'torre', 'islas', 'sombras', 'castillo'];
+  const pageOf = (name) => {
+    const m = /^(?:fondo|plat)-([a-z]+)/.exec(name);
+    if (m && WORLDS.includes(m[1])) return WORLDS.indexOf(m[1]);
+    if (/^(zarza|puerta-piedra|runa)/.test(name)) return 0;
+    return -1;
+  };
+  const filmOrder = (name) => (/^escena-|^hoja-oficial|^fondo-colina/.test(name) ? 1 : -1);
+  const later = (name) => pageOf(name) >= 0 || filmOrder(name) > 0;
+  const laterRank = (name) => (pageOf(name) >= 0 ? pageOf(name) : 10);
   const entries = Object.entries(manifest);
   for (const e of entries) loaders[e[0]] = (priority) => load(e, priority);
   // The first scenes of the film start loading straight away, alongside the game's drawings,
   // instead of queuing behind all of them (slow phones on mobile data).
   for (const e of entries.filter(([n]) => /^escena-0[1-3]$/.test(n))) loaders[e[0]]('high').then(() => {});
   await Promise.all(entries.filter(([n]) => !later(n)).map(load));
-  (async () => { for (const e of entries.filter(([n]) => later(n))) if (!images[e[0]]) await load(e, 'low'); })();
+  const queue = entries.filter(([n]) => later(n)).sort((x, y) => laterRank(x[0]) - laterRank(y[0]));
+  (async () => { for (const e of queue) if (!images[e[0]]) await load(e, 'low'); })();
 }
 
 // Is there a painting with this name (loaded or not)?
