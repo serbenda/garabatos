@@ -71,6 +71,11 @@ LINES = json.loads(r"""{
     "en": "And Scribble jumped into the book, into Garabatia, with all his friends. But the Blot blew, and scattered them across the pages.",
     "feel": 0.55
   },
+  "8": {
+    "es": "El Borrón se había llevado el rojo del bosque.",
+    "en": "The Blot had taken the forest's red.",
+    "feel": 0.55
+  },
   "9": {
     "es": "¡El rojo ha vuelto!",
     "en": "The red is back!",
@@ -184,6 +189,11 @@ LINES = json.loads(r"""{
   "31": {
     "es": "Aquel niño que lo llenaba todo de colores se llamaba Lucas.",
     "en": "That boy who filled everything with colour was called Lucas.",
+    "feel": 0.45
+  },
+  "32": {
+    "es": "Cuando veas un arcoíris… es Lucas dibujando para ti desde Garabatia.",
+    "en": "When you see a rainbow… it's Lucas drawing for you from Garabatia.",
     "feel": 0.45
   },
   "33": {
