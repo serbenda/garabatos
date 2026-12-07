@@ -159,6 +159,21 @@ export function renderScene(ctx, game, viewW) {
     ctx.drawImage(im, (viewW - w) / 2 + drift, (H - h) / 2, w, h);
     ctx.globalAlpha = 1;
   }
+  // Still on its way (slow connection): a little twinkling sign so the dark page is clearly
+  // waiting, not broken.
+  if (!im && s.name && (game.filmWait || 0) > 0.4) {
+    const pulse = 0.5 + Math.sin(game.time * 4) * 0.5;
+    for (let i = 0; i < 3; i++) {
+      ctx.globalAlpha = 0.35 + 0.65 * Math.max(0, Math.sin(game.time * 4 - i * 0.8));
+      ctx.fillStyle = '#f7d04a';
+      ctx.beginPath();
+      ctx.arc(viewW / 2 - 24 + i * 24, H * 0.42, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 0.6 + pulse * 0.3;
+    text(ctx, tr({ es: 'Cargando la imagen…', en: 'Loading the picture…' }), viewW / 2, H * 0.42 + 40, 18, '#e6dcff', 'center', 'rgba(15,8,30,0.9)');
+    ctx.globalAlpha = 1;
+  }
   if (s.title) {
     ctx.fillStyle = `rgba(20, 12, 42, ${0.5 * fadeIn})`;
     ctx.fillRect(0, 0, viewW, H);

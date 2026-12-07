@@ -161,8 +161,12 @@ async function checkBuild() {
   } catch { /* offline: keep playing what we have */ }
   reloadIfNewer();
 }
+// Never reload under a finger: wait until the cover has been left alone for a few seconds.
+let lastTouch = 0;
+window.addEventListener('pointerdown', () => { lastTouch = performance.now(); }, { capture: true, passive: true });
 function reloadIfNewer() {
   if (!newerBuild || game.state !== 'title') return;
+  if (performance.now() - lastTouch < 4000) return;
   // Only one try per build, so a server still sending the old page can't loop us.
   try {
     if (sessionStorage.getItem('garabatos-recarga') === newerBuild) return;
