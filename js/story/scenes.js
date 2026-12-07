@@ -2,9 +2,9 @@
 // camera, letterbox bars and one line of subtitle each, plus a title card for every chapter.
 // The whole script lives here so the story can be read, and changed, in one place.
 
-import { img, listed } from '../engine/assets.js';
+import { img, listed, want } from '../engine/assets.js';
 import { text, FONT } from '../render/draw.js';
-import { t as tx, tr } from '../engine/i18n.js';
+import { t as tx, tr, getLang } from '../engine/i18n.js';
 import { LEVELS } from '../game/levels.js';
 
 const H = 540;
@@ -116,7 +116,10 @@ export const finaleBattle = () => [24, 25, 26].map((n) => shot(n,
 export const finaleReborn = () => [27, 28, 29, 30, 31].map((n) => shot(n));
 // Home: the rainbow, the hill, the walk with the little one, and the wink from the book.
 export const finaleHome = () => [32, 33, 35, 34].map((n) => shot(n, n === 34 ? { time: 7 } : {}));
-export const dedication = () => [shot(36, { time: 10, dedication: true })];
+export const dedication = () => {
+  want(getLang() === 'en' ? 'firma-en' : 'firma-es');
+  return [shot(36, { time: 10, dedication: true })];
+};
 
 // A small rainbow arc: the colours already won are bright, the rest are faint.
 function rainbowArc(ctx, cx, cy, r, won, pulse, time) {
@@ -213,8 +216,18 @@ export function renderScene(ctx, game, viewW) {
   if (s.dedication) {
     const [msg, sign] = s.line.split('|');
     wrap(ctx, msg, viewW / 2, H * 0.36, Math.min(viewW - 80, 760), small ? 24 : 32, '#fff8e6');
-    ctx.globalAlpha = words * Math.min(1, Math.max(0, t - 2.5));
-    text(ctx, sign, viewW / 2, H * 0.66, small ? 22 : 28, '#f7d04a', 'center', 'rgba(15,8,30,0.9)');
+    const appear = Math.min(1, Math.max(0, t - 2.5));
+    ctx.globalAlpha = words * appear;
+    // The painted lettering, in the reader's language; plain text while it is still loading.
+    const painted = img(getLang() === 'en' ? 'firma-en' : 'firma-es');
+    if (painted) {
+      const w = Math.min(viewW * 0.86, 640);
+      const h = (w * painted.height) / painted.width;
+      const rise = (1 - appear) * 10;
+      ctx.drawImage(painted, viewW / 2 - w / 2, H * 0.67 - h / 2 + rise, w, h);
+    } else {
+      text(ctx, sign, viewW / 2, H * 0.66, small ? 22 : 28, '#f7d04a', 'center', 'rgba(15,8,30,0.9)');
+    }
   } else if (s.line) {
     const band = ctx.createLinearGradient(0, H - 150, 0, H - 30);
     band.addColorStop(0, 'rgba(15, 8, 30, 0)');
