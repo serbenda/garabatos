@@ -4,9 +4,9 @@
 // The browser's own voice can stand in (BROWSER_VOICE), but it sounds robotic, so it is off.
 // Silent when the sound is off.
 
-import { assetUrl, hasAsset } from './assets.js';
-import { getLang } from './i18n.js';
-import { isMuted, duckMusic, voiceOutput } from './audio.js';
+import { assetUrl, hasAsset } from '../engine/assets.js';
+import { getLang } from '../engine/i18n.js';
+import { isMuted, duckMusic, voiceOutput } from '../engine/audio.js';
 
 let clip = null;       // the recorded line playing now (an AudioBufferSourceNode, or an <audio> fallback)
 let speaking = false;  // anything being read right now

@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { stepBody } from '../js/physics.js';
-import { toSegments } from '../js/geometry.js';
-import { LEVELS } from '../js/levels.js';
+import { stepBody } from '../js/engine/physics.js';
+import { toSegments } from '../js/engine/geometry.js';
+import { LEVELS } from '../js/game/levels.js';
 
 const body = (x, y) => ({ x, y, w: 22, h: 46, vx: 0, vy: 0, onGround: false });
 const run = (b, segs, seconds, vx = 0) => {

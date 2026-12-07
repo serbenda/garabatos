@@ -3,11 +3,11 @@
 // Blot from then on, and printed on a keepsake page.
 // Also the optional wordless story at the start (assets historia-1..3).
 
-import { img } from './assets.js';
-import { sprite, star, star5, glow, text, roundRect, paperFinish, FONT } from './draw.js';
-import { HERO, storyLines, heroImg } from './hero.js';
-import { t as tx, dateText } from './i18n.js';
-import { FRIEND_ORDER, drawKid } from './friends.js';
+import { img } from '../engine/assets.js';
+import { sprite, star, star5, glow, text, roundRect, paperFinish, FONT } from '../render/draw.js';
+import { HERO, storyLines, heroImg } from '../game/hero.js';
+import { t as tx, dateText } from '../engine/i18n.js';
+import { FRIEND_ORDER, drawKid } from '../game/friends.js';
 
 const H = 540;
 const FACE_KEY = 'garabatos-face';

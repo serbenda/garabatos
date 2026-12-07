@@ -1,12 +1,21 @@
 {
   "name": "garabatos",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "Fantasy platformer where what you draw becomes bridges, mushroom springs and magic bubbles.",
+  "description": "Cuento de plataformas en el que lo que dibujas se convierte en parte del mundo.",
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "start": "python3 -m http.server 8000"
+    "start": "python3 -m http.server 8000",
+    "stamp": "python3 tools/stamp_versions.py"
   },
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "homepage": "https://garabatos.bendi.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/serbenda/garabatos.git"
+  },
+  "engines": {
+    "node": ">=20"
+  }
 }

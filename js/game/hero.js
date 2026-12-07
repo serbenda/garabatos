@@ -1,6 +1,6 @@
 // Who the story is about. Lucas loved rainbows and drawing, so everything he draws is a rainbow.
-import { img } from './assets.js';
-import { t } from './i18n.js';
+import { img } from '../engine/assets.js';
+import { t } from '../engine/i18n.js';
 
 const NAME = 'Lucas';
 

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   classifyStroke, pointInPolygon, toSegments, segmentYAt, segmentXAt, resample, pathLength,
-} from '../js/geometry.js';
+} from '../js/engine/geometry.js';
 
 const line = (x1, y1, x2, y2, n = 30) =>
   Array.from({ length: n + 1 }, (_, i) => ({ x: x1 + ((x2 - x1) * i) / n, y: y1 + ((y2 - y1) * i) / n }));

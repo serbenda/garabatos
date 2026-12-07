@@ -1,15 +1,15 @@
-import { img, listed, want, release } from './assets.js';
-import { classifyStroke, toSegments, segmentYAt, bbox, pathLength, pointInPolygon, rectsOverlap, resample, dist, isSpiral, isHeart, guessStroke } from './geometry.js';
-import { stepBody } from './physics.js';
+import { img, listed, want, release } from '../engine/assets.js';
+import { classifyStroke, toSegments, segmentYAt, bbox, pathLength, pointInPolygon, rectsOverlap, resample, dist, isSpiral, isHeart, guessStroke } from '../engine/geometry.js';
+import { stepBody } from '../engine/physics.js';
 import { LEVELS } from './levels.js';
-import * as draw from './draw.js';
-import * as fx from './fx.js';
-import * as finale from './finale.js';
-import * as film from './scenes.js';
-import { t as tx, tr } from './i18n.js';
+import * as draw from '../render/draw.js';
+import * as fx from '../render/fx.js';
+import * as finale from '../story/finale.js';
+import * as film from '../story/scenes.js';
+import { t as tx, tr } from '../engine/i18n.js';
 import { makeFriends, updateFriends, drawFriends, drawHelpScene, drawKid } from './friends.js';
 import { arcadePage } from './arcade.js';
-import { narrate, stopNarration, isNarrating } from './narrator.js';
+import { narrate, stopNarration, isNarrating } from '../story/narrator.js';
 import { setHero } from './hero.js';
 
 export const WORLD_H = 540;
