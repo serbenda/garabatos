@@ -410,6 +410,11 @@ body:not([data-state="title"]) #build-tag { display: none; }
   top: max(112px, 28%);
   width: min(340px, 42vw);
 }
+/* The menu's own box lets touches through: folded, its page still takes room in the layout, and
+   during the game that invisible room sat on top of the jump button. Only Chispa and the open
+   page catch touches. */
+#title-menu { pointer-events: none; }
+#title-menu #btn-chispa, #title-menu #menu-page { pointer-events: auto; }
 /* The page itself: folded away behind Chispa until she is touched. */
 #menu-page {
   display: flex;
