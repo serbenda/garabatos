@@ -26,7 +26,7 @@ import sys
 OUT = os.path.expanduser("~/Downloads/garabatos-voz")
 
 # Paso 2: el mago, descrito con palabras (el modelo de diseño de voz entiende mejor el inglés).
-DESIGN_MODEL = "mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-bf16"
+DESIGN_MODEL = "mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-4bit"  # 4-bit: a third of the download
 WIZARD = ("An elderly, wise and kind wizard telling a bedtime story to young children. "
           "Deep, warm, gentle male voice, slightly raspy, slow and calm pace, tender and magical, "
           "with soft pauses. Never scary.")

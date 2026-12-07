@@ -528,8 +528,10 @@ function setOptions(open) {
   document.getElementById('title-menu').classList.toggle('options-open', open);
   showMenuOptions();
 }
-menuSound.addEventListener('click', (e) => { e.stopPropagation(); soundBtn.click(); showMenuOptions(); });
-menuLang.addEventListener('click', (e) => { e.stopPropagation(); langBtn.click(); showMenuOptions(); });
+// Call the toggles directly: the corner buttons they used to "click" are hidden on the cover
+// and in the game, and some phones ignore a click sent to a hidden button.
+menuSound.addEventListener('click', (e) => { e.stopPropagation(); toggleSound(); showMenuOptions(); });
+menuLang.addEventListener('click', (e) => { e.stopPropagation(); toggleLang(); showMenuOptions(); });
 for (const el of [optionsBtn, menuSound, menuLang]) el.addEventListener('pointerdown', (e) => e.stopPropagation());
 function showMenuOptions() {
   const h = t('html');
