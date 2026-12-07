@@ -578,24 +578,40 @@ export function terrain(ctx, t, theme, world = null) {
   groundDecor(ctx, pts, theme);
 }
 
+// Where the walkable surface sits in each platform painting (share of its height from the top),
+// measured on the paintings: the bridge's planks, the log's moss, the meadow's grass…
+// A hair lower than the edge, so the feet sink into the grass instead of hovering over it.
+const PLAT_TOP = {
+  'plat-bosque-1': 0.30, 'plat-bosque-2': 0.06,
+  'plat-valle-1': 0.46, 'plat-valle-2': 0.085,
+  'plat-islas-1': 0.21, 'plat-islas-2': 0.66,
+  'plat-sombras-1': 0.48, 'plat-sombras-2': 0.045,
+  'plat-torre-1': 0.07, 'plat-torre-2': 0.08,
+  'plat-castillo-1': 0.034, 'plat-castillo-2': 0.05,
+};
+const SINK = 0.02;
+
 // A painted platform stretched to any width: both ends keep their shape, the middle stretches.
-function slicedPlatform(ctx, im, x1, x2, y, height) {
+// top: where its walkable surface is, so that line lands exactly on y.
+function slicedPlatform(ctx, im, x1, x2, y, height, top = 0.14) {
   const w = x2 - x1 + 36;
   const h = height;
   const s = h / im.height;
   const capSrc = Math.min(im.width * 0.3, (w / 2) / s);
   const cap = capSrc * s;
   const left = x1 - 18;
-  ctx.drawImage(im, 0, 0, capSrc, im.height, left, y - h * 0.14, cap, h);
-  ctx.drawImage(im, im.width - capSrc, 0, capSrc, im.height, left + w - cap, y - h * 0.14, cap, h);
-  if (w > cap * 2) ctx.drawImage(im, capSrc, 0, im.width - capSrc * 2, im.height, left + cap - 0.5, y - h * 0.14, w - cap * 2 + 1, h);
+  const ty = y - h * top;
+  ctx.drawImage(im, 0, 0, capSrc, im.height, left, ty, cap, h);
+  ctx.drawImage(im, im.width - capSrc, 0, capSrc, im.height, left + w - cap, ty, cap, h);
+  if (w > cap * 2) ctx.drawImage(im, capSrc, 0, im.width - capSrc * 2, im.height, left + cap - 0.5, ty, w - cap * 2 + 1, h);
 }
 
 function platformImage(world, width) {
   if (!world) return null;
   const long = img(`plat-${world}-1`), short = img(`plat-${world}-2`);
-  if (width < 260 && short) return short;
-  return long || short;
+  if (width < 260 && short) return { im: short, top: PLAT_TOP[`plat-${world}-2`] - SINK };
+  if (long) return { im: long, top: PLAT_TOP[`plat-${world}-1`] - SINK };
+  return short ? { im: short, top: PLAT_TOP[`plat-${world}-2`] - SINK } : null;
 }
 
 // A painted floating island for each world, stretched to the walkable span.
@@ -632,7 +648,7 @@ function archPlatform(ctx, pts, ground) {
 function cloudPlatform(ctx, pts, world = null) {
   const x1 = pts[0].x, x2 = pts[pts.length - 1].x, y = pts[0].y;
   const plat = platformImage(world, x2 - x1);
-  if (plat) return slicedPlatform(ctx, plat, x1, x2, y, Math.min(90, 26 + (x2 - x1) * 0.12));
+  if (plat) return slicedPlatform(ctx, plat.im, x1, x2, y, Math.min(90, 26 + (x2 - x1) * 0.12), plat.top ?? 0.14);
   const painted = img('nube');
   if (painted) {
     const w = x2 - x1 + 40;
@@ -2558,13 +2574,8 @@ export function titleScreen(ctx, viewW, time, easy = false, touch = false) {
   text(ctx, tx('subtitle', { name: HERO.name }),
     viewW / 2, 126, viewW < 760 ? 14 : 19, '#fff6e0', 'center', 'rgba(25,18,50,0.8)');
 
-  const small = viewW < 760;
-  text(ctx, tx('shapes'), viewW / 2, H - 92, small ? 14 : 19, '#fff6e0', 'center', 'rgba(25,18,50,0.8)');
-  text(ctx, tx(touch ? 'controlsTouch' : 'controls'), viewW / 2, H - 64, small ? 12 : 15, '#e6dcff', 'center', 'rgba(25,18,50,0.8)');
-  if (Math.sin(time * 4) > -0.3) {
-    text(ctx, tx(touch ? 'startTouch' : 'start'), viewW / 2, H - 28, small ? 18 : 24, '#f2c14e', 'center', '#2b1d4f');
-  }
-  if (easy) text(ctx, tx('easyOn'), viewW / 2, 158, small ? 12 : 15, '#ffe9a8', 'center', 'rgba(25,18,50,0.85)');
+  // The menu card (HTML, over the cover) holds the buttons and options; each move is taught
+  // inside the story.
 }
 
 export function endScreen(ctx, viewW, time, kind) {

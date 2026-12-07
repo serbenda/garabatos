@@ -195,73 +195,8 @@ body:not([data-dash="on"]) #btn-dash { display: none; }
   cursor: pointer;
 }
 
-#btn-easy {
-  position: fixed;
-  top: max(160px, env(safe-area-inset-top));
-  right: max(14px, env(safe-area-inset-right));
-  min-width: 40px;
-  height: 40px;
-  padding: 0 12px;
-  border-radius: 20px;
-  border: 2px solid #2b2f5c;
-  background: rgba(253, 248, 236, 0.8);
-  color: #2b2f5c;
-  font: bold 13px system-ui, sans-serif;
-  cursor: pointer;
-}
-/* Play together: one moves Garabato, the other draws. Same look as the little-ones button. */
-#btn-together {
-  position: fixed;
-  top: calc(max(160px, env(safe-area-inset-top)) + 50px);
-  right: max(14px, env(safe-area-inset-right));
-  min-width: 40px;
-  height: 40px;
-  padding: 0 12px;
-  border-radius: 20px;
-  border: 2px solid #2b2f5c;
-  background: rgba(253, 248, 236, 0.8);
-  color: #2b2f5c;
-  font: bold 13px system-ui, sans-serif;
-  cursor: pointer;
-}
-#btn-together[aria-pressed="true"] { background: #b9e6a8; border-color: #3f7a2e; }
-body:not([data-state="title"]) #btn-together { visibility: hidden; }
-#btn-together:focus-visible { outline: 3px solid #fbf6ea; outline-offset: 2px; }
 
-#btn-continue {
-  position: fixed;
-  top: calc(max(160px, env(safe-area-inset-top)) + 100px);
-  right: max(14px, env(safe-area-inset-right));
-  max-width: 46vw;
-  min-height: 48px;
-  padding: 6px 20px;
-  border-radius: 24px;
-  border: 3px solid #b8860b;
-  background: #f7d04a;
-  color: #2b2f5c;
-  font: 19px "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
-  cursor: pointer;
-  box-shadow: 0 4px 0 rgba(120, 80, 10, 0.35);
-}
-#btn-continue[hidden],
-body:not([data-state="title"]) #btn-continue { display: none; }
-#btn-continue:focus-visible { outline: 3px solid #26346e; outline-offset: 3px; }
 
-#btn-arcade {
-  position: fixed;
-  bottom: max(18px, env(safe-area-inset-bottom));
-  right: max(18px, env(safe-area-inset-right));
-  height: 44px;
-  padding: 0 20px;
-  border-radius: 22px;
-  box-shadow: 0 3px 0 rgba(40, 30, 80, 0.35);
-  border: 2px solid #2b2f5c;
-  background: #b9a6f0;
-  color: #2b2f5c;
-  font: bold 14px system-ui, sans-serif;
-  cursor: pointer;
-}
-body:not([data-state="title"]) #btn-arcade { display: none; }
 
 #btn-home {
   position: fixed;
@@ -338,10 +273,7 @@ body:not([data-state="arcadeOver"]) #btn-home { display: none; }
   #arcade-pick { gap: 10px; }
 }
 
-#btn-easy[aria-pressed="true"] { background: #f7d04a; border-color: #b8860b; }
-body:not([data-state="title"]) #btn-easy { visibility: hidden; }
 
-#btn-easy:focus-visible,
 #btn-lang:focus-visible,
 #btn-sound:focus-visible,
 #touch-controls button:focus-visible {
@@ -461,3 +393,146 @@ body:not([data-state="playing"]) #touch-controls { visibility: hidden; }
   pointer-events: none;
 }
 body:not([data-state="title"]) #build-tag { display: none; }
+
+/* ---------- cover menu ----------
+   A page of the storybook resting on the cover: painted paper with stars in its corners,
+   a golden ribbon to start, a lilac plaque for the arcade and cream plaques with paper seals
+   for the options (all painted in the game's watercolour, stretched with 9-slice borders so
+   the ends keep their shape at any width). Chispa perches on top.
+   Landscape: on the right, over the sky and the rainbows. Upright: under the picture. */
+#title-menu {
+  --ink: #5a3b22;
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  /* Just under the title's line, growing downwards. */
+  top: max(112px, 28%);
+  width: min(340px, 42vw);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 30px 26px 18px;
+  border-style: solid;
+  border-width: 0;
+  border-image: url("assets/ui/menu-papel.webp") 120 fill / 46px stretch;
+  filter: drop-shadow(0 10px 18px rgba(25, 18, 50, 0.45));
+}
+#menu-chispa {
+  position: absolute;
+  top: -40px;
+  right: 46px;
+  width: 64px;
+  pointer-events: none;
+  filter: drop-shadow(0 0 10px rgba(255, 220, 140, 0.9));
+  animation: chispa-float 3.2s ease-in-out infinite;
+}
+@keyframes chispa-float {
+  0%, 100% { transform: scaleX(-1) translateY(0) rotate(-4deg); }
+  50% { transform: scaleX(-1) translateY(-6px) rotate(3deg); }
+}
+@media (prefers-reduced-motion: reduce) { #menu-chispa { animation: none; transform: scaleX(-1); } }
+body:not([data-state="title"]) #title-menu { display: none; }
+#title-menu button {
+  cursor: pointer;
+  color: var(--ink);
+  background: none;
+  border-style: solid;
+  border-width: 0;
+  font-family: "Bradley Hand", "Segoe Print", "Comic Sans MS", cursive;
+  font-weight: bold;
+  -webkit-tap-highlight-color: transparent;
+}
+#title-menu button[hidden] { display: none; }
+#title-menu button:active { transform: translateY(2px) scale(0.98); }
+/* The golden ribbon: its tails and stars stay whole, the middle stretches. */
+.menu-main {
+  min-height: 62px;
+  padding: 10px 52px 14px;
+  border-image: url("assets/ui/menu-cinta.webp") 30 170 44 170 fill / 10px 56px 15px 56px stretch;
+  font-size: 21px;
+  line-height: 1.1;
+  text-shadow: 0 1px 0 rgba(255, 245, 210, 0.8);
+}
+/* With a story already begun, "carry on" leads and "start again" steps back to a cream plaque. */
+#btn-continue:not([hidden]) + #btn-start {
+  min-height: 46px;
+  padding: 6px 22px;
+  border-image: url("assets/ui/menu-crema.webp") 30 60 30 60 fill / 10px 20px 10px 20px stretch;
+  font-size: 17px;
+}
+.menu-second {
+  min-height: 50px;
+  padding: 6px 48px;
+  border-image: url("assets/ui/menu-lila.webp") 30 150 30 150 fill / 9px 44px 9px 44px stretch;
+  font-size: 19px;
+  text-shadow: 0 1px 0 rgba(255, 245, 255, 0.7);
+}
+.menu-more {
+  min-height: 36px;
+  font-size: 18px;
+  margin-top: 2px;
+}
+.menu-more::after { content: " ▾"; }
+.menu-more[aria-expanded="true"]::after { content: ""; }
+/* Everything that tunes the game, folded away until asked for. */
+.menu-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.menu-options[hidden] { display: none; }
+/* Options open: they take the place of the big buttons, so the page keeps its size. */
+#title-menu.options-open .menu-main,
+#title-menu.options-open .menu-second { display: none; }
+#title-menu.options-open .menu-more { order: 2; }
+#title-menu.options-open .menu-options { order: 1; }
+/* Each option: a cream plaque with a paper seal; switched on, a green plaque and a ticked seal. */
+.menu-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 4px 12px;
+  border-image: url("assets/ui/menu-crema.webp") 30 60 30 60 fill / 10px 20px 10px 20px stretch;
+  font-size: 16px;
+}
+.menu-toggle::before {
+  content: "";
+  flex: none;
+  width: 26px;
+  height: 26px;
+  background: url("assets/ui/menu-sello.webp") center / contain no-repeat;
+}
+.menu-toggle[aria-pressed="true"] {
+  border-image-source: url("assets/ui/menu-verde.webp");
+}
+.menu-toggle[aria-pressed="true"]::before { background-image: url("assets/ui/menu-sello-ok.webp"); }
+/* The language button is not on/off: no seal. */
+#menu-lang::before { display: none; }
+.menu-hint {
+  grid-column: 1 / -1;
+  margin: 2px 4px 0;
+  font: 13px/1.35 system-ui, sans-serif;
+  color: #6b4d33;
+}
+/* On the cover the menu holds sound and language too. */
+body[data-state="title"] #btn-sound,
+body[data-state="title"] #btn-lang { display: none; }
+#title-menu button:focus-visible { outline: 3px solid #5b3fa8; outline-offset: 2px; }
+
+/* Short landscape phones: a little tighter so it fits under the title. */
+@media (max-height: 430px) and (orientation: landscape) {
+  #title-menu { gap: 6px; padding: 26px 22px 14px; width: min(310px, 40vw); }
+  .menu-main { min-height: 54px; font-size: 19px; }
+  .menu-second { min-height: 44px; font-size: 17px; }
+  .menu-toggle { min-height: 42px; font-size: 14px; }
+  .menu-more { min-height: 30px; }
+}
+/* Upright: the picture sits in a band in the middle; the menu goes underneath it. */
+body[data-upright="yes"] #title-menu {
+  top: auto;
+  bottom: max(28px, calc(env(safe-area-inset-bottom) + 12px));
+  right: 50%;
+  transform: translateX(50%);
+  width: min(360px, calc(100vw - 40px));
+}
