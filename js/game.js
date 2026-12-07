@@ -498,6 +498,7 @@ export function update(game, frameDt) {
   game.time += frameDt;
   game.shake = Math.max(0, (game.shake || 0) - frameDt);
   game.stateTime += frameDt;
+  if (game.state === 'film' && game.scenes) holdForPainting(game, frameDt);
   if (game.state === 'playing') {
     // While the magic quill is drawing, time slows down so you can aim.
     // Playing together, the one who walks is not slowed down so much by the one who draws.
@@ -1847,9 +1848,24 @@ function noteFall(game, scene) {
   level.guide = { points, born: game.time };
 }
 
-// A film scene whose painting has not arrived yet waits a little (up to 4 s more) before moving on.
-function waitingForPainting(game) {
+// A film scene whose painting has not arrived yet holds its clock (the words fade in, the
+// scene does not run) until the painting is here, so a slow phone never plays a dark film:
+// the picture then fades in and gets its whole time. After 20 s it gives up and moves on.
+const PAINTING_PATIENCE = 20;
+function sceneMissing(game) {
   const s = game.scenes[game.sceneIndex];
-  if (!s || s.img || !s.name || img(s.name)) return false;
-  return game.stateTime < s.time + 4;
+  return Boolean(s && !s.img && s.name && !img(s.name));
+}
+function holdForPainting(game, dt) {
+  if (!sceneMissing(game)) { game.filmWait = 0; return; }
+  game.filmWait = (game.filmWait || 0) + dt;
+  if (game.filmWait < PAINTING_PATIENCE) game.stateTime = Math.min(game.stateTime, 0.9);
+  want(game.scenes[game.sceneIndex].name);
+}
+function waitingForPainting(game) {
+  return sceneMissing(game) && (game.filmWait || 0) < PAINTING_PATIENCE;
+}
+// For the film's "loading" sign.
+export function filmLoading(game) {
+  return game.state === 'film' && game.scenes ? sceneMissing(game) && (game.filmWait || 0) > 0.4 : false;
 }

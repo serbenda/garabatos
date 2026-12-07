@@ -35,9 +35,11 @@ export async function loadAssets() {
     const res = await fetch('assets/frames.json', { cache: 'no-cache' });
     if (res.ok) fit = await res.json();
   } catch { /* frames just draw as painted */ }
-  const load = ([name, file]) => new Promise((resolve) => {
+  const load = ([name, file], priority = 'auto') => new Promise((resolve) => {
     if (typeof file !== 'string' || !/^[a-z]+\/[a-z0-9-]+\.(png|jpg)$/.test(file)) return resolve();
     const im = new Image();
+    // A film scene someone is waiting for goes first; the rest of the film loads gently.
+    im.fetchPriority = priority;
     const f = fit[file];
     if (Array.isArray(f)) im.fit = { s: Number(f[0]) || 1, ax: Number(f[1]) || 0 };
     im.onload = () => { images[name] = im; resolve(); };
@@ -47,9 +49,12 @@ export async function loadAssets() {
   // Film scenes are big and only needed between pages: they load in the background.
   const later = (name) => /^(escena-|portada-todos|hoja-oficial)/.test(name);
   const entries = Object.entries(manifest);
-  for (const e of entries) loaders[e[0]] = () => load(e);
+  for (const e of entries) loaders[e[0]] = (priority) => load(e, priority);
+  // The first scenes of the film start loading straight away, alongside the game's drawings,
+  // instead of queuing behind all of them (slow phones on mobile data).
+  for (const e of entries.filter(([n]) => /^escena-0[1-3]$/.test(n))) loaders[e[0]]('high').then(() => {});
   await Promise.all(entries.filter(([n]) => !later(n)).map(load));
-  (async () => { for (const e of entries.filter(([n]) => later(n))) await load(e); })();
+  (async () => { for (const e of entries.filter(([n]) => later(n))) if (!images[e[0]]) await load(e, 'low'); })();
 }
 
 // Is there a painting with this name (loaded or not)?
@@ -62,7 +67,7 @@ const asked = new Set();
 export function want(name) {
   if (images[name] || !loaders[name] || asked.has(name)) return;
   asked.add(name);
-  loaders[name]().then(() => asked.delete(name));
+  loaders[name]('high').then(() => asked.delete(name));
 }
 
 // Lets go of a big painting already shown, so phones with little memory keep going.
