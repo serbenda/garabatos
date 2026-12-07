@@ -122,8 +122,8 @@ LINES = json.loads(r"""{
     "feel": 0.55
   },
   "19": {
-    "es": "Ella era la ternura de todos: el dragón solo la obedecía a ella.",
-    "en": "She was everyone’s tenderness: the dragon only listened to her.",
+    "es": "La pequeña y su hermanito guiaban al dragón: eran la ternura de todos.",
+    "en": "The littlest one and her baby brother guided the dragon: they were everyone’s tenderness.",
     "feel": 0.55
   },
   "20": {
@@ -200,6 +200,11 @@ LINES = json.loads(r"""{
     "es": "Y siguieron caminando juntos, como siempre.",
     "en": "And they kept walking together, as always.",
     "feel": 0.45
+  },
+  "37": {
+    "es": "En la puerta del castillo le esperaba su hermano pequeño, el de los dinosaurios. Juntos, como siempre.",
+    "en": "At the castle gate his little brother was waiting, the one who loved dinosaurs. Together, as always.",
+    "feel": 0.55
   }
 }""")
 
