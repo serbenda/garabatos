@@ -47,7 +47,7 @@ export async function loadAssets() {
     im.src = assetUrl(file);
   });
   // Film scenes are big and only needed between pages: they load in the background.
-  const later = (name) => /^(escena-|portada-todos|hoja-oficial)/.test(name);
+  const later = (name) => /^(escena-|hoja-oficial)/.test(name);
   const entries = Object.entries(manifest);
   for (const e of entries) loaders[e[0]] = (priority) => load(e, priority);
   // The first scenes of the film start loading straight away, alongside the game's drawings,

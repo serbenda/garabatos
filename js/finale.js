@@ -224,7 +224,7 @@ export function renderEnding(ctx, game, viewW) {
 
 export function renderCredits(ctx, game, viewW, background) {
   const t = game.stateTime;
-  background(ctx, 'forest', t * 70, viewW, 0, game.time, 6000);
+  background(ctx, 'forest', t * 70, viewW, 0, game.time, 6000, 'valle');
   const g = ctx.createLinearGradient(0, 455, 0, H);
   g.addColorStop(0, '#7a9a3c');
   g.addColorStop(0.15, '#5f7d2e');

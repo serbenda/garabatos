@@ -633,3 +633,14 @@ body[data-upright="yes"][data-state="paused"] #title-menu {
 }
 body[data-state="paused"] #title-menu #btn-chispa { top: -46px; right: 34px; bottom: auto; width: 76px; height: 76px; }
 .menu-plain.confirm { color: #9b2f1e; }
+
+/* Landscape cover, folded: Chispa waits in the top-right corner of the sky, clear of the children. */
+@media (orientation: landscape) {
+  body[data-state="title"] #title-menu.closed #btn-chispa {
+    position: fixed;
+    top: max(10px, env(safe-area-inset-top));
+    right: max(18px, env(safe-area-inset-right));
+    width: 92px;
+    height: 92px;
+  }
+}

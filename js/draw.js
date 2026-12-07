@@ -2520,19 +2520,42 @@ export function pageTurn(ctx, viewW, p) {
 }
 
 // Cover illustration for the title screen.
+// The cover starts loading at once, before the rest of the art, so the very first thing
+// on screen is already the right picture (never an older cover that then changes).
 const cover = typeof Image === 'undefined' ? null : new Image();
-if (cover) cover.src = 'cover.jpg';
+if (cover) cover.src = 'assets/bg/portada-todos.jpg';
 
 export function titleScreen(ctx, viewW, time, easy = false, touch = false) {
-  const portrait = img('portada');
-  if (portrait) {
-    const s = Math.max(viewW / portrait.width, H / portrait.height) * (1.03 + Math.sin(time * 0.25) * 0.02);
-    ctx.drawImage(portrait, (viewW - portrait.width * s) / 2, (H - portrait.height * s) / 2, portrait.width * s, portrait.height * s);
-  } else if (cover && cover.complete && cover.naturalWidth) {
-    const zoom = 1.03 + Math.sin(time * 0.25) * 0.02;
-    const s = Math.max(viewW / cover.naturalWidth, H / cover.naturalHeight) * zoom;
-    const w = cover.naturalWidth * s, h = cover.naturalHeight * s;
-    ctx.drawImage(cover, (viewW - w) / 2, (H - h) / 2, w, h);
+  // The cover from the official art: all the friends drawing in the giant book, with sky at
+  // the top for the title. Narrow (upright) screens show it whole, sitting at the bottom,
+  // with its own sky stretched above it.
+  const early = cover && cover.complete && cover.naturalWidth ? cover : null;
+  const all = img('portada-todos') || early;
+  if (all) {
+    const breathe = 1.02 + Math.sin(time * 0.25) * 0.015;
+    const fill = Math.max(viewW / all.width, H / all.height);
+    const lost = (all.width * fill - viewW) / (all.width * fill);
+    if (lost > 0.2) {
+      const s = (viewW / all.width) * breathe;
+      const w = all.width * s, h = all.height * s;
+      const y = H - h;
+      // Above it, a soft sky in the painting's own colours, melting into its top edge.
+      const sky = ctx.createLinearGradient(0, 0, 0, y + 40);
+      sky.addColorStop(0, '#cbbfd8');
+      sky.addColorStop(0.6, '#e0cecc');
+      sky.addColorStop(1, '#d8cdd5');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, viewW, y + 2);
+      ctx.drawImage(all, (viewW - w) / 2, y, w, h);
+      const melt = ctx.createLinearGradient(0, y, 0, y + 50);
+      melt.addColorStop(0, '#d8cdd5');
+      melt.addColorStop(1, 'rgba(216, 205, 213, 0)');
+      ctx.fillStyle = melt;
+      ctx.fillRect(0, y, viewW, 50);
+    } else {
+      const s = fill * breathe;
+      ctx.drawImage(all, (viewW - all.width * s) / 2, (H - all.height * s) / 2, all.width * s, all.height * s);
+    }
   } else {
     background(ctx, 'forest', time * 40, viewW, 7, time);
   }
@@ -2580,7 +2603,8 @@ export function titleScreen(ctx, viewW, time, easy = false, touch = false) {
 }
 
 export function endScreen(ctx, viewW, time, kind) {
-  background(ctx, kind === 'win' ? 'clouds' : 'lair', time * 20, viewW, 3, time);
+  // The new painted worlds: the sky islands to win, the Blot's castle when the lives run out.
+  background(ctx, kind === 'win' ? 'clouds' : 'lair', time * 20, viewW, 3, time, 4200, kind === 'win' ? 'islas' : 'castillo');
   if (kind === 'win') {
     text(ctx, tx('saved'), viewW / 2, 150, 42, '#3a2a6b', 'center', '#fffaf0');
     text(ctx, tx('floatsAway'), viewW / 2, 205, 22, '#4a3a78', 'center', '#fffaf0');
