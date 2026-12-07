@@ -36,7 +36,7 @@ export async function loadAssets() {
     if (res.ok) fit = await res.json();
   } catch { /* frames just draw as painted */ }
   const load = ([name, file], priority = 'auto') => new Promise((resolve) => {
-    if (typeof file !== 'string' || !/^[a-z]+\/[a-z0-9-]+\.(png|jpg)$/.test(file)) return resolve();
+    if (typeof file !== 'string' || !/^[a-z]+\/[a-z0-9-]+\.(png|jpg|webp)$/.test(file)) return resolve();
     const im = new Image();
     // A film scene someone is waiting for goes first; the rest of the film loads gently.
     im.fetchPriority = priority;
@@ -55,7 +55,7 @@ export async function loadAssets() {
     if (/^(zarza|puerta-piedra|runa)/.test(name)) return 0;
     return -1;
   };
-  const filmOrder = (name) => (/^escena-|^hoja-oficial|^fondo-colina/.test(name) ? 1 : -1);
+  const filmOrder = (name) => (/^escena-|^hoja-oficial|^fondo-colina|^firma-/.test(name) ? 1 : -1);
   const later = (name) => pageOf(name) >= 0 || filmOrder(name) > 0;
   const laterRank = (name) => (pageOf(name) >= 0 ? pageOf(name) : 10);
   const entries = Object.entries(manifest);

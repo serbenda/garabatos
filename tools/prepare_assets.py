@@ -200,6 +200,8 @@ def main():
         out = trim(remove_background(img))
         if name.startswith('cerca-') or name == 'nube':
             out = fit(out, 2400, 500)
+        elif name.startswith('firma-'):  # painted lettering, shown wide on high-density screens
+            out = fit(out, 1400, 400)
         else:
             out = fit(out, 400, 320)
         rel = f'sprites/{name}.png'
