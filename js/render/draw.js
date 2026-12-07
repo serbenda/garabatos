@@ -1,7 +1,7 @@
 import { backdropLayers, foregroundLayer, SKIES } from './backdrop.js';
-import { img } from './assets.js';
-import { HERO, heroImg, heroFrames, heroName } from './hero.js';
-import { t as tx, tr } from './i18n.js';
+import { img } from '../engine/assets.js';
+import { HERO, heroImg, heroFrames, heroName } from '../game/hero.js';
+import { t as tx, tr } from '../engine/i18n.js';
 
 // All the drawing. The look is an illustrated storybook: watercolour washes, pen outlines and magic ink.
 

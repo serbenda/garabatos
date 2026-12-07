@@ -2,10 +2,10 @@
 // camera, letterbox bars and one line of subtitle each, plus a title card for every chapter.
 // The whole script lives here so the story can be read, and changed, in one place.
 
-import { img, listed } from './assets.js';
-import { text, FONT } from './draw.js';
-import { t as tx, tr } from './i18n.js';
-import { LEVELS } from './levels.js';
+import { img, listed } from '../engine/assets.js';
+import { text, FONT } from '../render/draw.js';
+import { t as tx, tr } from '../engine/i18n.js';
+import { LEVELS } from '../game/levels.js';
 
 const H = 540;
 

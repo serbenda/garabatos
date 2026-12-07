@@ -1,92 +1,139 @@
-# Garabatos
+<p align="center">
+  <img src="assets/bg/portada-todos.jpg" alt="Garabatos: Garabato y sus amigos en la portada del libro" width="720">
+</p>
 
-Un juego de plataformas de fantasía en el que **lo que dibujas se convierte en parte del mundo**.
+<h1 align="center">Garabatos</h1>
 
-El Borrón, una mancha de tinta glotona, se está comiendo las páginas de un libro de cuentos. Tú eres **Garabato**, un aprendiz de mago dibujado a lápiz, y con tu pluma mágica tienes que abrirte camino página a página hasta el portal del final.
+<p align="center">
+  Un cuento de plataformas en el que <strong>lo que dibujas se convierte en parte del mundo</strong>.<br>
+  <a href="https://garabatos.bendi.dev"><strong>Jugar en garabatos.bendi.dev</strong></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/serbenda/garabatos/actions/workflows/ci.yml"><img src="https://github.com/serbenda/garabatos/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/HTML%20%2B%20JS-sin%20dependencias-6a4c93" alt="Sin dependencias">
+  <img src="https://img.shields.io/badge/idiomas-español%20%7C%20english-d9a93a" alt="Español e inglés">
+</p>
+
+---
+
+El Borrón, una mancha de tinta glotona, se está comiendo los colores de un libro de cuentos. **Garabato** y sus amigos recorren sus páginas dibujando puentes, setas y burbujas para devolverle los colores al mundo. Entre página y página, un viejo mago narra la historia con escenas pintadas a mano.
+
+- **Seis páginas** con un poder nuevo en cada una, y una batalla final en la que todos los amigos ayudan.
+- **Película del cuento**: todas las escenas narradas, también por separado desde el menú (*Ver la película*).
+- **Arcade**: páginas sin fin con el amigo que elijas.
+- **Juntos**: modo para jugar con alguien al lado, con cámara lenta y tinta extra.
+- Funciona en **móvil, tableta y ordenador**, en horizontal y en vertical, y se puede instalar como app.
 
 ## Cómo se juega
 
 | Dibujas… | …y aparece |
 |---|---|
-| Una raya | Un **puente de tinta** sobre el que puedes andar |
+| Una raya | Un **puente arcoíris** por el que andar |
 | Un zigzag | Una **seta saltarina** que te lanza muy alto |
-| Un círculo alrededor de un bicho | Una **burbuja mágica** que se lo lleva flotando |
+| Un círculo alrededor de un bicho | Una **burbuja** que se lo lleva flotando |
 
-- Mientras dibujas, el tiempo va a **cámara lenta** para que te dé tiempo a apuntar.
-- Cada trazo gasta **tinta mágica**. Recógela en las gotas moradas.
-- A los Tinteritos y a las polillas puedes saltarles encima; al **Borrón** no, solo una burbuja lo para.
-
-### Controles
+Mientras dibujas, el tiempo va más despacio. Cada trazo gasta tinta, que se recupera con las gotas de colores.
 
 | Acción | Teclado | Móvil / tableta |
 |---|---|---|
-| Andar | ← → o A D | Botones ◀ ▶ |
-| Saltar | ↑, W o espacio | Botón ⤒ |
+| Andar | ← → · A D | Pulgar izquierdo: deslizar |
+| Saltar | ↑ · W · espacio | Botón ⤒ o pulgar hacia arriba |
+| Salto bomba (en el aire) | ↓ · S | Pulgar hacia abajo |
+| Impulso de estrella | X · K · Mayús | Botón ✦ |
 | Dibujar | Arrastrar con el ratón | Arrastrar con el dedo |
-| Deshacer el último trazo (devuelve media tinta) | Z o retroceso | Botón ↶ |
-| Pausa / reiniciar página | P / R | — |
+| Deshacer el último trazo | Z · retroceso | Botón ↶ |
+| Pausa y menú | P · Esc | Tocar a Chispa |
+| Repetir la página · sonido · idioma | R · M · L | En el menú de Chispa |
 
-## Páginas
+### Las páginas
 
-Cada página dura al menos un minuto y está hecha por tramos: el poder que enseña aparece en varios sitios donde hace falta, y los de las páginas anteriores siguen saliendo.
-
-1. **El Bosque Encantado**: saltar, el arcoíris para cruzar, la seta saltarina y la burbuja.
-2. **El Valle de los Arcoíris**: doble salto, nubes que te llevan y un acantilado de seta y doble salto.
-3. **La Torre de las Estrellas**: planear con la capa sobre grandes vacíos y el remolino para subir.
-4. **Las Islas del Cielo**: impulso de estrella para atravesar **zarzales** y el dragón arcoíris.
-5. **El Bosque de las Sombras**: salto bomba sobre las **piedras rúnicas** que abren **puertas de piedra**.
-6. **El Castillo del Borrón**: supersalto para subir al castillo y el Borrón en persona. Primero frenas tres bolas de tinta con rayas; entonces llegan **tus amigos**: tócalos uno a uno y cada uno te da su color. Con el arcoíris completo, rodea al Borrón con un círculo: los colores de todos forman una **burbuja arcoíris** que se lo lleva.
-
-`npm test` comprueba que cada página se puede cruzar con los poderes que tienes en ella, que sin su poder nuevo no se pasa y que es larga. Para revisar una página nueva: `node tools/reach.mjs`.
+| | Página | Poder nuevo |
+|---|---|---|
+| 1 | El Bosque Encantado | Arcoíris, seta y burbuja |
+| 2 | El Valle de los Arcoíris | Doble salto |
+| 3 | La Torre de las Estrellas | Planear con la capa |
+| 4 | Las Islas del Cielo | Impulso de estrella (abre los zarzales) |
+| 5 | El Bosque de las Sombras | Salto bomba (enciende las runas que abren las puertas) |
+| 6 | El Castillo del Borrón | Supersalto y la batalla final con los amigos |
 
 ## Ejecutarlo en local
 
-Es HTML, CSS y JavaScript sin dependencias ni compilación. Los módulos de JavaScript necesitan un servidor, así que no basta con abrir el archivo:
+HTML, CSS y JavaScript con módulos ES, sin dependencias ni compilación. Solo hace falta un servidor estático:
 
 ```bash
 git clone https://github.com/serbenda/garabatos.git
 cd garabatos
-python3 -m http.server 8000   # y abre http://localhost:8000
+npm start            # python3 -m http.server 8000 → http://localhost:8000
 ```
 
-Tests de la lógica (clasificación de trazos, física y niveles), con Node 20 o superior:
+Con `?debug` en la dirección, el estado del juego queda en `window.__garabatos` para probarlo desde la consola.
+
+## Tests
+
+Requieren Node 20 o superior y Python 3:
 
 ```bash
 npm test
 ```
 
+- **Geometría**: reconoce rayas, zigzags y círculos.
+- **Física**: colisiones con el suelo, las plataformas y los trazos.
+- **Páginas**: cada página se puede cruzar con los poderes que tienes en ella, sin su poder nuevo no se pasa, y es lo bastante larga. Para revisar una página a mano: `node tools/reach.mjs`.
+- **Versiones**: las huellas de caché están al día (ver abajo).
+
 ## Estructura
 
 ```
-index.html        página y controles táctiles
-cover.jpg         ilustración de la portada
+index.html            la página, los controles táctiles y el menú
 style.css
-js/main.js        canvas, bucle y entrada (teclado, ratón, táctil)
-js/game.js        estado del juego, reglas, enemigos y cámara
-js/physics.js     gravedad y colisiones con trazos (suelos de un solo sentido y paredes)
-js/geometry.js    reconoce si un trazo es raya, zigzag o círculo
-js/levels.js      las seis páginas, construidas por tramos
-tools/reach.mjs   simula los saltos y dice si cada página se puede cruzar
-js/assets.js      carga las ilustraciones de assets/manifest.json
-js/backdrop.js    escenarios pintados por capas (se pintan una vez y se desplazan)
-js/draw.js        suelo, personajes, magia, carteles y pantallas
-tests/            tests con node:test
-tools/            prepare_assets.py para convertir imágenes generadas en recursos del juego
-assets/           ilustraciones del juego (ver docs/ARTE.md)
+js/
+├── main.js           arranque: canvas, bucle, teclado, ratón, táctil y menú
+├── engine/           lo que no sabe nada del cuento
+│   ├── assets.js       carga de imágenes por prioridad (primera página antes de jugar)
+│   ├── audio.js        música y efectos sintetizados con Web Audio
+│   ├── geometry.js     reconoce el tipo de trazo
+│   ├── i18n.js         textos en español e inglés
+│   └── physics.js      gravedad y colisiones
+├── game/             las reglas del juego
+│   ├── game.js         estados, poderes, enemigos, cámara y la batalla final
+│   ├── levels.js       las seis páginas, construidas por tramos
+│   ├── arcade.js       páginas generadas sin fin
+│   ├── hero.js         el protagonista y sus animaciones
+│   └── friends.js      los amigos y lo que regalan
+├── render/           cómo se pinta
+│   ├── draw.js         suelo, personajes, magia, carteles y pantallas
+│   ├── backdrop.js     fondos pintados por capas con paralaje
+│   └── fx.js           brillo, luces y color
+└── story/            el cuento
+    ├── scenes.js       el guion de la película: escenas, capítulos y frases
+    ├── narrator.js     la voz del mago
+    └── finale.js       el cielo final, los créditos y la hoja para guardar
+assets/
+├── manifest.json     nombre → archivo de cada ilustración
+├── versions.json     huella de cada archivo (generado)
+├── bg/  sprites/  ui/
+└── voz/es/  voz/en/  frases del narrador (linea-NN.m4a)
+tests/                node:test
+tools/                scripts de arte, voz y versiones
+docs/                 arquitectura y guía de arte
 ```
 
-## Arte pintado
+Más detalle en [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-El juego usa ilustraciones si están en `assets/` (fondos, personajes, enemigos, objetos y texturas). Si falta alguna, esa parte se dibuja con código. Qué imágenes generar y con qué prompts: [docs/ARTE.md](docs/ARTE.md).
+## Arte, voz y caché
 
-Para añadir una imagen generada (quita el fondo verde o magenta, recorta, optimiza y la registra en `assets/manifest.json`):
+- **Ilustraciones.** Todas son opcionales: si falta una, esa parte se dibuja con código. Para añadir una imagen generada (quita el fondo, recorta, optimiza y la registra en el manifiesto): `python3 tools/prepare_assets.py ruta/imagen.png nombre`. Necesita Pillow y NumPy. Guía y prompts: [docs/ARTE.md](docs/ARTE.md).
+- **Voz del narrador.** Se genera en un Mac con `tools/voz_mago.py` (MLX-Audio, Qwen3-TTS) y se guarda en `assets/voz/<idioma>/linea-NN.m4a`, una frase por escena.
+- **Caché.** Después de cambiar cualquier imagen, script o estilo, ejecuta `python3 tools/stamp_versions.py`. Pone una huella a cada archivo para que los móviles descarguen la versión nueva, y la página se recarga sola cuando hay una versión publicada más reciente. `npm test` falla si se olvida.
 
-```bash
-python3 tools/prepare_assets.py ruta/a/la/imagen.png garabato-quieto
-```
+## Flujo de trabajo
 
-Necesita Python 3 con Pillow y NumPy.
+- Se trabaja en la rama `development`; los cambios llegan a `main` con una pull request.
+- La CI ejecuta los tests en cada pull request.
+- `main` se publica con GitHub Pages en [garabatos.bendi.dev](https://garabatos.bendi.dev).
+- Los cambios visibles se anotan en el [CHANGELOG](CHANGELOG.md).
 
-## Publicarlo
+## Licencia
 
-Se puede publicar tal cual con GitHub Pages (Settings → Pages → rama `main`, carpeta `/`).
+© Sergio Santiago Bendaña Quesada. Todos los derechos reservados. Las ilustraciones, los personajes, la historia y la voz son parte de un regalo personal y no se pueden reutilizar sin permiso.

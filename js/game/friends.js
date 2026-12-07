@@ -1,8 +1,8 @@
 // Lucas's people. Each one waits somewhere in the story, says something kind and gives him a gift.
 // Their pictures are optional (assets amigo-<id>); until they exist they are drawn with code.
 
-import { img } from './assets.js';
-import { sprite, star, roundRect } from './draw.js';
+import { img } from '../engine/assets.js';
+import { sprite, star, roundRect } from '../render/draw.js';
 import { heroImg } from './hero.js';
 
 // Ids describe who each one is, without names. Pictures: assets amigo-<id> (and amigo-hermano-mano).

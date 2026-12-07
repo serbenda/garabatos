@@ -2,10 +2,10 @@
 // and is long enough to last at least a minute.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { LEVELS } from '../js/levels.js';
+import { LEVELS } from '../js/game/levels.js';
 import { reach, runSeconds } from '../tools/reach.mjs';
 
-// The move each page teaches (see MOVES in js/game.js).
+// The move each page teaches (see MOVES in js/game/game.js).
 const TEACHES = [null, 'double', 'glide', 'dash', 'pound', 'super'];
 
 LEVELS.forEach((lvl, i) => {

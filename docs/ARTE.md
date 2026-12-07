@@ -5,7 +5,7 @@ El juego carga estas imágenes si existen. Si falta alguna, usa el dibujo por c�
 ## Cómo generarlas
 
 - No nombres personajes ni películas de otros (el generador puede copiarlos y no podríamos usarlos). Garabato es nuestro.
-- Usa la **portada** (`cover.jpg`) como imagen de referencia en tu generador, para que todo tenga el mismo estilo y Garabato sea siempre el mismo niño.
+- Usa la **portada** (`assets/bg/portada-todos.jpg`) como imagen de referencia en tu generador, para que todo tenga el mismo estilo y Garabato sea siempre el mismo niño.
 - Empieza cada prompt con este **estilo base**:
 
   > Classic hand-painted 1940s animated film style, rich gouache and watercolor painted backgrounds, ink-and-paint cel look with clean dark outlines, enchanted and dreamlike mood, glowing magic sparkles, deep blues and purples with warm golden light, highly detailed.
@@ -27,7 +27,6 @@ El juego carga estas imágenes si existen. Si falta alguna, usa el dibujo por c�
 | `polilla` | A small magical moth made of ink, dark body, purple translucent wings with glowing golden dots, cute big eyes, side view, wings open. Solid pure green background. |
 | `borron` | A big menacing but kid-friendly ink monster, dark purple-black blob, angry eyebrows, white jagged teeth, dripping ink, side view. Solid pure green background. |
 | `fondo-bosque` | Enchanted storybook forest at golden hour, distant fairy-tale castle on a hill, soft hills, big round lush trees with hanging lanterns, fireflies, side-scrolling game background, wide panorama, empty ground area at the bottom. |
-| `fondo-nubes` | Kingdom above the clouds at sunset, tall fairy tower on a floating island with a waterfall, more small floating islands with trees, sea of fluffy pink and golden clouds, side-scrolling game background, wide panorama. |
 | `fondo-guarida` | Dark magical lair at night, crescent moon, ruined castle silhouette with purple glowing windows, twisted dead trees, glowing cyan crystals, purple fog, dripping ink stalactites, side-scrolling game background, wide panorama, still readable and not too dark. |
 
 ## Para subir de nivel después

@@ -468,7 +468,7 @@ function page5() {
 
 // ---------- Last page: the super jump on the way up to the castle, then the Blot ----------
 // Against the Blot: block three ink balls with lines, then gather a colour from each friend
-// and draw a circle round it together (see updateFinale in js/game.js).
+// and draw a circle round it together (see updateFinale in js/game/game.js).
 function page6() {
   const pg = new Page();
   pg.ground(700, 10, 1);
@@ -494,7 +494,7 @@ function page6() {
   const arena = pg.x;
   pg.terrain.push({ style: 'ground', points: [p(arena, 440), p(arena + 460, 436), p(arena + 960, 440), p(arena + 1560, 440)] });
   pg.terrain.push({ style: 'cloud', points: [p(arena + 560, 200), p(arena + 740, 200)] });
-  // Where the friends wait at the end (see FRIEND_RING in js/game.js).
+  // Where the friends wait at the end (see FRIEND_RING in js/game/game.js).
   pg.terrain.push({ style: 'island', points: [p(arena + 250, 300), p(arena + 420, 300)] });
   pg.terrain.push({ style: 'island', points: [p(arena + 800, 290), p(arena + 960, 290)] });
   pg.terrain.push({ style: 'island', points: [p(arena + 1180, 250), p(arena + 1340, 250)] });

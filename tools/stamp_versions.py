@@ -43,8 +43,11 @@ def build():
                 if re.fullmatch(r'linea-\d\d\.m4a', name):
                     versions[f'voz/{lang}/{name}'] = fingerprint(f'assets/voz/{lang}/{name}')
 
-    modules = sorted(m for m in os.listdir(os.path.join(ROOT, 'js')) if m.endswith('.js'))
-    imports = {f'./js/{m}': f'./js/{m}?v={fingerprint("js/" + m)}' for m in modules}
+    # Every module under js/, folders included (js/engine, js/game, js/render, js/story).
+    modules = sorted(
+        os.path.relpath(os.path.join(d, m), ROOT).replace(os.sep, '/')
+        for d, _, names in os.walk(os.path.join(ROOT, 'js')) for m in names if m.endswith('.js'))
+    imports = {f'./{m}': f'./{m}?v={fingerprint(m)}' for m in modules}
     importmap = json.dumps({'imports': imports}, indent=2)
     digest = base64.b64encode(hashlib.sha256(importmap.encode()).digest()).decode()
 

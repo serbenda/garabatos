@@ -3,11 +3,11 @@ import {
   beginStroke, extendStroke, endStroke, undoStroke, togglePause, restartPage,
   nextStoryPanel, nextScene, finishFace, clearFace, skipCredits, keepsakeImage, knowsMove,
   savedProgress, continueGame, startArcade, skipHelp, watchFilm, stopWatching,
-} from './game.js';
-import { loadAssets, assetUrl } from './assets.js';
-import * as audio from './audio.js';
-import { stopNarration } from './narrator.js';
-import { t, getLang, setLang } from './i18n.js';
+} from './game/game.js';
+import { loadAssets, assetUrl } from './engine/assets.js';
+import * as audio from './engine/audio.js';
+import { stopNarration } from './story/narrator.js';
+import { t, getLang, setLang } from './engine/i18n.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');

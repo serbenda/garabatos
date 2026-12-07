@@ -2,8 +2,8 @@
 // Simulates Garabato's jumps (same physics as the game) from every ground and cloud
 // and finds which pieces of ground he can reach. Used by tests/levels.test.js and,
 // from the command line, to check new pages:  node tools/reach.mjs
-import { stepBody } from '../js/physics.js';
-import { toSegments, segmentYAt } from '../js/geometry.js';
+import { stepBody } from '../js/engine/physics.js';
+import { toSegments, segmentYAt } from '../js/engine/geometry.js';
 
 const RUN = 260, JUMP = 720, ACCEL = 1700, GLIDE_FALL = 100, DASH = 760, DASH_TIME = 0.2;
 const SUPER = 1080;
@@ -201,7 +201,7 @@ export function runSeconds(level) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const { LEVELS } = await import('../js/levels.js');
+  const { LEVELS } = await import('../js/game/levels.js');
   LEVELS.forEach((lvl, i) => {
     const r = reach(lvl, i);
     const seenIds = new Set([...r.seen].map((k) => k.split('|')[0]));
