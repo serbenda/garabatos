@@ -498,7 +498,13 @@ export function update(game, frameDt) {
   game.time += frameDt;
   game.shake = Math.max(0, (game.shake || 0) - frameDt);
   game.stateTime += frameDt;
-  if (game.state === 'film' && game.scenes) holdForPainting(game, frameDt);
+  if (game.state === 'film' && game.scenes) {
+    holdForPainting(game, frameDt);
+    // The scene lasts as long as the wizard is reading it: while his voice goes on, the picture
+    // stays up (its end keeps moving ahead), and it fades only once he has finished.
+    const sc = game.scenes[game.sceneIndex];
+    if (sc && isNarrating() && game.stateTime > sc.time - 0.9) sc.time = game.stateTime + 0.9;
+  }
   if (game.state === 'playing') {
     // While the magic quill is drawing, time slows down so you can aim.
     // Playing together, the one who walks is not slowed down so much by the one who draws.
