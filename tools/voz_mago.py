@@ -33,7 +33,7 @@ WIZARD = ("An elderly, wise and kind wizard telling a bedtime story to young chi
 SAMPLE = "Había una vez un niño que lo llenaba todo de colores. Y esta es su historia, la historia de Garabatia."
 
 # Paso 3: la voz elegida se copia en cada frase, en español y en inglés, con la emoción de cada momento.
-CLONE_MODEL = "mlx-community/chatterbox-fp16"
+CLONE_MODEL = "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-4bit"
 
 LINES = json.loads(r"""{
   "1": {
@@ -217,7 +217,8 @@ def tts(args):
 
 def to_m4a(wav, m4a):
     # afconvert viene con macOS: AAC en .m4a, que todos los navegadores reproducen.
-    subprocess.run(["afconvert", "-f", "m4af", "-d", "aac", "-b", "96000", wav, m4a], check=True)
+    # 24 kHz mono: 48 kbit/s is what AAC allows there (96 k fails), and it is plenty for a voice.
+    subprocess.run(["afconvert", "-f", "m4af", "-d", "aac", "-b", "48000", wav, m4a], check=True)
     os.remove(wav)
 
 
@@ -231,22 +232,96 @@ def muestras():
     subprocess.run(["open", folder])
 
 
+# More wizards to choose from: the same story read by six different kinds of old wizard.
+MORE = [
+    (4, "A very old, deep-voiced grandfather wizard with a soft Spanish accent, telling a bedtime story by the fire. "
+        "Low, slow, velvety and very warm, smiling as he speaks, long gentle pauses."),
+    (5, "A cheerful, twinkly old wizard who loves children, with a playful smile in his voice, a little husky, "
+        "warm and lively but never loud, like a kind grandpa doing a magic trick."),
+    (6, "A gentle old storyteller wizard whispering softly, intimate and calm, as if a child were falling asleep, "
+        "deep and tender, slightly breathy, very slow."),
+    (7, "A noble, wise old wizard with a rich, resonant baritone voice, like a classic fantasy film narrator, "
+        "warm and calm, clear and majestic but kind."),
+    (8, "A sweet, fragile, very elderly wizard with a thin, slightly shaky but loving voice, full of wonder, "
+        "speaking slowly with tenderness."),
+    (9, "A warm middle-aged magician with a smooth, friendly voice, like a children's audiobook narrator, "
+        "expressive and gentle, natural pace."),
+]
+
+
+# Epic wizards: the grand voice of a fantasy film, still kind enough for children.
+EPIC = [
+    (10, "An epic fantasy film narrator: a very deep, powerful, resonant bass voice of an ancient wizard, "
+         "slow and majestic, dramatic pauses, full of wonder and gravitas, like the opening of a legendary saga."),
+    (11, "The voice of a mighty, ancient wizard king telling a legend: deep, booming yet warm, rich chest voice, "
+         "solemn and grand, each word weighty, building emotion like a movie trailer."),
+    (12, "An epic cinematic storyteller, deep and gravelly old wizard voice, intense and heroic, "
+         "rising with excitement and then softening, like the narrator of a great adventure film."),
+    (13, "A legendary archmage narrating an epic tale in a great hall: deep, echoing, commanding and noble, "
+         "slow, dramatic and awe-inspiring but gentle at heart."),
+    (14, "Deep epic movie-trailer narrator voice, an old wise wizard, powerful and emotional, "
+         "grand and sweeping, with strong dramatic emphasis on key words."),
+    (15, "An ancient dragon-taming wizard with a huge, warm, thunderous bass voice, epic and heroic, "
+         "slow and theatrical, full of magic and mystery."),
+]
+
+
+# Variations on number 12 (the one chosen): same gravelly, heroic old wizard, tuned a bit.
+BASE12 = ("An epic cinematic storyteller, deep and gravelly old wizard voice, intense and heroic, "
+          "rising with excitement and then softening, like the narrator of a great adventure film")
+EPIC12 = [
+    (16, BASE12 + ". But full of love and tenderness, like a grandfather who adores the children listening, warm smile in every word."),
+    (17, BASE12 + ". Softer and more affectionate, gentle and caring, the epic feeling comes from wonder, not from loudness."),
+    (18, BASE12 + ". Speaking to a beloved grandchild on his lap: tender, loving and proud, deep and warm, slow."),
+    (19, BASE12 + ". Kind-hearted and loving, slightly emotional, as if the story were about someone he loves very much."),
+    (20, BASE12 + ". Warm, cozy and affectionate, a gentle hug in the voice, with a soft heroic glow."),
+    (21, BASE12 + ". Very gentle and loving, low and soothing, full of tenderness and quiet magic."),
+]
+
+EPIC_SAMPLE = ("Hace mucho tiempo, en un reino escondido entre las páginas de un libro, "
+               "un niño con un lápiz mágico devolvió los colores al mundo. Esta es su leyenda.")
+
+
+def mas(group=None, text=SAMPLE):
+    group = group or MORE
+    folder = os.path.join(OUT, "muestras")
+    os.makedirs(folder, exist_ok=True)
+    for i, instruct in group:
+        if os.path.exists(os.path.join(folder, f"mago-{i}.wav")):
+            continue
+        tts(["--model", DESIGN_MODEL, "--text", text, "--instruct", instruct, "--lang_code", "Spanish",
+             "--temperature", "0.9", "--join_audio", "--output_path", folder, "--file_prefix", f"mago-{i}"])
+    print("\nNuevas voces en", folder)
+
+
+NAMES = {"es": "Garabato", "en": "Scribble"}
+LANGS = {"es": "Spanish", "en": "English"}
+
+
 def frases(choice):
     ref = os.path.join(OUT, "muestras", f"mago-{choice}.wav")
     if not os.path.exists(ref):
         sys.exit(f"No encuentro {ref}. Ejecuta antes: python3 voz_mago.py muestras")
+    ref_text = EPIC_SAMPLE if int(choice) >= 10 else SAMPLE
     tmp = os.path.join(OUT, "tmp")
     os.makedirs(tmp, exist_ok=True)
     for lang in ("es", "en"):
         folder = os.path.join(OUT, lang)
         os.makedirs(folder, exist_ok=True)
         for n, line in LINES.items():
+            text = line[lang].replace("{name}", NAMES[lang]).replace("|", ". ").strip()
+            if not text:
+                continue
             name = f"linea-{int(n):02d}"
             target = os.path.join(folder, name + ".m4a")
             if os.path.exists(target):
                 continue  # ya hecha: se puede parar y seguir otro día
-            tts(["--model", CLONE_MODEL, "--text", line[lang], "--ref_audio", ref, "--lang_code", lang,
-                 "--exaggeration", str(line["feel"]), "--temperature", "0.7",
+            done = os.path.join(tmp, name + ".wav")
+            if lang == "es" and os.path.exists(done):
+                to_m4a(done, target)  # grabada antes de un corte: solo falta convertirla
+                continue
+            tts(["--model", CLONE_MODEL, "--text", text, "--ref_audio", ref, "--ref_text", ref_text,
+                 "--lang_code", LANGS[lang], "--temperature", "0.8",
                  "--join_audio", "--output_path", tmp, "--file_prefix", name])
             to_m4a(os.path.join(tmp, name + ".wav"), target)
     shutil.rmtree(tmp, ignore_errors=True)
@@ -257,7 +332,13 @@ def frases(choice):
 if __name__ == "__main__":
     if len(sys.argv) >= 2 and sys.argv[1] == "muestras":
         muestras()
-    elif len(sys.argv) >= 3 and sys.argv[1] == "frases" and sys.argv[2] in ("1", "2", "3"):
+    elif len(sys.argv) >= 2 and sys.argv[1] == "mas":
+        mas()
+    elif len(sys.argv) >= 2 and sys.argv[1] == "epicas":
+        mas(EPIC, EPIC_SAMPLE)
+    elif len(sys.argv) >= 2 and sys.argv[1] == "doce":
+        mas(EPIC12, EPIC_SAMPLE)
+    elif len(sys.argv) >= 3 and sys.argv[1] == "frases" and sys.argv[2].isdigit():
         frases(sys.argv[2])
     else:
         print(__doc__)

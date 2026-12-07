@@ -743,6 +743,31 @@ function crystal(ctx, x, y, r) {
 }
 
 export function thorns(ctx, th) {
+  // Painted: the same thorny ink vines as the bramble walls, lying tangled along the bottom of
+  // the pit, over a dark ink pool.
+  if (img('zarza-1')) {
+    const pool = ctx.createLinearGradient(0, th.y - 10, 0, th.y + 60);
+    pool.addColorStop(0, 'rgba(40, 18, 60, 0)');
+    pool.addColorStop(0.4, 'rgba(40, 18, 60, 0.75)');
+    pool.addColorStop(1, 'rgba(25, 10, 40, 0.95)');
+    ctx.fillStyle = pool;
+    ctx.fillRect(th.x1, th.y - 10, th.x2 - th.x1, 80);
+    const len = 230, thick = 64;
+    for (let x = th.x1 - 40, i = 0; x < th.x2 + 40; x += len * 0.62, i++) {
+      const r = hash(x + th.y);
+      const im = img(`zarza-${1 + (i % 3)}`) || img('zarza-1');
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(th.x1 - 6, th.y - 60, th.x2 - th.x1 + 12, 140);
+      ctx.clip();
+      ctx.translate(x + len / 2, th.y + 4 + (r - 0.5) * 10);
+      ctx.rotate(Math.PI / 2 + (r - 0.5) * 0.12);
+      if (r > 0.5) ctx.scale(1, -1);
+      ctx.drawImage(im, -thick / 2, -len / 2, thick, len);
+      ctx.restore();
+    }
+    return;
+  }
   ctx.globalAlpha = 0.5;
   ctx.fillStyle = '#3f5f3f';
   ctx.fillRect(th.x1, th.y + 4, th.x2 - th.x1, 60);
@@ -776,7 +801,45 @@ export function thorns(ctx, th) {
 // Brambles of ink across the path, up past the top of the page: a star dash tears them open.
 // A stone door, the same: it sinks into the ground when its rune stone is star-stomped.
 export function gate(ctx, g, time) {
-  const a = 1 - (g.openT || 0);
+  const open = g.openT || 0;
+  // Painted brambles: a tall wall of thorny ink vines; torn open, they part to both sides and
+  // stay that way, so the way through shows.
+  if (g.kind === 'zarzal' && img('zarza-1')) {
+    const closed = img(`zarza-${1 + (Math.abs(Math.round(g.x / 10)) % 3)}`) || img('zarza-1');
+    const parted = img('zarza-abierta');
+    const h = 610;
+    const sway = Math.sin(time * 0.9 + g.x) * 0.012;
+    ctx.save();
+    if (open < 1) {
+      ctx.globalAlpha = 1 - open;
+      sprite(ctx, closed, g.x, g.y + 10, h, g.x % 2 > 1, 1 + open * 0.3, 1, sway);
+    }
+    if (parted && open > 0) {
+      ctx.globalAlpha = open;
+      sprite(ctx, parted, g.x, g.y + 10, h, false, 0.85 + open * 0.15, 1, 0);
+    }
+    ctx.restore();
+    return;
+  }
+  // Painted stone door: a mossy pillar with a glowing star rune; it sinks into the ground when
+  // its rune stone is star-stomped. Its left side is the wall you bump into.
+  if (g.kind === 'puerta' && img('puerta-piedra')) {
+    const im = img('puerta-piedra');
+    const h = g.y + 40;
+    const w = (im.width / im.height) * h;
+    const sink = open * (h + 20);
+    const left = g.x - 20;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(left - 20, -600, w + 40, g.y + 606);
+    ctx.clip();
+    ctx.globalAlpha = 1 - open * 0.3;
+    ctx.drawImage(im, left, g.y + 12 - h + sink, w, h);
+    glow(ctx, left + w * 0.5, g.y + 12 - h * 0.62 + sink, 34, 'rgba(247, 208, 74, 1)', 0.25 + Math.sin(time * 3) * 0.12);
+    ctx.restore();
+    return;
+  }
+  const a = 1 - open;
   if (a <= 0.01) return;
   ctx.save();
   ctx.globalAlpha = a;
@@ -844,6 +907,26 @@ export function gate(ctx, g, time) {
 // A flat rune stone on the ground. Star-stomp it and it lights up.
 export function runeStone(ctx, sw, time) {
   const lit = sw.pressed;
+  const painted = img(lit ? 'runa-encendida' : 'runa-apagada');
+  if (painted) {
+    glow(ctx, sw.x, sw.y - 14, lit ? 56 : 40, 'rgba(247, 208, 74, 1)', lit ? 0.5 : 0.2 + Math.sin(time * 3) * 0.1);
+    sprite(ctx, painted, sw.x, sw.y + 8, lit ? 54 : 47);
+    if (!lit) {
+      // A little arrow down: stomp here.
+      const bob = Math.sin(time * 4) * 4;
+      ctx.strokeStyle = GOLD;
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(sw.x, sw.y - 92 + bob);
+      ctx.lineTo(sw.x, sw.y - 64 + bob);
+      ctx.moveTo(sw.x - 8, sw.y - 72 + bob);
+      ctx.lineTo(sw.x, sw.y - 64 + bob);
+      ctx.lineTo(sw.x + 8, sw.y - 72 + bob);
+      ctx.stroke();
+    }
+    return;
+  }
   if (!lit) glow(ctx, sw.x, sw.y - 8, 34, 'rgba(247, 208, 74, 1)', 0.25 + Math.sin(time * 3) * 0.12);
   else glow(ctx, sw.x, sw.y - 8, 44, 'rgba(247, 208, 74, 1)', 0.55);
   ctx.fillStyle = lit ? '#b9b2c8' : '#8b8798';
