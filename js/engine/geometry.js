@@ -1,15 +1,18 @@
 // Pure geometry helpers: no DOM, no canvas. Tested in tests/geometry.test.js.
 
+// Distance between two points.
 export function dist(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
+// Length of a line of points.
 export function pathLength(points) {
   let len = 0;
   for (let i = 1; i < points.length; i++) len += dist(points[i - 1], points[i]);
   return len;
 }
 
+// Box around some points: minX, minY, maxX, maxY, w, h.
 export function bbox(points) {
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const p of points) {
@@ -53,6 +56,7 @@ export function countReversals(points) {
   return Math.max(count('x'), count('y'));
 }
 
+// Is a point inside the shape drawn by these points?
 export function pointInPolygon(p, poly) {
   let inside = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -115,6 +119,7 @@ export function segmentXAt(seg, y) {
   return seg.x1 + (seg.x2 - seg.x1) * t;
 }
 
+// Do two boxes overlap?
 export function rectsOverlap(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }

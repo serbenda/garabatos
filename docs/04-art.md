@@ -213,11 +213,37 @@ and point the manifest entry at the `.webp`.
 
 ### Icons
 
-`icons/icon-180.png`, `icon-192.png`, `icon-512.png`: crops of the cover (`favicon.svg` is a small drawing in code). Make a
-square crop of `portada-todos.jpg` around the children and export the three sizes; keep important
-things inside the middle 80 % (phones round the corners).
+`icons/icon-180.png`, `icon-192.png`, `icon-512.png`: square crops of the cover (`favicon.svg` is a
+small drawing in code). Make them with `python3 tools/make_icons.py` (centred square of the cover)
+or choose the square: `python3 tools/make_icons.py assets/bg/portada-todos.jpg --box X,Y,SIDE`.
+Keep important things inside the middle 80 % (phones round the corners).
 
-## 4.7 Optional: generating pictures with an image AI
+## 4.7 How the painted menu stretches (CSS `border-image`)
+
+Menu buttons change width with their text and the screen, but the painted paper must not look
+stretched. CSS `border-image` cuts each picture into nine parts: the four corners stay as painted,
+the edges stretch in one direction, the middle stretches both ways. In `style.css`:
+
+```css
+.menu-main {
+  border-image: url("assets/ui/menu-cinta.webp") 30 170 44 170 fill / 10px 56px 15px 56px stretch;
+}
+```
+
+- `30 170 44 170`: where to cut the picture, in its own pixels, from the top, right, bottom and
+  left edges. Everything outside those lines (the ribbon's tails and stars) is never stretched.
+- `fill`: also paint the middle part.
+- `/ 10px 56px 15px 56px`: how big those border parts are drawn on screen.
+- `stretch`: the edges and middle stretch (instead of repeating).
+
+So when you paint a new button: keep decorations in the corners and ends, leave the middle plain,
+and after replacing the picture, adjust the four cut numbers to where its decorations end (open it
+in an image editor and read the pixel positions). The round option seals (`menu-sello`) and the
+controls are plain `background` pictures and need no cutting.
+
+## 4.8 Optional: generating pictures with an image AI
+
+The prompt for every picture is in [the image prompts appendix](appendix-image-prompts.md).
 
 If you use an image generator, attach `hoja-oficial.jpg` and `portada-todos.jpg` and start every
 conversation with this message, then ask for one picture at a time:

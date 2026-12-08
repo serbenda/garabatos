@@ -20,6 +20,14 @@ Read in this order the first time:
 | 10 | [Troubleshooting](10-troubleshooting.md) | Every real problem met so far and how it was fixed |
 | 11 | [Reference](11-reference.md) | Lists: files, asset names, saved data, keyboard keys, URL options, constants |
 
+Appendices:
+
+| Appendix | What it holds |
+|---|---|
+| [Image prompts](appendix-image-prompts.md) | the prompt for every picture (optional, for image AIs; also a brief for illustrators) |
+| [Every text](appendix-texts.md) | every text the player sees, Spanish and English, with where it lives (generated) |
+| [Code map](appendix-code-map.md) | every function in `js/` with what it does (generated) |
+
 ## The game in one paragraph
 
 Garabatos (*Scribbles*) is a storybook platformer that runs in a web browser on phones, tablets and

@@ -65,7 +65,30 @@ In Chrome's developer tools (Network → *Slow 4G*), with *Disable cache*:
 - [ ] The cover appears, the first page starts, the film never shows a dark screen (a "Loading the
   picture…" sign may appear for a moment).
 
-## 8.3 Debugging
+## 8.3 Browser checks (phones simulated)
+
+`tests/e2e/phone_checks.py` opens the game in Chromium as a computer and as a phone held sideways and
+upright, with real multi-touch, and checks what broke before on real phones:
+
+- the menu opens, the story reaches page 1, no errors or missing files;
+- nothing covers the jump, dash and undo buttons;
+- the thumb stick walks, keeps working after a fall without lifting the thumb, ignores a second
+  finger that comes and goes, and stops when lifted;
+- a tap brings the sound back after the phone stopped it;
+- swapped controls work;
+- no rescue loop after a drawing disappears;
+- pressing down on a rune stone opens its door.
+
+```bash
+pip install playwright
+python3 -m playwright install chromium
+python3 tests/e2e/phone_checks.py          # screenshots go to test-results/
+```
+
+It is not part of `npm test` (it needs a browser); run it before publishing changes to controls,
+the menu, sound or the page layout.
+
+## 8.4 Debugging
 
 - `?debug` in the address exposes `window.__garabatos` (the whole game object). Examples in the console:
   ```js

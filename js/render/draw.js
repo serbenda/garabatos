@@ -165,6 +165,7 @@ function paperFinish(ctx, viewW) {
 
 // ---------- background ----------
 
+// Draws the page background: the painted world picture with parallax, or the code-painted layers.
 export function background(ctx, theme, camX, viewW, seed = 0, time = 0, width = 4200, world = null) {
   const painted = img(`fondo-${world || THEME_NAME[theme]}`);
   if (painted) {
@@ -494,6 +495,7 @@ function paintedGround(ctx, pts, theme, strip) {
   line(ctx, pts.map((p) => ({ x: p.x, y: p.y - 1 })), 'rgba(255, 240, 200, 0.5)', 2);
 }
 
+// Draws one piece of ground, island or cloud: painted platform pictures or code-drawn earth.
 export function terrain(ctx, t, theme, world = null) {
   const pts = t.points;
   if (t.style === 'island') return islandPlatform(ctx, pts, world);
@@ -742,6 +744,7 @@ function crystal(ctx, x, y, r) {
   ctx.fill();
 }
 
+// Draws a bed of ink thorns.
 export function thorns(ctx, th) {
   // Painted: the same thorny ink vines as the bramble walls, lying tangled along the bottom of
   // the pit, over a dark ink pool.
@@ -1095,6 +1098,7 @@ function shapeGhost(ctx, shape, cx, cy, time) {
   ctx.restore();
 }
 
+// Draws the glowing door at the end of a page.
 export function portal(ctx, p, time) {
   const cx = p.x, cy = p.y - 50;
   // Locked by a little boss: the door is there but faded, with a closed padlock of light.
@@ -1202,6 +1206,7 @@ export function hiddenStar(ctx, st, time) {
   if (tw > 0.3) star(ctx, st.x + 13, y - 12, 3 * tw, '#ffffff');
 }
 
+// Draws a drop of colour (refills ink).
 export function inkDrop(ctx, d, time) {
   const y = d.y + Math.sin(time * 3 + d.x) * 4;
   glow(ctx, d.x, y, 26, 'rgba(180, 140, 255, 1)', 0.45);
@@ -1259,6 +1264,7 @@ function magicInk(ctx, points, time, width = 5) {
   }
 }
 
+// Draws a finished drawing: rainbow bridge, mushroom, bubble…
 export function stroke(ctx, s, time = 0) {
   if (s.kind === 'line') {
     magicInk(ctx, s.points, time);
@@ -1329,6 +1335,7 @@ const PREVIEW = {
   spiral: { color: '#b3e3ff', glow: 'rgba(200, 235, 255, 1)' },
   heart: { color: '#ff6b8a', glow: 'rgba(255, 160, 180, 1)' },
 };
+// Draws the line still being drawn, tinted by what it will become.
 export function liveStroke(ctx, points, time, kind = null) {
   const look = PREVIEW[kind];
   ctx.save();
@@ -1644,6 +1651,7 @@ function garabato(ctx, cx, feet, f, phase, moving, airborne, time) {
   ctx.fill();
 }
 
+// Draws Garabato in his current pose.
 export function player(ctx, pl, time) {
   const idle = heroImg('quieto');
   if (idle) {
@@ -1784,6 +1792,7 @@ export function player(ctx, pl, time) {
     pl.onGround && pl.vx !== 0, !pl.onGround, time);
 }
 
+// Draws a monster in its current pose.
 export function enemy(ctx, e, time) {
   if (e.state === 'bubble') {
     const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
@@ -1873,6 +1882,7 @@ function enemyHeight(e) {
   return e.kind === 'borron' ? e.h * 1.55 : e.kind === 'polilla' ? e.h * 2.3 : e.h * 1.9;
 }
 
+// Draws one of the Blot's ink balls.
 export function inkShot(ctx, s, time) {
   glow(ctx, s.x, s.y, s.r * 3, 'rgba(150, 80, 220, 1)', 0.5);
   const painted = img('bola-tinta');
@@ -2099,6 +2109,7 @@ function eye(ctx, x, y, r, look) {
   ctx.fill();
 }
 
+// Draws one particle (sparkle, dust, splat).
 export function particle(ctx, p) {
   const life = Math.max(0, p.life / p.max);
   if (p.kind === 'dust') {
@@ -2149,6 +2160,7 @@ export function spellTint(ctx, viewW) {
   ctx.fillRect(0, 0, viewW, H);
 }
 
+// Last touch over the whole frame: the paper finish (see paperFinish).
 export function finish(ctx, viewW) {
   paperFinish(ctx, viewW);
 }
@@ -2163,6 +2175,7 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
+// The ink bar (a rainbow), the stars found, hearts when lives are counted, and the page title.
 export function hud(ctx, viewW, inkRatio, lives, def, stars = 0, arcade = false) {
   // Parchment label behind the HUD for contrast on any page.
   ctx.fillStyle = 'rgba(253, 248, 236, 0.8)';
@@ -2278,6 +2291,7 @@ function heart(ctx, x, y, full) {
   }
 }
 
+// The page's name, shown for a moment when it starts.
 export function pageTitle(ctx, viewW, def, t) {
   const a = t < 0.3 ? t / 0.3 : t > 1.6 ? Math.max(0, 1 - (t - 1.6) / 0.6) : 1;
   ctx.globalAlpha = a;
@@ -2305,6 +2319,7 @@ const MOVE_TEXT = {
     touch: { es: 'Baja el pulgar un momento y salta', en: 'Hold your thumb down a moment, then jump' } },
 };
 
+// The text that explains a move, for keyboard or touch.
 export function moveHint(id, touch) {
   const m = MOVE_TEXT[id];
   return m ? { text: { es: `${m.name.es}: ${m.keys.es}`, en: `${m.name.en}: ${m.keys.en}` },
@@ -2317,6 +2332,7 @@ const TAUGHT_BY = {
   hermano: { es: 'Un regalo de tu hermano', en: 'A present from your brother' },
 };
 
+// The card shown when a friend teaches a new move.
 export function moveCard(ctx, viewW, id, t, touch, from = 'amiga') {
   const m = MOVE_TEXT[id];
   if (!m || t < 0 || t > 5) return;
@@ -2565,6 +2581,7 @@ export function togetherNote(ctx, viewW, t) {
   ctx.restore();
 }
 
+// A big message across the screen.
 export function banner(ctx, viewW, msg, t) {
   ctx.globalAlpha = Math.min(1, t * 4);
   const w = Math.min(viewW - 40, 560);
@@ -2578,6 +2595,7 @@ export function banner(ctx, viewW, msg, t) {
   ctx.globalAlpha = 1;
 }
 
+// The page curling over between pages (`t` from 0 to 1).
 export function pageTurn(ctx, viewW, p) {
   const e = Math.min(1, p * 1.3);
   const ease = e < 0.5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2;
@@ -2608,6 +2626,7 @@ export function pageTurn(ctx, viewW, p) {
 const cover = typeof Image === 'undefined' ? null : new Image();
 if (cover) cover.src = 'assets/bg/portada-todos.jpg';
 
+// The cover: the painted picture, the title and the subtitle.
 export function titleScreen(ctx, viewW, time, easy = false, touch = false) {
   // The cover from the official art: all the friends drawing in the giant book, with sky at
   // the top for the title. Narrow (upright) screens show it whole, sitting at the bottom,
@@ -2685,6 +2704,7 @@ export function titleScreen(ctx, viewW, time, easy = false, touch = false) {
   // inside the story.
 }
 
+// Simple end screens (win or game over) used when there is no film.
 export function endScreen(ctx, viewW, time, kind) {
   // The new painted worlds: the sky islands to win, the Blot's castle when the lives run out.
   background(ctx, kind === 'win' ? 'clouds' : 'lair', time * 20, viewW, 3, time, 4200, kind === 'win' ? 'islas' : 'castillo');

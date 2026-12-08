@@ -174,8 +174,10 @@ function initial() {
 
 let lang = initial();
 
+// The current language: "es" or "en".
 export function getLang() { return lang; }
 
+// Changes the language and remembers it.
 export function setLang(value) {
   lang = value === 'en' ? 'en' : 'es';
   try { localStorage.setItem(KEY, lang); } catch { /* ignore */ }
@@ -185,6 +187,7 @@ const fill = (s, vars) => s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ''));
 
 // With the controls swapped (walk with the right thumb), the hints say so.
 let swapped = false;
+// With the controls swapped, hints say "right thumb" instead of "left thumb".
 export function setSwappedHands(value) { swapped = Boolean(value); }
 const handed = (s) => (swapped && typeof s === 'string'
   ? s.replace('Pulgar izquierdo', 'Pulgar derecho').replace('Left thumb', 'Right thumb')
@@ -202,6 +205,7 @@ export function tr(v) {
   return handed(v && typeof v === 'object' ? v[lang] ?? v.es : v);
 }
 
+// A date written in words in the current language (for the keepsake page).
 export function dateText(d = new Date()) {
   return d.toLocaleDateString(lang === 'en' ? 'en-GB' : 'es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
 }

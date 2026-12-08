@@ -36,6 +36,7 @@ function hills(x1, x2, y, amp, bumps = 1) {
   return pts;
 }
 
+// Builds arcade page number `n` from `seed` (the same page while you play it), a little harder each time.
 export function arcadePage(n, seed) {
   const rnd = random(seed + n * 7919);
   const pick = (list) => list[Math.floor(rnd() * list.length)];

@@ -85,6 +85,7 @@ export function hasFilm() {
   return listed('escena-01');
 }
 
+// The film before page 1.
 export function prologueScenes() {
   return [1, 2, 3, 38, 4, 5, 6, 7].map((n) => shot(n));
 }
@@ -107,6 +108,7 @@ export function chapterIntro(index) {
   return [card, ...scenes];
 }
 
+// The film after page `index`: the colour comes back and the friend's scene.
 export function chapterOutro(index) {
   const c = WORLD_COLOUR[LEVELS[index].world];
   return CHAPTERS[index].outro.map((n, i) => shot(n, i === 0 ? { burst: RAINBOW[c], colours: c + 1 } : {}));
@@ -115,9 +117,11 @@ export function chapterOutro(index) {
 // 24: the brother's hand brings back the last colour, violet; 25: the heart, every colour.
 export const finaleBattle = () => [24, 25, 26].map((n) => shot(n,
   n === 24 ? { colours: 6, burst: RAINBOW[5] } : n === 25 ? { colours: 6, burst: '#ffffff' } : {}));
+// The film after the Blot gets its new face: Garabatia reborn, the new guardian, the goodbye, the name.
 export const finaleReborn = () => [27, 28, 29, 30, 31].map((n) => shot(n));
 // Home: the rainbow, the hill, the walk with the little one, and the wink from the book.
 export const finaleHome = () => [32, 33, 35, 34].map((n) => shot(n, n === 34 ? { time: 7 } : {}));
+// The last picture: the dedication and the painted signature in the player's language.
 export const dedication = () => {
   want(getLang() === 'en' ? 'firma-en' : 'firma-es');
   return [shot(36, { time: 10, dedication: true })];
@@ -143,6 +147,7 @@ function rainbowArc(ctx, cx, cy, r, won, pulse, time) {
   ctx.restore();
 }
 
+// Draws the current film card: the picture with a slow camera, letterbox bars, subtitle and chapter title.
 export function renderScene(ctx, game, viewW) {
   const s = game.scenes[game.sceneIndex];
   ctx.fillStyle = '#140d26';

@@ -44,6 +44,10 @@
 | `tools/prepare_voice.py` | voice recordings → `assets/voz/<lang>/linea-NN.m4a` |
 | `tools/voz_mago.py` | optional: generates the narrator on a Mac |
 | `tools/reach.mjs` | which parts of each page can be reached (tests and report) |
+| `tools/make_icons.py` | app icons from the cover |
+| `tools/list_texts.mjs` | regenerates `docs/appendix-texts.md` |
+| `tools/code_map.mjs` | regenerates `docs/appendix-code-map.md` |
+| `tests/e2e/phone_checks.py` | browser checks as a phone and a computer |
 | `.github/workflows/ci.yml` | runs the tests on GitHub |
 
 ## Keyboard
