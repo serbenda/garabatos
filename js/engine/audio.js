@@ -41,6 +41,10 @@ if (typeof window !== 'undefined') {
 // Must be called from a user gesture (browsers block sound until then).
 export function initAudio() {
   if (ac) { wake(); return; }
+  // iPhone: by default Web Audio follows the ring/silent switch, so with the phone on silent the
+  // game was mute, and "sometimes it sounds, sometimes it doesn't". Play like a video instead
+  // (Safari 16.4+); the game's own sound button still turns it off.
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older browsers */ }
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx) return;
   ac = new Ctx();

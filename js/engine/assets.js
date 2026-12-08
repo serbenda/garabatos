@@ -62,7 +62,7 @@ export async function loadAssets() {
   for (const e of entries) loaders[e[0]] = (priority) => load(e, priority);
   // The first scenes of the film start loading straight away, alongside the game's drawings,
   // instead of queuing behind all of them (slow phones on mobile data).
-  for (const e of entries.filter(([n]) => /^escena-0[1-3]$/.test(n))) loaders[e[0]]('high').then(() => {});
+  for (const e of entries.filter(([n]) => /^escena-(0[1-3]|38)$/.test(n))) loaders[e[0]]('high').then(() => {});
   await Promise.all(entries.filter(([n]) => !later(n)).map(load));
   const queue = entries.filter(([n]) => later(n)).sort((x, y) => laterRank(x[0]) - laterRank(y[0]));
   (async () => { for (const e of queue) if (!images[e[0]]) await load(e, 'low'); })();

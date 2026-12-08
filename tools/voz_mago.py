@@ -42,33 +42,43 @@ LINES = json.loads(r"""{
     "feel": 0.55
   },
   "2": {
-    "es": "Una noche de tormenta, encontró un libro sin nombre.",
-    "en": "One stormy night, he found a book with no name.",
+    "es": "A Garabato le encantaban los cuentos. Una tarde de tormenta, buscando uno nuevo para leer con su hermano, entró en una librería muy antigua… y encontró un libro sin nombre que brillaba entre los demás.",
+    "en": "Scribble loved stories. One stormy afternoon, looking for a new one to read with his brother, he stepped into a very old bookshop… and found a book with no name, glowing among the others.",
     "feel": 0.7
   },
   "3": {
-    "es": "Y el libro… se abrió.",
-    "en": "And the book… opened.",
+    "es": "Al abrirlo, los dibujos se levantaron de las páginas: era Garabatia, un reino hecho de dibujos.",
+    "en": "When he opened it, the drawings rose from the pages: it was Garabatia, a kingdom made of drawings.",
     "feel": 0.7
   },
+  "38": {
+    "es": "Corrió a llamar a sus amigos: «¡Venid, tenéis que ver esto!» Y todos fueron llegando, hasta la pequeña y su hermanito.",
+    "en": "He ran to call his friends: “Come quick, you have to see this!” And one by one they all arrived, even the littlest one and her baby brother.",
+    "feel": 0.7
+  },
+  "39": {
+    "es": "Más allá del bosque, el valle de los arcoíris se había quedado sin naranja.",
+    "en": "Beyond the forest, the valley of rainbows had lost its orange.",
+    "feel": 0.55
+  },
   "4": {
-    "es": "Pero algo estaba borrando sus colores.",
-    "en": "But something was erasing its colours.",
+    "es": "Pero cuando todos se asomaron, vieron que algo estaba borrando sus colores: el Borrón.",
+    "en": "But when they all looked in, they saw that something was erasing its colours: the Blot.",
     "feel": 0.55
   },
   "5": {
-    "es": "De su arcoíris nació una lucecita: Chispa.",
-    "en": "From his rainbow, a little light was born: Chispa.",
+    "es": "Del arcoíris que había pintado con su hermano, y que siempre llevaba consigo, nació una lucecita: Chispa.",
+    "en": "From the rainbow he had painted with his brother, the one he always carried with him, a little light was born: Chispa.",
     "feel": 0.55
   },
   "6": {
-    "es": "Un viejo mago, casi borrado, le dio una capa de estrellas y un lápiz mágico: «Solo un niño que dibuja puede devolverle los colores.»",
-    "en": "An old wizard, almost erased, gave him a starry cape and a magic pencil: “Only a child who draws can bring its colours back.”",
+    "es": "De entre las páginas asomó un viejo mago, casi borrado. Le dio una capa de estrellas y un lápiz mágico: «Solo un niño que dibuja puede devolverle los colores.»",
+    "en": "From between the pages peeped an old wizard, almost erased. He gave him a starry cape and a magic pencil: “Only a child who draws can bring its colours back.”",
     "feel": 0.55
   },
   "7": {
-    "es": "Y Garabato saltó dentro del libro, a Garabatia, con todos sus amigos. Pero el Borrón sopló y los repartió por las páginas.",
-    "en": "And Scribble jumped into the book, into Garabatia, with all his friends. But the Blot blew, and scattered them across the pages.",
+    "es": "Garabato y sus amigos se dieron la mano y saltaron dentro del libro. Pero el Borrón sopló y los repartió por las páginas.",
+    "en": "Scribble and his friends held hands and jumped into the book. But the Blot blew, and scattered them across the pages.",
     "feel": 0.55
   },
   "8": {
@@ -102,8 +112,8 @@ LINES = json.loads(r"""{
     "feel": 0.55
   },
   "14": {
-    "es": "¡El amarillo ha vuelto! Y el viejo mago despertó de su piedra.",
-    "en": "The yellow is back! And the old wizard woke from his stone.",
+    "es": "¡El amarillo ha vuelto! Y el viejo mago, al que el Borrón había convertido en piedra, despertó por fin.",
+    "en": "The yellow is back! And the old wizard, whom the Blot had turned to stone, finally woke up.",
     "feel": 0.55
   },
   "15": {
@@ -152,8 +162,8 @@ LINES = json.loads(r"""{
     "feel": 0.55
   },
   "24": {
-    "es": "Pero su hermano pequeño, que no se había separado de él, le dio la mano, como siempre. ¡El violeta ha vuelto! Nadie se queda solo.",
-    "en": "But his little brother, who had never left his side, took his hand, as always. The violet is back! No one is ever left alone.",
+    "es": "Pero su hermano pequeño le tendió la mano, como siempre. ¡El violeta ha vuelto! Nadie se queda solo.",
+    "en": "But his little brother held out his hand, as always. The violet is back! No one is ever left alone.",
     "feel": 0.7
   },
   "25": {

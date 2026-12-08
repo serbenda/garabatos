@@ -1,4 +1,4 @@
-// The film between the pages: painted scenes (assets escena-01 … escena-36) with a slow
+// The film between the pages: painted scenes (assets escena-01 … escena-39) with a slow
 // camera, letterbox bars and one line of subtitle each, plus a title card for every chapter.
 // The whole script lives here so the story can be read, and changed, in one place.
 
@@ -16,19 +16,21 @@ export const RAINBOW = ['#e8584f', '#f39a3c', '#f5cf45', '#6cc36a', '#4f9be0', '
 // Lucas is named only at the end.
 const LINES = {
   1: { es: 'Había una vez un niño rubio que lo llenaba todo de colores con su hermano pequeño… Sus amigos le llamaban {name}.', en: 'Once upon a time there was a fair-haired boy who filled everything with colour with his little brother… His friends called him {name}.' },
-  2: { es: 'Una noche de tormenta, encontró un libro sin nombre.', en: 'One stormy night, he found a book with no name.' },
-  3: { es: 'Y el libro… se abrió.', en: 'And the book… opened.' },
-  4: { es: 'Pero algo estaba borrando sus colores.', en: 'But something was erasing its colours.' },
-  5: { es: 'De su arcoíris nació una lucecita: Chispa.', en: 'From his rainbow, a little light was born: Chispa.' },
-  6: { es: 'Un viejo mago, casi borrado, le dio una capa de estrellas y un lápiz mágico: «Solo un niño que dibuja puede devolverle los colores.»', en: 'An old wizard, almost erased, gave him a starry cape and a magic pencil: “Only a child who draws can bring its colours back.”' },
-  7: { es: 'Y {name} saltó dentro del libro, a Garabatia, con todos sus amigos. Pero el Borrón sopló y los repartió por las páginas.', en: 'And {name} jumped into the book, into Garabatia, with all his friends. But the Blot blew, and scattered them across the pages.' },
+  2: { es: 'A {name} le encantaban los cuentos. Una tarde de tormenta, buscando uno nuevo para leer con su hermano, entró en una librería muy antigua… y encontró un libro sin nombre que brillaba entre los demás.', en: '{name} loved stories. One stormy afternoon, looking for a new one to read with his brother, he stepped into a very old bookshop… and found a book with no name, glowing among the others.' },
+  3: { es: 'Al abrirlo, los dibujos se levantaron de las páginas: era Garabatia, un reino hecho de dibujos.', en: 'When he opened it, the drawings rose from the pages: it was Garabatia, a kingdom made of drawings.' },
+  38: { es: 'Corrió a llamar a sus amigos: «¡Venid, tenéis que ver esto!» Y todos fueron llegando, hasta la pequeña y su hermanito.', en: 'He ran to call his friends: “Come quick, you have to see this!” And one by one they all arrived, even the littlest one and her baby brother.' },
+  39: { es: 'Más allá del bosque, el valle de los arcoíris se había quedado sin naranja.', en: 'Beyond the forest, the valley of rainbows had lost its orange.' },
+  4: { es: 'Pero cuando todos se asomaron, vieron que algo estaba borrando sus colores: el Borrón.', en: 'But when they all looked in, they saw that something was erasing its colours: the Blot.' },
+  5: { es: 'Del arcoíris que había pintado con su hermano, y que siempre llevaba consigo, nació una lucecita: Chispa.', en: 'From the rainbow he had painted with his brother, the one he always carried with him, a little light was born: Chispa.' },
+  6: { es: 'De entre las páginas asomó un viejo mago, casi borrado. Le dio una capa de estrellas y un lápiz mágico: «Solo un niño que dibuja puede devolverle los colores.»', en: 'From between the pages peeped an old wizard, almost erased. He gave him a starry cape and a magic pencil: “Only a child who draws can bring its colours back.”' },
+  7: { es: '{name} y sus amigos se dieron la mano y saltaron dentro del libro. Pero el Borrón sopló y los repartió por las páginas.', en: '{name} and his friends held hands and jumped into the book. But the Blot blew, and scattered them across the pages.' },
   8: { es: 'El Borrón se había llevado el rojo del bosque.', en: "The Blot had taken the forest's red." },
   9: { es: '¡El rojo ha vuelto!', en: 'The red is back!' },
   10: { es: 'Ella siempre iba delante: la más valiente.', en: 'She always led the way: the bravest of all.' },
   11: { es: '¡El naranja ha vuelto!', en: 'The orange is back!' },
   12: { es: 'Con ella, hasta las setas se reían.', en: 'With her around, even the mushrooms laughed.' },
   13: { es: 'Allí se fabricaban las estrellas del cielo.', en: 'That is where the stars of the sky were made.' },
-  14: { es: '¡El amarillo ha vuelto! Y el viejo mago despertó de su piedra.', en: 'The yellow is back! And the old wizard woke from his stone.' },
+  14: { es: '¡El amarillo ha vuelto! Y el viejo mago, al que el Borrón había convertido en piedra, despertó por fin.', en: 'The yellow is back! And the old wizard, whom the Blot had turned to stone, finally woke up.' },
   15: { es: 'Ella conocía el nombre de cada estrella.', en: 'She knew the name of every star.' },
   16: { es: 'Y entonces… el puente se rompió.', en: 'And then… the bridge broke.' },
   17: { es: '¡Chispa!', en: 'Chispa!' },
@@ -38,7 +40,7 @@ const LINES = {
   21: { es: '…hasta que apareció una luz. ¡El azul ha vuelto!', en: '…until a light appeared. The blue is back!' },
   22: { es: 'Él era la luz: con él, hasta la noche se llenaba de estrellas.', en: 'He was the light: with him, even the night filled with stars.' },
   23: { es: 'El Borrón lo quería borrar todo.', en: 'The Blot wanted to erase everything.' },
-  24: { es: 'Pero su hermano pequeño, que no se había separado de él, le dio la mano, como siempre. ¡El violeta ha vuelto! Nadie se queda solo.', en: 'But his little brother, who had never left his side, took his hand, as always. The violet is back! No one is ever left alone.' },
+  24: { es: 'Pero su hermano pequeño le tendió la mano, como siempre. ¡El violeta ha vuelto! Nadie se queda solo.', en: 'But his little brother held out his hand, as always. The violet is back! No one is ever left alone.' },
   25: { es: 'El Borrón puede quitar los colores… pero nunca podrá borrar a quienes queremos.', en: 'The Blot can take away colours… but it can never erase the ones we love.' },
   26: { es: 'Todo quedó en blanco, como una página nueva. Dibuja tú lo primero.', en: 'Everything went white, like a new page. You draw the first thing.' },
   27: { es: 'Y Garabatia volvió a nacer.', en: 'And Garabatia was born again.' },
@@ -57,7 +59,7 @@ const LINES = {
 // Which scenes open and close each chapter.
 const CHAPTERS = [
   { intro: [8], outro: [9, 10] },
-  { intro: [], outro: [11, 12] },
+  { intro: [39], outro: [11, 12] },
   { intro: [13], outro: [14, 15] },
   { intro: [16, 17], outro: [18, 19] },
   { intro: [20], outro: [21, 22] },
@@ -84,7 +86,7 @@ export function hasFilm() {
 }
 
 export function prologueScenes() {
-  return [1, 2, 3, 4, 5, 6, 7].map((n) => shot(n));
+  return [1, 2, 3, 38, 4, 5, 6, 7].map((n) => shot(n));
 }
 
 // A title card for the chapter, laid over its first scene (or its painted world).
