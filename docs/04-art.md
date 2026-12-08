@@ -241,11 +241,12 @@ and after replacing the picture, adjust the four cut numbers to where its decora
 in an image editor and read the pixel positions). The round option seals (`menu-sello`) and the
 controls are plain `background` pictures and need no cutting.
 
-## 4.8 Optional: generating pictures with an image AI
+## 4.8 Optional: generating pictures with ChatGPT
 
-The prompt for every picture is in [the image prompts appendix](appendix-image-prompts.md).
+The current pictures were generated with **ChatGPT**, in its normal chat, attaching the lineup and the
+cover as references. The prompt for every picture is in [the image prompts appendix](appendix-image-prompts.md).
 
-If you use an image generator, attach `hoja-oficial.jpg` and `portada-todos.jpg` and start every
+In ChatGPT (or another image generator), attach `hoja-oficial.jpg` and `portada-todos.jpg` and start every
 conversation with this message, then ask for one picture at a time:
 
 ```

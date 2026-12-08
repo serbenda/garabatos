@@ -1,6 +1,7 @@
 # Appendix: the prompt for every picture
 
-These are the exact prompts used to generate the pictures with an image AI (ChatGPT), kept so any
+**All the pictures in the game were generated with ChatGPT** (its image generation, in ordinary
+ChatGPT conversations, attaching reference pictures). These are the exact prompts used, kept so any
 picture can be made again the same way. **None of this is required**: every picture can be painted
 by hand instead, following [Art](04-art.md). Each prompt says what the picture must show, so it is
 also a brief for an illustrator.

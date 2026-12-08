@@ -41,6 +41,9 @@ The game is a gift in memory of a child, Lucas; his name appears only at the end
 
 - **No build step, no dependencies at runtime.** Plain HTML, CSS and JavaScript modules: what is in
   the repository is exactly what is published.
+- **How the art was made.** The pictures were generated with ChatGPT from the prompts in
+  [the image prompts appendix](appendix-image-prompts.md); the narrator's voice was generated on a
+  Mac (see [Voice](05-voice.md)). Both can be redone by hand following this guide.
 - **Every picture is optional.** If an image is missing, the game draws that thing with code.
   This lets art arrive little by little and keeps the game working while it loads.
 - **Phones first.** Slow mobile data, small screens held either way, thumbs, the iPhone's rules for
