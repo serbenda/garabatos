@@ -1,4 +1,4 @@
-// Painted artwork listed in assets/manifest.json (see docs/ARTE.md).
+// Painted artwork listed in assets/manifest.json (see docs/04-art.md).
 // Every image is optional: when one is missing the game draws that thing with code.
 
 const images = {};

@@ -1832,7 +1832,7 @@ export function enemy(ctx, e, time) {
   }
 }
 
-// Optional pose sheets (docs/ARTE.md). `ref` is the pose drawn at the base size.
+// Optional pose sheets (docs/04-art.md). `ref` is the pose drawn at the base size.
 const POSES = {
   tinterito: { ref: 'tinterito-atacar' },
   polilla: { ref: 'polilla-arriba' },
