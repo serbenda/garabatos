@@ -93,8 +93,8 @@ class Page {
 
 const DASH_HINT = { text: { es: '¡Zarzas! Atraviésalas con el impulso de estrella (X)', en: 'Brambles! Tear through with the star dash (X)' },
   touch: { es: '¡Zarzas! Atraviésalas con el impulso de estrella ✦', en: 'Brambles! Tear through with the star dash ✦' } };
-const POUND_HINT = { text: { es: 'Salto bomba (↓ en el aire) sobre la piedra: ¡se abre la puerta!', en: 'Star stomp (↓ in the air) on the stone: the door opens!' },
-  touch: { es: 'Salto bomba sobre la piedra: ¡se abre la puerta!', en: 'Star stomp on the stone: the door opens!' } };
+const POUND_HINT = { text: { es: 'Súbete a la piedra y pulsa ↓: ¡se abre la puerta!', en: 'Stand on the stone and press ↓: the door opens!' },
+  touch: { es: 'Súbete a la piedra y baja el pulgar: ¡se abre la puerta!', en: 'Stand on the stone and pull your thumb down: the door opens!' } };
 const SUPER_HINT = { text: { es: 'Muy alto: mantén ↓ y salta (supersalto)', en: 'Too high: hold ↓, then jump (super jump)' },
   touch: { es: 'Muy alto: baja el pulgar un momento y salta', en: 'Too high: hold your thumb down, then jump' } };
 

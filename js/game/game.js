@@ -84,6 +84,16 @@ function groundAt(segs, x, near = 440) {
   return best === null ? near : best;
 }
 
+// Is he standing on the page's own ground (not on a drawing, a cloud that moves or a gate)?
+function onTerrain(level, pl) {
+  const foot = pl.y + pl.h;
+  return [pl.x + 6, pl.x + pl.w / 2, pl.x + pl.w - 6].some((x) => level.terrainSegs.some((sg) => {
+    if (sg.wall) return false;
+    const y = segmentYAt(sg, x);
+    return y !== null && Math.abs(y - foot) < 4;
+  }));
+}
+
 // A mover's position at time t: it glides out and back with an easy-in-out.
 function moverAt(m, t) {
   const k = 0.5 - 0.5 * Math.cos((2 * Math.PI * t) / m.period);
@@ -368,6 +378,12 @@ function dashGates(game) {
   }
 }
 
+// Is Garabato standing on a rune stone that is still waiting to be stomped?
+function onSwitch(level, pl) {
+  const x = pl.x + pl.w / 2, foot = pl.y + pl.h;
+  return level.switches.some((sw) => !sw.pressed && Math.abs(sw.x - x) <= 46 && Math.abs(sw.y - foot) <= 24);
+}
+
 // A star stomp on the rune stone opens its stone door.
 function pressSwitch(game, x, foot) {
   const level = game.level;
@@ -638,6 +654,16 @@ function stepPlaying(game, dt) {
     if (Math.random() < dt * 40) sparkle(game, pl.x + pl.w / 2 - pl.facing * 10, pl.y + pl.h / 2, '#f7d04a', 1);
   }
   // Star stomp (page 5): press down in the air to drop like a stone.
+  // Standing on a rune stone, pressing down is enough: a little hop and the stomp comes on its
+  // own (children stood on the stone pressing down and nothing happened).
+  if (input.downPressed && can('pound') && pl.onGround && !pl.pound && onSwitch(level, pl)) {
+    input.downPressed = false;
+    pl.vy = -430;
+    pl.onGround = false;
+    pl.hopPound = true;
+    game.sfx('jump');
+  }
+  if (pl.hopPound && pl.vy >= -60) { pl.hopPound = false; pl.pound = true; pl.vx = 0; pl.vy = POUND_SPEED; }
   if (input.downPressed) {
     input.downPressed = false;
     if (can('pound') && !pl.onGround && !pl.pound) {
@@ -677,7 +703,9 @@ function stepPlaying(game, dt) {
     pressSwitch(game, pl.x + pl.w / 2, pl.y + pl.h);
   }
   // Remember the last calm spot on the ground: that is where friends help Lucas up.
-  if (pl.onGround && pl.knock <= 0 && !pl.onMover) {
+  // Only the page's own ground counts: a drawn line can fade or be undone, and a friend who
+  // helped him up onto a line that was no longer there sent him falling again, over and over.
+  if (pl.onGround && pl.knock <= 0 && !pl.onMover && onTerrain(level, pl)) {
     const calm = level.enemies.every((e) => e.state !== 'alive' || Math.abs(e.x + e.w / 2 - (pl.x + pl.w / 2)) > 170)
       && level.def.thorns.every((th) => pl.x + pl.w < th.x1 - 40 || pl.x > th.x2 + 40);
     if (calm) level.safe = { x: pl.x, y: pl.y };
@@ -1124,6 +1152,15 @@ function rescueScene(game, pit) {
       }
     }
   }
+  // Never the same fall twice in a row: if he dropped again right after being helped up at this
+  // very spot, the spot is no good, so the friend takes him back to where the page began.
+  const last = level.lastRescue;
+  if (pit && last && Math.abs(last.x - x) < 12 && Math.abs(last.y - y) < 12 && game.time - last.t < 10) {
+    x = level.def.start.x;
+    y = groundAt(level.terrainSegs, x + pl.w / 2, level.def.start.y + pl.h) - pl.h;
+    dir = 1;
+  }
+  level.lastRescue = { x, y, t: game.time };
   return { x, y, dir, pit, who };
 }
 
@@ -1133,7 +1170,7 @@ function getUp(game) {
   const pl = level.player;
   const spot = game.help || level.safe;
   level.safe = { x: spot.x, y: spot.y };
-  Object.assign(pl, { x: spot.x, y: spot.y, vx: 0, vy: 0, knock: 0, invuln: game.easy ? 4 : 2.2, land: 0, pound: false, dash: 0, facing: spot.dir || 1 });
+  Object.assign(pl, { x: spot.x, y: spot.y, vx: 0, vy: 0, knock: 0, invuln: game.easy ? 4 : 2.2, land: 0, pound: false, hopPound: false, dash: 0, facing: spot.dir || 1 });
   game.help = null;
   // Back on your feet with at least half the ink, so you are never stuck.
   level.ink = Math.max(level.ink, INK_MAX * 0.5);
