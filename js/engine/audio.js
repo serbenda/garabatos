@@ -13,9 +13,34 @@ export function setMuted(value) {
   if (master) master.gain.setTargetAtTime(muted ? 0 : 0.9, ac.currentTime, 0.05);
 }
 
+// Phones stop the sound on their own: a call, a notification, the lock screen, another app
+// playing (iOS calls that 'interrupted'), or a resume refused because it did not come from a tap.
+// Any of those left the game silent until a menu button happened to restart it. Now every tap or
+// key brings the sound back if it is not running, and after the page comes back from the
+// background the first tap also gives it a kick (WebKit can report 'running' and stay mute).
+let pausedByUs = false;   // we silenced it because the page went to the background
+let kick = false;         // first tap after coming back: restart the output for sure
+
+function wake() {
+  if (!ac || pausedByUs || ac.state === 'closed') return;
+  const restart = () => { nextTime = ac.currentTime + 0.1; };
+  if (ac.state !== 'running') {
+    ac.resume().then(restart).catch(() => {});
+  } else if (kick) {
+    ac.suspend().then(() => ac.resume()).then(restart).catch(() => {});
+  }
+  kick = false;
+}
+
+if (typeof window !== 'undefined') {
+  for (const type of ['pointerdown', 'touchend', 'keydown']) {
+    window.addEventListener(type, wake, { capture: true, passive: true });
+  }
+}
+
 // Must be called from a user gesture (browsers block sound until then).
 export function initAudio() {
-  if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+  if (ac) { wake(); return; }
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx) return;
   ac = new Ctx();
@@ -63,6 +88,12 @@ export function initAudio() {
   scratchFilter.connect(scratchGain);
   scratchGain.connect(sfxBus);
   src.start();
+
+  // If the phone takes the sound away while we are on screen, try to get it back at once;
+  // when that is refused, the next tap does it (wake).
+  ac.onstatechange = () => {
+    if (ac.state !== 'running' && !pausedByUs && !document.hidden) ac.resume().catch(() => {});
+  };
 
   setInterval(schedule, 25);
 }
@@ -245,8 +276,15 @@ export function setCasting(value) { casting = value; }
 // The page went to the background: silence everything; back again: carry on.
 export function setHidden(hidden) {
   if (!ac) return;
-  if (hidden && ac.state === 'running') ac.suspend();
-  else if (!hidden && ac.state === 'suspended') ac.resume().then(() => { nextTime = ac.currentTime + 0.1; }).catch(() => {});
+  if (hidden) {
+    pausedByUs = true;
+    if (ac.state === 'running') ac.suspend().catch(() => {});
+    return;
+  }
+  pausedByUs = false;
+  kick = true;
+  // May be refused without a tap (iOS); then the first tap brings it back.
+  ac.resume().then(() => { nextTime = ac.currentTime + 0.1; }).catch(() => {});
 }
 
 function schedule() {
