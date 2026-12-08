@@ -25,8 +25,9 @@ const CAPTURE_REFUND = 10;
 const START_LIVES = 3;
 const SLOW_MOTION = 0.35;
 const MAX_STROKES = 24;
-const INK_FLOOR = 0.3;   // below this share, ink trickles back
+const INK_FLOOR = 0.3;   // below this share, ink comes back quickly
 const INK_REGEN = 4;     // ink per second while low
+const INK_REFILL = 2;    // ink per second above that, up to full, while not drawing
 const SKY_TIME = 17;
 export const HELP_TIME = 5;      // a calm rescue; quicker after the first fall on a page
 const ACCEL = 1700;
@@ -751,9 +752,14 @@ function stepPlaying(game, dt) {
   });
   updateColor(game, dt);
   updateChispa(game, dt);
+  // The pencil's magic always comes back: quickly while it is low, then slowly up to full,
+  // so a page never stays stuck without ink (on a computer there is no undo button in sight).
+  // While a line is being drawn it does not refill, so the cost of each line still counts.
   if (level.ink < INK_MAX * INK_FLOOR) level.ink += INK_REGEN * dt;
-  // Playing together, the ink keeps coming back so the one who draws can always help.
-  else if (game.together && level.ink < INK_MAX) level.ink = Math.min(INK_MAX, level.ink + 6 * dt);
+  else if (level.ink < INK_MAX && !game.drawing) {
+    // Playing together, it comes back faster so the one who draws can always help.
+    level.ink = Math.min(INK_MAX, level.ink + (game.together ? 6 : INK_REFILL) * dt);
+  }
   // Garabato gets bored if you leave him alone: he waves at you.
   const still = pl.onGround && pl.vx === 0 && !input.left && !input.right && !game.drawing;
   pl.idleT = still ? (pl.idleT || 0) + dt : 0;
