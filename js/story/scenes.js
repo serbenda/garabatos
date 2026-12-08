@@ -16,12 +16,12 @@ export const RAINBOW = ['#e8584f', '#f39a3c', '#f5cf45', '#6cc36a', '#4f9be0', '
 // Lucas is named only at the end.
 const LINES = {
   1: { es: 'Había una vez un niño rubio que lo llenaba todo de colores con su hermano pequeño… Sus amigos le llamaban {name}.', en: 'Once upon a time there was a fair-haired boy who filled everything with colour with his little brother… His friends called him {name}.' },
-  2: { es: 'Una noche de tormenta, encontró un libro sin nombre.', en: 'One stormy night, he found a book with no name.' },
-  3: { es: 'Y el libro… se abrió.', en: 'And the book… opened.' },
-  4: { es: 'Pero algo estaba borrando sus colores.', en: 'But something was erasing its colours.' },
+  2: { es: 'A {name} le encantaban los cuentos. Una tarde de tormenta, buscando uno nuevo para leer con su hermano, entró en una librería muy antigua… y encontró un libro sin nombre que brillaba entre los demás.', en: '{name} loved stories. One stormy afternoon, looking for a new one to read with his brother, he stepped into a very old bookshop… and found a book with no name, glowing among the others.' },
+  3: { es: 'Al abrirlo, los dibujos se levantaron de las páginas: era Garabatia, un reino hecho de dibujos. Corrió a llamar a sus amigos: «¡Venid, tenéis que ver esto!»', en: 'When he opened it, the drawings rose from the pages: it was Garabatia, a kingdom made of drawings. He ran to call his friends: “Come quick, you have to see this!”' },
+  4: { es: 'Pero cuando todos se asomaron, vieron que algo estaba borrando sus colores: el Borrón.', en: 'But when they all looked in, they saw that something was erasing its colours: the Blot.' },
   5: { es: 'De su arcoíris nació una lucecita: Chispa.', en: 'From his rainbow, a little light was born: Chispa.' },
   6: { es: 'Un viejo mago, casi borrado, le dio una capa de estrellas y un lápiz mágico: «Solo un niño que dibuja puede devolverle los colores.»', en: 'An old wizard, almost erased, gave him a starry cape and a magic pencil: “Only a child who draws can bring its colours back.”' },
-  7: { es: 'Y {name} saltó dentro del libro, a Garabatia, con todos sus amigos. Pero el Borrón sopló y los repartió por las páginas.', en: 'And {name} jumped into the book, into Garabatia, with all his friends. But the Blot blew, and scattered them across the pages.' },
+  7: { es: '{name} y sus amigos se dieron la mano y saltaron dentro del libro. Pero el Borrón sopló y los repartió por las páginas.', en: '{name} and his friends held hands and jumped into the book. But the Blot blew, and scattered them across the pages.' },
   8: { es: 'El Borrón se había llevado el rojo del bosque.', en: "The Blot had taken the forest's red." },
   9: { es: '¡El rojo ha vuelto!', en: 'The red is back!' },
   10: { es: 'Ella siempre iba delante: la más valiente.', en: 'She always led the way: the bravest of all.' },

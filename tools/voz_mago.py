@@ -42,18 +42,18 @@ LINES = json.loads(r"""{
     "feel": 0.55
   },
   "2": {
-    "es": "Una noche de tormenta, encontró un libro sin nombre.",
-    "en": "One stormy night, he found a book with no name.",
+    "es": "A Garabato le encantaban los cuentos. Una tarde de tormenta, buscando uno nuevo para leer con su hermano, entró en una librería muy antigua… y encontró un libro sin nombre que brillaba entre los demás.",
+    "en": "Scribble loved stories. One stormy afternoon, looking for a new one to read with his brother, he stepped into a very old bookshop… and found a book with no name, glowing among the others.",
     "feel": 0.7
   },
   "3": {
-    "es": "Y el libro… se abrió.",
-    "en": "And the book… opened.",
+    "es": "Al abrirlo, los dibujos se levantaron de las páginas: era Garabatia, un reino hecho de dibujos. Corrió a llamar a sus amigos: «¡Venid, tenéis que ver esto!»",
+    "en": "When he opened it, the drawings rose from the pages: it was Garabatia, a kingdom made of drawings. He ran to call his friends: “Come quick, you have to see this!”",
     "feel": 0.7
   },
   "4": {
-    "es": "Pero algo estaba borrando sus colores.",
-    "en": "But something was erasing its colours.",
+    "es": "Pero cuando todos se asomaron, vieron que algo estaba borrando sus colores: el Borrón.",
+    "en": "But when they all looked in, they saw that something was erasing its colours: the Blot.",
     "feel": 0.55
   },
   "5": {
@@ -67,8 +67,8 @@ LINES = json.loads(r"""{
     "feel": 0.55
   },
   "7": {
-    "es": "Y Garabato saltó dentro del libro, a Garabatia, con todos sus amigos. Pero el Borrón sopló y los repartió por las páginas.",
-    "en": "And Scribble jumped into the book, into Garabatia, with all his friends. But the Blot blew, and scattered them across the pages.",
+    "es": "Garabato y sus amigos se dieron la mano y saltaron dentro del libro. Pero el Borrón sopló y los repartió por las páginas.",
+    "en": "Scribble and his friends held hands and jumped into the book. But the Blot blew, and scattered them across the pages.",
     "feel": 0.55
   },
   "8": {
