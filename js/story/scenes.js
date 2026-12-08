@@ -1,4 +1,4 @@
-// The film between the pages: painted scenes (assets escena-01 … escena-36) with a slow
+// The film between the pages: painted scenes (assets escena-01 … escena-38) with a slow
 // camera, letterbox bars and one line of subtitle each, plus a title card for every chapter.
 // The whole script lives here so the story can be read, and changed, in one place.
 
@@ -17,7 +17,8 @@ export const RAINBOW = ['#e8584f', '#f39a3c', '#f5cf45', '#6cc36a', '#4f9be0', '
 const LINES = {
   1: { es: 'Había una vez un niño rubio que lo llenaba todo de colores con su hermano pequeño… Sus amigos le llamaban {name}.', en: 'Once upon a time there was a fair-haired boy who filled everything with colour with his little brother… His friends called him {name}.' },
   2: { es: 'A {name} le encantaban los cuentos. Una tarde de tormenta, buscando uno nuevo para leer con su hermano, entró en una librería muy antigua… y encontró un libro sin nombre que brillaba entre los demás.', en: '{name} loved stories. One stormy afternoon, looking for a new one to read with his brother, he stepped into a very old bookshop… and found a book with no name, glowing among the others.' },
-  3: { es: 'Al abrirlo, los dibujos se levantaron de las páginas: era Garabatia, un reino hecho de dibujos. Corrió a llamar a sus amigos: «¡Venid, tenéis que ver esto!»', en: 'When he opened it, the drawings rose from the pages: it was Garabatia, a kingdom made of drawings. He ran to call his friends: “Come quick, you have to see this!”' },
+  3: { es: 'Al abrirlo, los dibujos se levantaron de las páginas: era Garabatia, un reino hecho de dibujos.', en: 'When he opened it, the drawings rose from the pages: it was Garabatia, a kingdom made of drawings.' },
+  38: { es: 'Corrió a llamar a sus amigos: «¡Venid, tenéis que ver esto!» Y todos vinieron corriendo, hasta los más pequeños.', en: 'He ran to call his friends: “Come quick, you have to see this!” And they all came running, even the littlest ones.' },
   4: { es: 'Pero cuando todos se asomaron, vieron que algo estaba borrando sus colores: el Borrón.', en: 'But when they all looked in, they saw that something was erasing its colours: the Blot.' },
   5: { es: 'De su arcoíris nació una lucecita: Chispa.', en: 'From his rainbow, a little light was born: Chispa.' },
   6: { es: 'Un viejo mago, casi borrado, le dio una capa de estrellas y un lápiz mágico: «Solo un niño que dibuja puede devolverle los colores.»', en: 'An old wizard, almost erased, gave him a starry cape and a magic pencil: “Only a child who draws can bring its colours back.”' },
@@ -84,7 +85,7 @@ export function hasFilm() {
 }
 
 export function prologueScenes() {
-  return [1, 2, 3, 4, 5, 6, 7].map((n) => shot(n));
+  return [1, 2, 3, 38, 4, 5, 6, 7].map((n) => shot(n));
 }
 
 // A title card for the chapter, laid over its first scene (or its painted world).

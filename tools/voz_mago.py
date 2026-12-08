@@ -47,8 +47,13 @@ LINES = json.loads(r"""{
     "feel": 0.7
   },
   "3": {
-    "es": "Al abrirlo, los dibujos se levantaron de las páginas: era Garabatia, un reino hecho de dibujos. Corrió a llamar a sus amigos: «¡Venid, tenéis que ver esto!»",
-    "en": "When he opened it, the drawings rose from the pages: it was Garabatia, a kingdom made of drawings. He ran to call his friends: “Come quick, you have to see this!”",
+    "es": "Al abrirlo, los dibujos se levantaron de las páginas: era Garabatia, un reino hecho de dibujos.",
+    "en": "When he opened it, the drawings rose from the pages: it was Garabatia, a kingdom made of drawings.",
+    "feel": 0.7
+  },
+  "38": {
+    "es": "Corrió a llamar a sus amigos: «¡Venid, tenéis que ver esto!» Y todos vinieron corriendo, hasta los más pequeños.",
+    "en": "He ran to call his friends: “Come quick, you have to see this!” And they all came running, even the littlest ones.",
     "feel": 0.7
   },
   "4": {
