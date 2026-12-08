@@ -30,7 +30,7 @@ const LINES = {
   11: { es: '¡El naranja ha vuelto!', en: 'The orange is back!' },
   12: { es: 'Con ella, hasta las setas se reían.', en: 'With her around, even the mushrooms laughed.' },
   13: { es: 'Allí se fabricaban las estrellas del cielo.', en: 'That is where the stars of the sky were made.' },
-  14: { es: '¡El amarillo ha vuelto! Y el viejo mago despertó de su piedra.', en: 'The yellow is back! And the old wizard woke from his stone.' },
+  14: { es: '¡El amarillo ha vuelto! Y el viejo mago, al que el Borrón había convertido en piedra, despertó por fin.', en: 'The yellow is back! And the old wizard, whom the Blot had turned to stone, finally woke up.' },
   15: { es: 'Ella conocía el nombre de cada estrella.', en: 'She knew the name of every star.' },
   16: { es: 'Y entonces… el puente se rompió.', en: 'And then… the bridge broke.' },
   17: { es: '¡Chispa!', en: 'Chispa!' },

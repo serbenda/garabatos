@@ -112,8 +112,8 @@ LINES = json.loads(r"""{
     "feel": 0.55
   },
   "14": {
-    "es": "¡El amarillo ha vuelto! Y el viejo mago despertó de su piedra.",
-    "en": "The yellow is back! And the old wizard woke from his stone.",
+    "es": "¡El amarillo ha vuelto! Y el viejo mago, al que el Borrón había convertido en piedra, despertó por fin.",
+    "en": "The yellow is back! And the old wizard, whom the Blot had turned to stone, finally woke up.",
     "feel": 0.55
   },
   "15": {
