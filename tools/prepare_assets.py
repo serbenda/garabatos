@@ -7,11 +7,14 @@ Usage: python3 tools/prepare_assets.py <image file> <asset name>
 
 A sheet is several sprites in a row on one flat background; they are split left to right.
 
-The asset name decides what happens (see docs/ARTE.md):
+The asset name decides what happens (see docs/04-art.md):
   fondo-*, historia-*, portada   pictures: up to 1080 px tall, saved as JPEG
   tierra-*  seamless texture: 512x512 JPEG
   anything else: sprite. The flat green (#00FF00) or magenta (#FF00FF) background
   is removed, green/magenta spill is cleaned, the image is trimmed and saved as PNG.
+  A PNG that is already transparent (painted on a transparent layer) is kept as it is.
+
+Needs: pip install pillow numpy (and scipy for sheets whose figures touch).
 """
 import json
 import sys
@@ -33,6 +36,13 @@ def key_color(rgb):
 
 
 def remove_background(img):
+    # Already transparent (exported from a painting app with no background): nothing to remove.
+    if img.mode in ('RGBA', 'LA', 'P') and ('A' in img.mode or 'transparency' in img.info):
+        rgba = img.convert('RGBA')
+        a = np.asarray(rgba.getchannel('A'))
+        s = max(4, min(a.shape) // 40)
+        if max(a[:s, :s].mean(), a[:s, -s:].mean(), a[-s:, :s].mean(), a[-s:, -s:].mean()) < 8:
+            return rgba
     rgb = np.asarray(img.convert('RGB')).astype(np.float32)
     key = key_color(rgb)
     dist = np.sqrt(((rgb - key) ** 2).sum(axis=2))

@@ -17,6 +17,7 @@ export const FRIENDS = {
 
 export const FRIEND_ORDER = ['hermano', 'amiga1', 'amigo2', 'amiga3', 'amiga4', 'amiga5'];
 
+// The friends of a page, ready to play (not met yet).
 export function makeFriends(def) {
   return (def.friends || []).map((f) => ({ ...f, met: false, talk: 0, t: Math.random() * 6 }));
 }
@@ -168,6 +169,7 @@ function kidFrame(who, mode, time) {
   return { a: img(`${who}-gestos-1`), b: img(`${who}-gestos-2`), t: ph < 0.5 ? Math.sin((ph / 0.5) * Math.PI) : 0 };
 }
 
+// Draws one child: their picture for the pose, or a simple figure in code.
 export function drawKid(ctx, who, cx, feet, h, time, { flip = false, wave = false, reach = false, cheer = false, run = false } = {}) {
   const mode0 = reach ? 'reach' : run ? 'run' : cheer ? 'cheer' : wave ? 'wave' : 'idle';
   const frame = kidFrame(who, mode0, time + cx * 0.013);
@@ -208,6 +210,7 @@ export function drawKid(ctx, who, cx, feet, h, time, { flip = false, wave = fals
   }
 }
 
+// Draws every friend of the page, waiting, talking or following.
 export function drawFriends(ctx, game, time) {
   const pl = game.level.player;
   for (const f0 of game.level.friends) {
@@ -319,6 +322,7 @@ function bubble(ctx, x, y, time, alpha, pop) {
   ctx.restore();
 }
 
+// A small red heart.
 export function heartIcon(ctx, x, y, r) {
   const g = ctx.createLinearGradient(x, y - r, x, y + r);
   g.addColorStop(0, '#ff7b8a');

@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
-"""La voz del mago que cuenta la historia de Garabatos, generada en tu Mac, sin internet
-una vez descargados los modelos y sin pagar nada (MLX-Audio, solo Mac con chip Apple).
+"""The voice of the wizard who tells the Garabatos story, made on your Mac: offline once the
+models are downloaded, and free (MLX-Audio, Apple-silicon Macs only).
 
-Paso 1 (una sola vez, en el Terminal):
+Step 1 (once, in Terminal):
     python3 -m venv ~/voz-mago-env
     source ~/voz-mago-env/bin/activate
     pip install -U mlx-audio
 
-Paso 2: tres voces de mago candidatas para elegir la que más te guste
+Step 2: three candidate wizard voices, to pick the one you like best
     python3 ~/Downloads/voz_mago.py muestras
     -> ~/Downloads/garabatos-voz/muestras/mago-1.wav, mago-2.wav, mago-3.wav
 
-Paso 3: todas las frases de la película con la voz elegida (por ejemplo la 2)
+Step 3: every line of the film with the chosen voice (number 2, for example)
     python3 ~/Downloads/voz_mago.py frases 2
     -> ~/Downloads/garabatos-voz/es/linea-01.m4a ... y en/linea-01.m4a ...
 
-La primera vez se descargan los modelos (unos pocos GB) y tarda; luego va rápido.
+The first run downloads the models (a few GB) and is slow; after that it is quick.
 """
 import json
 import os
@@ -25,14 +25,14 @@ import sys
 
 OUT = os.path.expanduser("~/Downloads/garabatos-voz")
 
-# Paso 2: el mago, descrito con palabras (el modelo de diseño de voz entiende mejor el inglés).
+# Step 2: the wizard, described in words (the voice-design model understands English best).
 DESIGN_MODEL = "mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-4bit"  # 4-bit: a third of the download
 WIZARD = ("An elderly, wise and kind wizard telling a bedtime story to young children. "
           "Deep, warm, gentle male voice, slightly raspy, slow and calm pace, tender and magical, "
           "with soft pauses. Never scary.")
 SAMPLE = "Había una vez un niño que lo llenaba todo de colores. Y esta es su historia, la historia de Garabatia."
 
-# Paso 3: la voz elegida se copia en cada frase, en español y en inglés, con la emoción de cada momento.
+# Step 3: the chosen voice is cloned for every line, in Spanish and English, with each moment's emotion.
 CLONE_MODEL = "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-4bit"
 
 LINES = json.loads(r"""{
@@ -236,7 +236,7 @@ def tts(args):
 
 
 def to_m4a(wav, m4a):
-    # afconvert viene con macOS: AAC en .m4a, que todos los navegadores reproducen.
+    # afconvert ships with macOS: AAC in .m4a, which every browser plays.
     # 24 kHz mono: 48 kbit/s is what AAC allows there (96 k fails), and it is plenty for a voice.
     subprocess.run(["afconvert", "-f", "m4af", "-d", "aac", "-b", "48000", wav, m4a], check=True)
     os.remove(wav)
@@ -248,7 +248,7 @@ def muestras():
     for i in (1, 2, 3):
         tts(["--model", DESIGN_MODEL, "--text", SAMPLE, "--instruct", WIZARD, "--lang_code", "Spanish",
              "--temperature", "0.9", "--join_audio", "--output_path", folder, "--file_prefix", f"mago-{i}"])
-    print("\nEscucha las tres en", folder, "y elige con: python3 voz_mago.py frases <1|2|3>")
+    print("\nListen to all three in", folder, "and choose with: python3 voz_mago.py frases <1|2|3>")
     subprocess.run(["open", folder])
 
 
@@ -311,7 +311,7 @@ def mas(group=None, text=SAMPLE):
             continue
         tts(["--model", DESIGN_MODEL, "--text", text, "--instruct", instruct, "--lang_code", "Spanish",
              "--temperature", "0.9", "--join_audio", "--output_path", folder, "--file_prefix", f"mago-{i}"])
-    print("\nNuevas voces en", folder)
+    print("\nNew voices in", folder)
 
 
 NAMES = {"es": "Garabato", "en": "Scribble"}
@@ -345,7 +345,7 @@ def frases(choice):
                  "--join_audio", "--output_path", tmp, "--file_prefix", name])
             to_m4a(os.path.join(tmp, name + ".wav"), target)
     shutil.rmtree(tmp, ignore_errors=True)
-    print("\nListo: frases en", OUT, "(es/ y en/). Dile a Claude que ya están.")
+    print("\nDone: lines in", OUT, "(es/ and en/).")
     subprocess.run(["open", OUT])
 
 

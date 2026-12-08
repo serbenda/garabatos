@@ -53,6 +53,7 @@ function stopClip() {
   clip = null;
 }
 
+// Stops the narrator at once (and lets the music come back up).
 export function stopNarration() {
   token += 1;
   speaking = false;
@@ -115,6 +116,7 @@ export function narrate(n, text) {
   try { synth.speak(u); } catch { done(); }
 }
 
+// Is the narrator reading right now?
 export function isNarrating() {
   return speaking;
 }

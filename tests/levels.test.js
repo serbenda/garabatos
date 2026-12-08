@@ -9,24 +9,24 @@ import { reach, runSeconds } from '../tools/reach.mjs';
 const TEACHES = [null, 'double', 'glide', 'dash', 'pound', 'super'];
 
 LEVELS.forEach((lvl, i) => {
-  test(`${lvl.title.es}: se puede llegar al final`, () => {
+  test(`${lvl.title.en}: the end can be reached`, () => {
     const r = reach(lvl, i);
     assert.ok(r.seen.has(r.goal), 'no way from the start to the end of the page');
   });
 
   if (TEACHES[i]) {
-    test(`${lvl.title.es}: sin ${TEACHES[i]} no se pasa`, () => {
+    test(`${lvl.title.en}: cannot be crossed without ${TEACHES[i]}`, () => {
       const r = reach(lvl, i, TEACHES[i]);
       assert.ok(!r.seen.has(r.goal), `the page can be crossed without ${TEACHES[i]}`);
     });
   }
 
-  test(`${lvl.title.es}: es larga`, () => {
+  test(`${lvl.title.en}: is long enough`, () => {
     // Running non-stop, without a single jump; with jumps, monsters and drawings it takes well over a minute.
     assert.ok(runSeconds(lvl) >= (lvl.finale ? 20 : 40), `${runSeconds(lvl).toFixed(0)} s`);
   });
 
-  test(`${lvl.title.es}: cada piedra rúnica abre una puerta`, () => {
+  test(`${lvl.title.en}: every rune stone opens a gate`, () => {
     for (const sw of lvl.switches || []) assert.equal(lvl.gates[sw.gate]?.kind, 'puerta');
   });
 });

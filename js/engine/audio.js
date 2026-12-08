@@ -5,8 +5,10 @@ let ac = null, master, musicBus, sfxBus, reverb, noiseBuf, scratchGain, scratchF
 let muted = false;
 try { muted = localStorage.getItem('garabatos-muted') === '1'; } catch { /* storage may be blocked */ }
 
+// Is the sound switched off by the player?
 export function isMuted() { return muted; }
 
+// Switches the sound off or on, and remembers it.
 export function setMuted(value) {
   muted = value;
   try { localStorage.setItem('garabatos-muted', value ? '1' : '0'); } catch { /* ignore */ }
@@ -102,6 +104,7 @@ export function initAudio() {
   setInterval(schedule, 25);
 }
 
+// The pencil scratching sound while drawing: `level` is the drawing speed (0 = silent).
 export function scratch(level) {
   if (!ac) return;
   const t = ac.currentTime;
@@ -207,6 +210,7 @@ const SFX = {
   },
 };
 
+// Plays one sound effect by name (see SFX).
 export function play(name) {
   if (!ac || muted || !SFX[name]) return;
   SFX[name]();
@@ -250,6 +254,7 @@ let song = null, nextTime = 0, step = 0, casting = false, melody = 2;
 // The wizard's voice goes through the same volume as everything else, so "sound off" silences it
 // and a page in the background pauses it. Null until the first tap has started the sound.
 let voiceBus = null;
+// Where the narrator's voice goes: the audio context and a volume node on the master volume.
 export function voiceOutput() {
   if (!ac) return null;
   if (!voiceBus) {
@@ -266,6 +271,7 @@ export function duckMusic(on) {
   musicBus.gain.setTargetAtTime(on ? 0.12 : 0.32, ac.currentTime, 0.25);
 }
 
+// Changes the song (see SONGS); the same song keeps playing without restarting.
 export function setMusic(name) {
   if (!ac) return;
   const next = SONGS[name] || null;
@@ -275,6 +281,7 @@ export function setMusic(name) {
   nextTime = ac.currentTime + 0.1;
 }
 
+// While drawing, the music box plays more and higher notes.
 export function setCasting(value) { casting = value; }
 
 // The page went to the background: silence everything; back again: carry on.

@@ -17,6 +17,7 @@ const FACE_AT = { x: 0.8, y: 0.47, r: 0.27 };
 
 // Read once and kept in memory; anything that is not a list of strokes is ignored.
 let faceCache;
+// The Blot's face drawn by the player last time, or null.
 export function savedFace() {
   if (faceCache !== undefined) return faceCache;
   faceCache = null;
@@ -27,6 +28,7 @@ export function savedFace() {
   return faceCache;
 }
 
+// Forgets the saved face (a new story begins).
 export function forgetFace() {
   faceCache = null;
   try { localStorage.removeItem(FACE_KEY); } catch { /* storage may be blocked */ }
@@ -112,6 +114,7 @@ function redrawLayout(viewW) {
   return { x, bottom, h, fx: x + (FACE_AT.x - 0.5) * w, fy: bottom - (1 - FACE_AT.y) * h, r: FACE_AT.r * h };
 }
 
+// Starts a line on the redraw/gift canvas.
 export function faceBegin(game, p) {
   if (!game.redraw || !game.redraw.layout) return;
   const L = game.redraw.layout;
@@ -120,6 +123,7 @@ export function faceBegin(game, p) {
   game.sfx('lineMade');
 }
 
+// Adds a point to that line.
 export function faceExtend(game, p) {
   const cur = game.redraw && game.redraw.current;
   if (!cur) return;
@@ -130,10 +134,12 @@ export function faceExtend(game, p) {
   cur.push(q);
 }
 
+// Finishes that line.
 export function faceEnd(game) {
   if (game.redraw) game.redraw.current = null;
 }
 
+// Clears the redraw/gift canvas.
 export function faceClear(game) {
   if (game.redraw) { game.redraw.strokes = []; game.redraw.current = null; }
 }
@@ -143,6 +149,7 @@ function compact(strokes) {
   return strokes.filter((s) => s.length).map((s) => s.map(([x, y]) => [Math.round(x * 100) / 100, Math.round(y * 100) / 100]));
 }
 
+// Accepts the drawing (saves the Blot's face, or keeps the gift for the keepsake).
 export function faceDone(game) {
   if (!game.redraw || game.redraw.strokes.length === 0) return false;
   if (game.redraw.mode === 'gift') {
@@ -163,6 +170,7 @@ function paper(ctx, viewW) {
   paperFinish(ctx, viewW);
 }
 
+// The screen where the player draws the Blot a new face, or a picture for Lucas.
 export function renderRedraw(ctx, game, viewW) {
   if (!game.redraw) return;
   const L = redrawLayout(viewW);
@@ -202,6 +210,7 @@ export function renderRedraw(ctx, game, viewW) {
   text(ctx, tx('sad'), viewW / 2, 52, 30, '#3a2a6b', 'center', '#fbf6ea');
 }
 
+// Simple ending screen used when there is no film.
 export function renderEnding(ctx, game, viewW) {
   const t = game.stateTime;
   paper(ctx, viewW);
@@ -222,6 +231,7 @@ export function renderEnding(ctx, game, viewW) {
   }
 }
 
+// The credits: the friends, one by one, walking through the valley.
 export function renderCredits(ctx, game, viewW, background) {
   const t = game.stateTime;
   background(ctx, 'forest', t * 70, viewW, 0, game.time, 6000, 'valle');
@@ -365,6 +375,7 @@ function paintedHillY(im, viewW, x) {
   return f.y + v * im.height * f.s;
 }
 
+// The night sky: a star for every one found, the watercolour rainbow, Lucas climbing it.
 export function renderSky(ctx, game, viewW) {
   const t = game.stateTime;
   const painted = img('fondo-colina');
@@ -413,6 +424,7 @@ export function renderSky(ctx, game, viewW) {
   ctx.globalAlpha = 1;
 }
 
+// The screen for the drawing for Lucas.
 export function renderGift(ctx, game, viewW) {
   if (!game.redraw) return;
   const r = 165;
@@ -456,14 +468,17 @@ function giftStrokes(ctx, strokes, cx, cy, r, width) {
 
 // ---------- story panels ----------
 
+// Are the pictures of the old wordless story present? (only used without the film)
 export function hasStory() {
   return Boolean(img('historia-1'));
 }
 
+// The pictures of the old wordless story.
 export function storyPanels() {
   return storyLines().map((_, i) => img(`historia-${i + 1}`)).filter(Boolean);
 }
 
+// Draws one panel of the old wordless story.
 export function renderStory(ctx, game, viewW) {
   const panels = storyPanels();
   const im = panels[Math.min(game.storyIndex, panels.length - 1)];

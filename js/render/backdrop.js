@@ -371,6 +371,7 @@ function soften(layer) {
 }
 
 const cache = new Map();
+// The far scenery of a page painted in code (by theme), as offscreen canvases for parallax.
 export function backdropLayers(theme, width, seed) {
   // The far layers wrap around (see draw.background): long pages reuse a 4200-wide painting.
   width = Math.min(width, 4200);
@@ -427,6 +428,7 @@ function paintForeground(theme, width, seed) {
   return { canvas: out, factor };
 }
 
+// Out-of-focus plants or clouds along the bottom edge, in front of everything.
 export function foregroundLayer(theme, width, seed) {
   const key = `fg:${theme}:${width}:${seed}`;
   if (!cache.has(key)) cache.set(key, paintForeground(theme, width, seed));

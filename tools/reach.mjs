@@ -208,7 +208,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const missing = [...new Set(r.pieces.filter((p) => !p.dragon && !p.walls).map((p) => p.id))].filter((id) => !seenIds.has(id));
     const ok = r.seen.has(r.goal);
     const needs = ['drawing', ...movesFor(i)].filter((m) => m !== 'walk' && ((q) => !q.seen.has(q.goal))(reach(lvl, i, m)));
-    console.log(`   imprescindible: ${needs.join(', ') || 'nada'}`);
-    console.log(`${i + 1}. ${lvl.title.es}: ${ok ? 'se llega al final' : 'NO SE LLEGA AL FINAL'} · ancho ${lvl.width} · ${runSeconds(lvl).toFixed(0)} s corriendo sin parar${missing.length ? ` · sin alcanzar: ${missing.join(', ')}` : ''}`);
+    console.log(`   required: ${needs.join(', ') || 'nothing'}`);
+    console.log(`${i + 1}. ${lvl.title.en}: ${ok ? 'end reachable' : 'END NOT REACHABLE'} · width ${lvl.width} · ${runSeconds(lvl).toFixed(0)} s running non-stop${missing.length ? ` · not reached: ${missing.join(', ')}` : ''}`);
   });
 }

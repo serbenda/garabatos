@@ -1,4 +1,4 @@
-// Painted artwork listed in assets/manifest.json (see docs/ARTE.md).
+// Painted artwork listed in assets/manifest.json (see docs/04-art.md).
 // Every image is optional: when one is missing the game draws that thing with code.
 
 const images = {};
@@ -8,15 +8,18 @@ const loaders = {};
 // so browsers that kept the old one download it again.
 let versions = {};
 
+// Is this file (path inside assets/) part of the game, according to assets/versions.json?
 export function hasAsset(file) {
   return Boolean(versions[file]);
 }
 
+// Address of a file inside assets/, with its fingerprint (?v=…) so caches never serve an old copy.
 export function assetUrl(file) {
   const v = versions[file];
   return v && /^[0-9a-f]+$/.test(v) ? `assets/${file}?v=${v}` : `assets/${file}`;
 }
 
+// Loads the manifest, the fingerprints and the frame measures, then the pictures needed to start; the rest keeps loading in the background in page order.
 export async function loadAssets() {
   let manifest = {};
   try {
@@ -75,6 +78,7 @@ export function listed(name) {
 
 // Asks for a painting now (a film scene about to show); harmless if it is already here.
 const asked = new Set();
+// Asks for a picture now, with high priority, ahead of the background queue.
 export function want(name) {
   if (images[name] || !loaders[name] || asked.has(name)) return;
   asked.add(name);
@@ -84,12 +88,14 @@ export function want(name) {
 // Lets go of a big painting already shown, so phones with little memory keep going.
 // The first scene and the finale's scene stay: other parts of the game look at them.
 const KEEP = new Set(['escena-01', 'escena-26']);
+// Forgets a big picture already shown (film scenes), to save memory on phones.
 export function release(name) {
   if (KEEP.has(name) || !images[name]) return;
   images[name].src = '';
   delete images[name];
 }
 
+// The loaded picture with this name, or null (then the caller draws a fallback with code).
 export function img(name) {
   return images[name] || null;
 }

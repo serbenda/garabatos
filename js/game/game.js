@@ -50,6 +50,7 @@ const DEATH_BY = {
   sombrita: '¡Ay! Una Sombrita te ha arañado',
 };
 
+// The one object that holds the whole game: state, page, player, input, drawings, stars.
 export function createGame() {
   return {
     state: 'title',      // title | story | playing | dead | pageTurn | gameover | paused |
@@ -159,6 +160,7 @@ function makeEnemy(e, easy = false) {
 // The chapter you reached and the stars found so far stay on this device, so you can carry on later.
 const SAVE_KEY = 'garabatos-partida';
 
+// The saved story progress, or null.
 export function savedProgress() {
   try {
     const v = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
@@ -173,6 +175,7 @@ function saveProgress(game) {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify({ level: game.levelIndex, stars: game.stars })); } catch { /* not kept */ }
 }
 
+// Forgets the saved story progress.
 export function clearProgress() {
   try { localStorage.removeItem(SAVE_KEY); } catch { /* nothing to clear */ }
 }
@@ -192,6 +195,7 @@ export function continueGame(game) {
   startLevel(game, saved.level);
 }
 
+// Starts page `index` (from LEVELS, or an arcade page): builds it, saves progress, starts playing.
 export function startLevel(game, index, def = LEVELS[index]) {
   makeLevel.easy = game.easy;
   wantPage(index);
@@ -218,6 +222,7 @@ function setState(game, state) {
   game.stateTime = 0;
 }
 
+// A new story from the beginning: prologue film, then page 1.
 export function startGame(game) {
   if (film.hasFilm()) finale.forgetFace();
   game.lives = START_LIVES;
@@ -287,6 +292,7 @@ function afterFilm(game) {
   else setState(game, a.state || 'title');
 }
 
+// Moves the film to the next scene (a tap), letting go of the picture just shown.
 export function nextScene(game) {
   if (game.state !== 'film') return;
   if (game.stateTime < 0.6) return;
@@ -322,6 +328,7 @@ export function finishFace(game) {
   return true;
 }
 
+// Clears the drawing on the redraw/gift screen.
 export function clearFace(game) {
   finale.faceClear(game);
 }
@@ -346,6 +353,7 @@ function startGift(game) {
   setState(game, 'gift');
 }
 
+// The keepsake page as an image, with the player's name.
 export function keepsakeImage(game, name) {
   return finale.makeKeepsake(game, name);
 }
@@ -397,6 +405,7 @@ function pressSwitch(game, x, foot) {
 
 // ---------- drawing ----------
 
+// A finger, pen or mouse starts drawing at this world point.
 export function beginStroke(game, worldPoint, pointerId) {
   if (game.state === 'redraw' || game.state === 'gift') {
     game.drawing = { points: [], pointerId, face: true };
@@ -409,6 +418,7 @@ export function beginStroke(game, worldPoint, pointerId) {
   game.drawing = { points: [worldPoint], pointerId };
 }
 
+// Adds a point to the drawing, spending ink.
 export function extendStroke(game, worldPoint, pointerId) {
   const d = game.drawing;
   if (!d || d.pointerId !== pointerId) return;
@@ -431,6 +441,7 @@ export function extendStroke(game, worldPoint, pointerId) {
   if (Math.random() < 0.35) mote(game, worldPoint.x, worldPoint.y, Math.random() < 0.7 ? '#ffe08a' : '#d6b8ff');
 }
 
+// The drawing is finished: decide its shape and make it real (bridge, mushroom, bubble, whirlwind, heart).
 export function endStroke(game, pointerId) {
   const d = game.drawing;
   if (!d || d.pointerId !== pointerId) return;
@@ -503,6 +514,7 @@ function remember(game, points, box) {
   if (game.album.length > 40) game.album.shift();
 }
 
+// Removes the last drawing and gives back half its ink.
 export function undoStroke(game) {
   if (game.state !== 'playing') return;
   const level = game.level;
@@ -519,6 +531,7 @@ export function undoStroke(game) {
 
 // ---------- update ----------
 
+// Advances the whole game by `frameDt` seconds (called every frame).
 export function update(game, frameDt) {
   game.frameDt = frameDt;
   game.time += frameDt;
@@ -1229,6 +1242,7 @@ function updateParticles(game, dt) {
 
 // ---------- camera and render ----------
 
+// Draws the whole game for the current state.
 export function render(ctx, game, viewW) {
   // Only the playing camera zooms; every other screen maps 1:1.
   game.viewZoom = 1;
@@ -1417,11 +1431,13 @@ function drawHelp(ctx, game) {
   drawHelpScene(ctx, scene, Math.min(HELP_TIME, game.stateTime * speed), HELP_TIME, game.time);
 }
 
+// Pauses or resumes the page.
 export function togglePause(game) {
   if (game.state === 'playing') setState(game, 'paused');
   else if (game.state === 'paused') setState(game, 'playing');
 }
 
+// Starts the current page again.
 export function restartPage(game) {
   if (game.state === 'playing' || game.state === 'paused') {
     game.stars = game.starsAtPage ?? game.stars;
@@ -1446,6 +1462,7 @@ export const MOVES = [
   { id: 'super', page: 5 },
 ];
 
+// Does Garabato know this move here (learned on this page or an earlier one)?
 export function knowsMove(game, id) {
   const m = MOVES.find((mv) => mv.id === id);
   if (!m) return false;
@@ -1778,6 +1795,7 @@ function drawKidRun(ctx, kid, x, y, t) {
 
 const BEST_KEY = 'garabatos-record';
 
+// The best arcade score saved on this device.
 export function arcadeBest() {
   try { return Math.max(0, Number(localStorage.getItem(BEST_KEY)) || 0); } catch { return 0; }
 }
