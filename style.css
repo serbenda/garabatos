@@ -39,33 +39,40 @@ html, body {
   width: 84px;
   height: 84px;
   border-radius: 50%;
-  border: 3px solid #26346e;
-  background: rgba(251, 246, 234, 0.5);
-  color: #26346e;
-  font-size: 38px;
+  border: 0;
+  padding: 0;
+  /* Painted paper discs (assets/ui/mando-*.webp); the symbol in the HTML stays for screen readers. */
+  background: center / contain no-repeat;
+  color: transparent;
+  font-size: 0;
   line-height: 1;
+  filter: drop-shadow(0 3px 4px rgba(38, 30, 70, 0.35));
+  transition: transform 80ms ease-out, filter 80ms ease-out;
   -webkit-user-select: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Pressed: the paper disc sinks a little and glows. */
 #touch-controls button.pressed {
-  background: rgba(107, 70, 193, 0.35);
+  transform: scale(0.9) translateY(2px);
+  filter: drop-shadow(0 1px 2px rgba(38, 30, 70, 0.3)) brightness(1.08);
 }
+
+#touch-controls #btn-jump { background-image: url("assets/ui/mando-saltar.webp"); }
+#touch-controls #btn-dash { background-image: url("assets/ui/mando-estrella.webp"); }
+#touch-controls #btn-undo { background-image: url("assets/ui/mando-deshacer.webp"); }
 
 #btn-undo {
   width: 52px !important;
   height: 52px !important;
   margin-bottom: 52px;
-  font-size: 24px !important;
 }
 
 #btn-dash {
   width: 64px !important;
   height: 64px !important;
   margin-bottom: 26px;
-  font-size: 30px !important;
-  color: #b8860b !important;
 }
 
 body:not([data-dash="on"]) #btn-dash { display: none; }
@@ -79,14 +86,14 @@ body:not([data-dash="on"]) #btn-dash { display: none; }
   height: 112px;
   margin: -56px 0 0 -56px;
   border-radius: 50%;
-  border: 3px dashed rgba(38, 52, 110, 0.45);
-  background: rgba(251, 246, 234, 0.22);
-  opacity: 0.75;
+  background: url("assets/ui/mando-base.webp") center / contain no-repeat;
+  /* Waiting: faint, so it never hides the page; under the thumb: clear. */
+  opacity: 0.55;
+  filter: drop-shadow(0 3px 4px rgba(38, 30, 70, 0.3));
 }
 
 #stick.active {
-  opacity: 1;
-  border-style: solid;
+  opacity: 0.95;
 }
 
 #stick .knob {
@@ -97,8 +104,8 @@ body:not([data-dash="on"]) #btn-dash { display: none; }
   height: 54px;
   margin: -27px 0 0 -27px;
   border-radius: 50%;
-  border: 3px solid #26346e;
-  background: rgba(251, 246, 234, 0.75);
+  background: url("assets/ui/mando-pomo.webp") center / contain no-repeat;
+  filter: drop-shadow(0 2px 3px rgba(38, 30, 70, 0.4));
 }
 
 #rotate-hint {
@@ -140,7 +147,8 @@ body:not([data-dash="on"]) #btn-dash { display: none; }
 @media (pointer: coarse) and (orientation: portrait) {
   #touch-controls button { width: 96px; height: 96px; font-size: 42px; }
   #btn-dash { width: 72px !important; height: 72px !important; }
-  #btn-undo { width: 58px !important; height: 58px !important; }
+  /* Narrow screens: undo sits above the other two, clear of the thumb stick. */
+  #btn-undo { width: 58px !important; height: 58px !important; position: absolute; right: 84px; bottom: 104px; margin: 0; }
   .pad.right { right: max(22px, env(safe-area-inset-right)); bottom: max(34px, env(safe-area-inset-bottom)); }
   #stick { left: calc(max(22px, env(safe-area-inset-left)) + 66px); top: calc(100% - max(34px, env(safe-area-inset-bottom)) - 66px); width: 132px; height: 132px; margin: -66px 0 0 -66px; }
 }
