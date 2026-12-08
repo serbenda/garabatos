@@ -5,6 +5,11 @@ picture can be made again the same way. **None of this is required**: every pict
 by hand instead, following [Art](04-art.md). Each prompt says what the picture must show, so it is
 also a brief for an illustrator.
 
+The original working list, in Spanish, in the order the pictures were made (step 1 the lineup,
+step 2 the hero, step 3 the backgrounds…), is kept as it was in
+[prompts-original-en-orden.txt](prompts-original-en-orden.txt). This appendix contains all of it,
+plus the pictures made later.
+
 ## How to use them
 
 1. **First the official character lineup.** New conversation, attach the original cover and the
@@ -407,6 +412,9 @@ Scene: on a floating island the little girl gently strokes the paper dragon's no
 ```
 
 ### 19 · The littlest ones guide the dragon → `escena-19.jpg` (rebuilt)
+The first version of this scene had no characters (*"the paper dragon flies over the whole kingdom at
+sunset, wide and calm"*, see the original list); it was painted again with the little girl and her
+brother when line 19 was written for them. This prompt describes the current picture.
 ```
 Scene: the little girl and her baby brother sit together at the very front of the rainbow paper dragon, the baby in her arms, both laughing and pointing the way, the other children holding on behind them, flying over the sky islands at sunset. Wide 16:9 cinematic storybook scene, emotional film lighting, depth of field. Characters exactly as in the official lineup, same watercolour style.
 ```
