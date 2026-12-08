@@ -1,14 +1,15 @@
-## Qué cambia
-<!-- 1–3 frases. El diff muestra el detalle. -->
+## What changes
+<!-- 1–3 sentences. The diff shows the details. -->
 
-## Por qué
-<!-- El problema que resuelve. -->
+## Why
+<!-- The problem it solves. -->
 
-## Cómo se ha probado
+## How it was tested
 - [ ] `npm test`
-- [ ] Probado en el navegador (ordenador y móvil, horizontal y vertical si toca la interfaz)
-- [ ] `python3 tools/stamp_versions.py` ejecutado si cambian imágenes, scripts o estilos
+- [ ] Tried in the browser (computer and phone, sideways and upright if it touches the interface)
+- [ ] `python3 tests/e2e/phone_checks.py` if it touches controls, menu, sound or layout
+- [ ] `python3 tools/stamp_versions.py` run if images, scripts or styles changed
 
 ## Checklist
-- [ ] README, `docs/` y CHANGELOG al día si cambia algo visible
-- [ ] Sin textos ni nombres reales fuera de los previstos en la historia
+- [ ] README, `docs/` and CHANGELOG up to date if something visible changed
+- [ ] No texts or real names beyond those planned in the story

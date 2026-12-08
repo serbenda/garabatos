@@ -6,9 +6,9 @@ picture can be made again the same way. **None of this is required**: every pict
 by hand instead, following [Art](04-art.md). Each prompt says what the picture must show, so it is
 also a brief for an illustrator.
 
-The original working list, in Spanish, in the order the pictures were made (step 1 the lineup,
-step 2 the hero, step 3 the backgrounds…), is kept as it was in
-[prompts-original-en-orden.txt](prompts-original-en-orden.txt). This appendix contains all of it,
+The original working list, in the order the pictures were made (step 1 the lineup,
+step 2 the hero, step 3 the backgrounds…), is kept in
+[prompts-original-order.txt](prompts-original-order.txt). This appendix contains all of it,
 plus the pictures made later.
 
 ## How to use them
