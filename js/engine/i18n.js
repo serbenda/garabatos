@@ -71,11 +71,13 @@ const STRINGS = {
       menuOpen: 'Abrir el menú',
       menuClose: 'Cerrar el menú',
       soundLabel: 'Sonido',
-      optionsHint: 'Peques: tinta sin fin y dibujos que siempre salen. Jugar juntos: uno mueve a Garabato y otro dibuja.',
+      optionsHint: 'Peques: tinta sin fin y dibujos que siempre salen. Jugar juntos: uno mueve a Garabato y otro dibuja. Mandos al revés: andar con el pulgar derecho.',
       startAgain: 'Empezar desde el principio',
       easyHint: 'Modo para los más pequeños',
       together: 'Jugar juntos',
       togetherHint: 'Uno mueve a Garabato y otro dibuja',
+      hands: 'Mandos al revés',
+      handsHint: 'Andar con el pulgar derecho y saltar con el izquierdo',
     },
   },
   en: {
@@ -148,11 +150,13 @@ const STRINGS = {
       menuOpen: 'Open the menu',
       menuClose: 'Close the menu',
       soundLabel: 'Sound',
-      optionsHint: 'Little ones: endless ink and drawings that always work. Play together: one moves Scribble, the other draws.',
+      optionsHint: 'Little ones: endless ink and drawings that always work. Play together: one moves Scribble, the other draws. Swap controls: walk with your right thumb.',
       startAgain: 'Start from the beginning',
       easyHint: 'Mode for the youngest players',
       together: 'Play together',
       togetherHint: 'One moves Scribble, the other draws',
+      hands: 'Swap controls',
+      handsHint: 'Walk with your right thumb and jump with your left',
     },
   },
 };
@@ -179,16 +183,23 @@ export function setLang(value) {
 
 const fill = (s, vars) => s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ''));
 
+// With the controls swapped (walk with the right thumb), the hints say so.
+let swapped = false;
+export function setSwappedHands(value) { swapped = Boolean(value); }
+const handed = (s) => (swapped && typeof s === 'string'
+  ? s.replace('Pulgar izquierdo', 'Pulgar derecho').replace('Left thumb', 'Right thumb')
+  : s);
+
 // t('key', { name }) for strings; t('story') gives the array.
 export function t(key, vars = {}) {
   const v = STRINGS[lang][key] ?? STRINGS.es[key];
-  if (Array.isArray(v)) return v.map((s) => fill(s, vars));
-  return typeof v === 'string' ? fill(v, vars) : v;
+  if (Array.isArray(v)) return v.map((s) => handed(fill(s, vars)));
+  return typeof v === 'string' ? handed(fill(v, vars)) : v;
 }
 
 // Level texts are either plain strings or { es, en }.
 export function tr(v) {
-  return v && typeof v === 'object' ? v[lang] ?? v.es : v;
+  return handed(v && typeof v === 'object' ? v[lang] ?? v.es : v);
 }
 
 export function dateText(d = new Date()) {

@@ -7,7 +7,7 @@ import {
 import { loadAssets, assetUrl } from './engine/assets.js';
 import * as audio from './engine/audio.js';
 import { stopNarration } from './story/narrator.js';
-import { t, getLang, setLang } from './engine/i18n.js';
+import { t, getLang, setLang, setSwappedHands } from './engine/i18n.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -209,9 +209,11 @@ const stickFingers = new Map();
 
 function stickZone(e) {
   if (e.pointerType === 'mouse' || !game.touch || game.state !== 'playing') return false;
-  // Upright: the whole left half under the page walks.
-  if (bandBottom !== Infinity) return e.clientY > bandBottom && e.clientX < window.innerWidth * 0.6;
-  return e.clientX < window.innerWidth * STICK_ZONE;
+  // With the controls swapped, the walking side is the right one: measure from that edge.
+  const x = swappedHands ? window.innerWidth - e.clientX : e.clientX;
+  // Upright: the whole walking half under the page walks.
+  if (bandBottom !== Infinity) return e.clientY > bandBottom && x < window.innerWidth * 0.6;
+  return x < window.innerWidth * STICK_ZONE;
 }
 
 function placeStick() {
@@ -462,6 +464,28 @@ document.getElementById('keepsake-again').addEventListener('click', () => {
   audio.play('start');
 });
 
+// ---------- swapped controls: walk with the right thumb, jump with the left ----------
+// For left-handed players and anyone who steers better with the right thumb. Remembered.
+
+const handsBtn = document.getElementById('btn-hands');
+const HANDS_KEY = 'garabatos-mandos';
+let swappedHands = false;
+try { swappedHands = localStorage.getItem(HANDS_KEY) === 'swap'; } catch { /* storage may be blocked */ }
+function showHands() {
+  document.body.dataset.hands = swappedHands ? 'swap' : 'normal';
+  handsBtn.setAttribute('aria-pressed', String(swappedHands));
+  setSwappedHands(swappedHands);
+}
+handsBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  swappedHands = !swappedHands;
+  try { localStorage.setItem(HANDS_KEY, swappedHands ? 'swap' : 'normal'); } catch { /* not kept */ }
+  releaseStick();
+  showHands();
+});
+handsBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+showHands();
+
 // ---------- play together: one moves, the other draws ----------
 
 const togetherBtn = document.getElementById('btn-together');
@@ -707,6 +731,8 @@ function applyLang() {
   set('btn-arcade', h.arcade);
   set('btn-together', h.together);
   togetherBtn.title = h.togetherHint;
+  set('btn-hands', h.hands);
+  handsBtn.title = h.handsHint;
   set('arcade-pick-title', h.pick);
   set('arcade-back', h.back);
   set('btn-home', h.home);
