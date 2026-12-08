@@ -201,6 +201,11 @@ const STICK_DEAD = 12;    // px before Garabato starts walking
 const STICK_REACH = 46;   // px the knob can travel
 const STICK_JUMP = 38;    // px up for a jump
 let stick = null;
+// Every finger that came down on the walking side and is still on the glass, with where it landed
+// and where it is now. The stick follows one of them; when that one lifts (or a fall or a film let
+// go of the stick) and another is still down, the next time it moves it picks the stick back up,
+// so a thumb that never left the screen is never ignored.
+const stickFingers = new Map();
 
 function stickZone(e) {
   if (e.pointerType === 'mouse' || !game.touch || game.state !== 'playing') return false;
@@ -259,6 +264,25 @@ function releaseStick() {
   placeStick();
 }
 
+// A finger still on the walking side takes the stick back, from where it first landed, as if it
+// had never been let go. Only on a real move of that finger: a lift the phone forgot to report
+// must never walk on its own.
+function adoptStick(id) {
+  const f = stickFingers.get(id);
+  if (!f || game.state !== 'playing') return;
+  // Already pushed up: keep holding the jump, without jumping again by surprise.
+  const up = f.y - f.y0 < -STICK_JUMP;
+  stick = { id, x0: f.x0, y0: f.y0, kx: 0, ky: 0, jumped: up };
+  if (up) game.input.jump = true;
+  moveStick(f.x, f.y);
+  f.x0 = stick.x0;
+}
+
+function forgetFinger(id) {
+  stickFingers.delete(id);
+  if (stick && stick.id === id) releaseStick();
+}
+
 resize();
 
 canvas.addEventListener('pointerdown', (e) => {
@@ -270,6 +294,7 @@ canvas.addEventListener('pointerdown', (e) => {
     // A new thumb on the stick always takes over: if the old one's "lift" got lost
     // (an edge swipe, a notification, a sixth finger), the stick would otherwise stay stuck.
     if (stick) releaseStick();
+    stickFingers.set(e.pointerId, { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY });
     stick = { id: e.pointerId, x0: e.clientX, y0: e.clientY, kx: 0, ky: 0, jumped: false };
     placeStick();
     return;
@@ -280,7 +305,14 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 let lastMove = null;
 canvas.addEventListener('pointermove', (e) => {
-  if (stick && stick.id === e.pointerId) { moveStick(e.clientX, e.clientY); return; }
+  const finger = stickFingers.get(e.pointerId);
+  if (finger) {
+    finger.x = e.clientX;
+    finger.y = e.clientY;
+    if (stick && stick.id === e.pointerId) { moveStick(e.clientX, e.clientY); finger.x0 = stick.x0; }
+    else if (!stick) adoptStick(e.pointerId);
+    return;
+  }
   const events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
   for (const ev of events) extendStroke(game, toWorld(ev), e.pointerId);
   // The pencil scratch follows how fast you draw.
@@ -294,20 +326,19 @@ canvas.addEventListener('pointermove', (e) => {
     lastMove = { x: e.clientX, y: e.clientY, t: now };
   }
 });
-canvas.addEventListener('lostpointercapture', (e) => {
-  if (stick && stick.id === e.pointerId) releaseStick();
-});
+canvas.addEventListener('lostpointercapture', (e) => forgetFinger(e.pointerId));
 // The phone's own count of fingers is the last word: none on the glass, nothing held.
 for (const type of ['touchend', 'touchcancel']) {
   window.addEventListener(type, (e) => {
     if (e.touches.length > 0) return;
+    stickFingers.clear();
     releaseStick();
     if (game.drawing) endStroke(game, game.drawing.pointerId);
   }, { passive: true });
 }
 for (const type of ['pointerup', 'pointercancel']) {
   canvas.addEventListener(type, (e) => {
-    if (stick && stick.id === e.pointerId) { releaseStick(); return; }
+    if (stickFingers.has(e.pointerId)) { forgetFinger(e.pointerId); return; }
     endStroke(game, e.pointerId);
     lastMove = null;
     audio.scratch(0);
@@ -720,7 +751,8 @@ function step(now) {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   update(game, dt);
-  // A fall, a film or a pause lets go of the stick: after it, put the thumb down again.
+  // A fall, a film or a pause lets go of the stick; a thumb still down takes it back as soon as
+  // it moves again (adoptStick), so there is no need to lift it and put it down.
   if (stick && game.state !== 'playing') releaseStick();
   const music = {
     title: 'lucas', story: 'title', film: 'title', win: 'clouds', gameover: 'lair', blank: 'title', redraw: 'title',
