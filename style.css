@@ -657,3 +657,19 @@ body[data-state="paused"] #title-menu #btn-chispa { top: -46px; right: 34px; bot
     height: 92px;
   }
 }
+
+/* Swapped controls (Options → Swap controls): walk with the right thumb, jump with the left.
+   The stick keeps its left-based position, so a thumb still centres it in the same way. */
+body[data-hands="swap"] #stick {
+  left: calc(100% - max(18px, env(safe-area-inset-right)) - 56px);
+}
+body[data-hands="swap"] .pad.right {
+  right: auto;
+  left: max(18px, env(safe-area-inset-left));
+  flex-direction: row-reverse;
+}
+@media (pointer: coarse) and (orientation: portrait) {
+  body[data-hands="swap"] #stick { left: calc(100% - max(22px, env(safe-area-inset-right)) - 66px); }
+  body[data-hands="swap"] .pad.right { right: auto; left: max(22px, env(safe-area-inset-left)); }
+  body[data-hands="swap"] #btn-undo { right: auto; left: 84px; }
+}
