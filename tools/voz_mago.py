@@ -52,9 +52,14 @@ LINES = json.loads(r"""{
     "feel": 0.7
   },
   "38": {
-    "es": "Corrió a llamar a sus amigos: «¡Venid, tenéis que ver esto!» Y todos vinieron corriendo, hasta los más pequeños.",
-    "en": "He ran to call his friends: “Come quick, you have to see this!” And they all came running, even the littlest ones.",
+    "es": "Corrió a llamar a sus amigos: «¡Venid, tenéis que ver esto!» Y todos fueron llegando, hasta la pequeña y su hermanito.",
+    "en": "He ran to call his friends: “Come quick, you have to see this!” And one by one they all arrived, even the littlest one and her baby brother.",
     "feel": 0.7
+  },
+  "39": {
+    "es": "Más allá del bosque, el valle de los arcoíris se había quedado sin naranja.",
+    "en": "Beyond the forest, the valley of rainbows had lost its orange.",
+    "feel": 0.55
   },
   "4": {
     "es": "Pero cuando todos se asomaron, vieron que algo estaba borrando sus colores: el Borrón.",
@@ -62,13 +67,13 @@ LINES = json.loads(r"""{
     "feel": 0.55
   },
   "5": {
-    "es": "De su arcoíris nació una lucecita: Chispa.",
-    "en": "From his rainbow, a little light was born: Chispa.",
+    "es": "Del arcoíris que había pintado con su hermano, y que siempre llevaba consigo, nació una lucecita: Chispa.",
+    "en": "From the rainbow he had painted with his brother, the one he always carried with him, a little light was born: Chispa.",
     "feel": 0.55
   },
   "6": {
-    "es": "Un viejo mago, casi borrado, le dio una capa de estrellas y un lápiz mágico: «Solo un niño que dibuja puede devolverle los colores.»",
-    "en": "An old wizard, almost erased, gave him a starry cape and a magic pencil: “Only a child who draws can bring its colours back.”",
+    "es": "De entre las páginas asomó un viejo mago, casi borrado. Le dio una capa de estrellas y un lápiz mágico: «Solo un niño que dibuja puede devolverle los colores.»",
+    "en": "From between the pages peeped an old wizard, almost erased. He gave him a starry cape and a magic pencil: “Only a child who draws can bring its colours back.”",
     "feel": 0.55
   },
   "7": {
@@ -157,8 +162,8 @@ LINES = json.loads(r"""{
     "feel": 0.55
   },
   "24": {
-    "es": "Pero su hermano pequeño, que no se había separado de él, le dio la mano, como siempre. ¡El violeta ha vuelto! Nadie se queda solo.",
-    "en": "But his little brother, who had never left his side, took his hand, as always. The violet is back! No one is ever left alone.",
+    "es": "Pero su hermano pequeño le tendió la mano, como siempre. ¡El violeta ha vuelto! Nadie se queda solo.",
+    "en": "But his little brother held out his hand, as always. The violet is back! No one is ever left alone.",
     "feel": 0.7
   },
   "25": {
