@@ -40,7 +40,10 @@ The game is published at **garabatia.com/game**. This repository has no site of 
 every time it deploys (on its own pushes, every 6 hours, or by hand from *Actions → Deploy → Run
 workflow* in that repository). Tests, tools, docs and Markdown files are left out of the copy.
 
-After merging into `main`, run that workflow if you want the change online straight away.
+After merging into `main`, the *Notify garabatia.com* workflow asks that repository to redeploy, so the
+change is online in a minute or two. It needs the secret `GARABATIA_DISPATCH_TOKEN` (a fine-grained
+token with access to `serbenda/garabatia` only and *Contents: Read and write*); without it, the change
+appears at the next scheduled run, or run *Deploy* by hand there.
 
 The old address, `garabatos.bendi.dev`, is a Cloudflare redirect rule (zone `bendi.dev`) that
 sends visitors to `https://garabatia.com/game/`.
