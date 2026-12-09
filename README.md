@@ -6,7 +6,7 @@
 
 <p align="center">
   A storybook platformer where <strong>whatever you draw becomes part of the world</strong>.<br>
-  <a href="https://garabatos.bendi.dev"><strong>Play at garabatos.bendi.dev</strong></a>
+  <a href="https://garabatia.com/game/"><strong>Play at garabatia.com/game</strong></a>
 </p>
 
 <p align="center">
@@ -100,7 +100,8 @@ docs/              the complete guide
 ## Workflow
 
 Work happens on `development`; changes reach `main` through a pull request once CI is green.
-`main` is published by GitHub Pages at [garabatos.bendi.dev](https://garabatos.bendi.dev).
+`main` is published at [garabatia.com/game](https://garabatia.com/game/): the [garabatia](https://github.com/serbenda/garabatia)
+site copies this repository into `/game` when it deploys.
 Visible changes go in the [changelog](CHANGELOG.md).
 
 ## Licence

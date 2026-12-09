@@ -10,7 +10,7 @@
     "stamp": "python3 tools/stamp_versions.py"
   },
   "license": "UNLICENSED",
-  "homepage": "https://garabatos.bendi.dev",
+  "homepage": "https://garabatia.com/game/",
   "repository": {
     "type": "git",
     "url": "https://github.com/serbenda/garabatos.git"
