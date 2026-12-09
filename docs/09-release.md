@@ -35,16 +35,15 @@ file name** and update `style.css`.
 
 ## 9.3 Publishing (GitHub Pages)
 
-The repository is published by GitHub Pages from `main`, at the root, with the custom domain in
-`CNAME` (`garabatos.bendi.dev`). Merging into `main` is enough: about a minute later the site
-updates. Check *Actions → pages build and deployment* on GitHub if it doesn't.
+The game is published at **garabatia.com/game**. This repository has no site of its own: the
+[serbenda/garabatia](https://github.com/serbenda/garabatia) repository copies `main` into `/game`
+every time it deploys (on its own pushes, every 6 hours, or by hand from *Actions → Deploy → Run
+workflow* in that repository). Tests, tools, docs and Markdown files are left out of the copy.
 
-To set it up from scratch on a new repository:
+After merging into `main`, run that workflow if you want the change online straight away.
 
-1. *Settings → Pages → Build and deployment*: Source *Deploy from a branch*, branch `main`, folder `/`.
-2. Custom domain: write it in *Settings → Pages* (this creates `CNAME`) and, at your DNS provider,
-   add a `CNAME` record from the subdomain to `<user>.github.io`.
-3. Tick *Enforce HTTPS* once the certificate is ready.
+The old address, `garabatos.bendi.dev`, is a Cloudflare redirect rule (zone `bendi.dev`) that
+sends visitors to `https://garabatia.com/game/`.
 
 ## 9.4 Version numbers and the changelog
 

@@ -15,6 +15,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), with [
 - Story continuity: why he enters the bookshop, how the friends arrive, where the wizard and Chispa come from, the brother's hand, the wizard's stone.
 
 ### Changed
+- The game now lives at garabatia.com/game; garabatos.bendi.dev redirects there and the `CNAME` file is gone.
 - Code organised in layers (`js/engine`, `js/game`, `js/render`, `js/story`) and a new README.
 - CI runs the tests on every pull request.
 
