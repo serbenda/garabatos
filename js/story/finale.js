@@ -4,6 +4,7 @@
 // Also the optional wordless story at the start (assets historia-1..3).
 
 import { img } from '../engine/assets.js';
+import { countRainbow } from '../engine/rainbow.js';
 import { sprite, star, star5, glow, text, roundRect, paperFinish, FONT } from '../render/draw.js';
 import { HERO, storyLines, heroImg } from '../game/hero.js';
 import { t as tx, dateText } from '../engine/i18n.js';
@@ -154,6 +155,7 @@ export function faceDone(game) {
   if (!game.redraw || game.redraw.strokes.length === 0) return false;
   if (game.redraw.mode === 'gift') {
     game.gift = compact(game.redraw.strokes);
+    countRainbow(); // the drawing for Lucas is one more rainbow on garabatia.com
   } else {
     game.face = compact(game.redraw.strokes);
     saveFace(game.face);
