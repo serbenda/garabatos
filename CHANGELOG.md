@@ -4,6 +4,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), with [
 
 ## [Unreleased]
 ### Added
+- The drawing for Lucas at the end of the game adds one rainbow to the shared counter on garabatia.com (anonymous, only from garabatia.com, ignored when offline).
 - Complete guide in English in `docs/` to rebuild and maintain the game without AI: setup, how it works, story and film, art, voice (recording it yourself), levels, sound and music, testing, release, troubleshooting, reference.
 - Tools `add_scene.py`, `prepare_ui.py` and `prepare_voice.py`; `prepare_assets.py` accepts already-transparent PNGs.
 - New prologue scene of the friends in the bookshop, a new intro for page 2, the wizard scene redone, and the voice for every changed line.
