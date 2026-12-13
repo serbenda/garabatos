@@ -123,7 +123,7 @@ Lucas's people. Each one waits somewhere in the story, says something kind and g
 | 342 | rainbowIcon |  |
 | 366 | **drawHelpScene** | Garabato has fallen. One friend comes on their own, walking calmly. Into a gap: they walk to its edge, kneel, reach down and pull him back up. Anywhere else: they walk to where he sits, give him their hand and he stands. scene: { x, y (where he will stand, top-left of his box), dir (+1 the drop is to the right), pit, who } |
 
-## `js/game/game.js` (1952 lines)
+## `js/game/game.js` (2083 lines)
 
 | Line | Function | What it does |
 |---|---|---|
@@ -168,64 +168,68 @@ Lucas's people. Each one waits somewhere in the story, says something kind and g
 | 518 | **undoStroke** | Removes the last drawing and gives back half its ink. |
 | 535 | **update** | Advances the whole game by `frameDt` seconds (called every frame). |
 | 593 | stepPlaying |  |
-| 831 | updateEnemies |  |
-| 884 | setAnim |  |
-| 889 | updateHopper | Tinterito: patrols, and when it sees you it crouches and hops at you. |
-| 926 | updateMoth | Moth: flies in waves; when you pass underneath it dives at you, then flies back. |
-| 967 | updateBlot | Blot: walks slowly and spits balls of ink at you. A drawn line in the way stops them. |
-| 1009 | distToSegment |  |
-| 1016 | updateShots |  |
-| 1050 | knockBack |  |
-| 1072 | friendsArrive |  |
-| 1094 | rainbowBubble |  |
-| 1109 | updateFinale |  |
-| 1126 | die |  |
-| 1146 | rescueScene | Who comes, and where. One friend comes on their own: the child of this page (the brother on the last page). After a fall into a gap they walk to its edge and pull Garabato back up; otherwise they come to where he sat down. |
-| 1183 | getUp | After a fall, his brother gives Lucas his hand and he gets up at the last calm spot. |
-| 1205 | sparkle |  |
-| 1213 | splat |  |
-| 1221 | dust |  |
-| 1229 | mote |  |
-| 1234 | updateParticles |  |
-| 1248 | **render** | Draws the whole game for the current state. |
-| 1281 | renderPlaying |  |
-| 1400 | sceneLights | Light sources in screen space: the wand, magic strokes, ink drops, the portal and moths. |
-| 1429 | drawHelp |  |
-| 1437 | **togglePause** | Pauses or resumes the page. |
-| 1443 | **restartPage** | Starts the current page again. |
-| 1468 | **knowsMove** | Does Garabato know this move here (learned on this page or an earlier one)? |
-| 1477 | **pageMove** | The move this page teaches, if any. |
-| 1484 | poundWave | Landing a star stomp sends a ring of light that lifts nearby monsters away in bubbles. |
-| 1508 | react |  |
-| 1513 | friendKind | Who taught the move, for the card: "a present from your friend / your brother". |
-| 1520 | updateColor | Colour comes back as you go further, and with a big wave when you meet your friend. |
-| 1532 | updateChispa | Chispa, the little spark, flies with Garabato. When a hidden star is near, she goes and waits by it, glowing, so little players can find them. |
-| 1561 | hitEnemy | One hit on an enemy: little bosses take three, and flash and jump back between them. |
-| 1587 | buzz | Phones buzz a little when you hit something (where the browser allows it). |
-| 1594 | calmCloud | A calmed storm cloud turns white and happy, and stays as a cloud you can stand on. |
-| 1604 | updateStorm | Storm cloud: drifts above, frowns, then rains ink for a moment. |
-| 1624 | updatePounce | Shadow cat: prowls, bristles when you come near, then pounces. |
-| 1659 | updateDragon | Waits hovering; touch it and it carries you along its path, then flies away. Returns true while you are riding, so the usual controls rest. |
-| 1713 | bezier |  |
-| 1730 | makeWind | A spiral becomes a little whirlwind: it lifts Garabato high and blows monsters away. |
-| 1739 | updateWinds |  |
-| 1768 | callFriends | A heart calls every friend met so far: they run across the page together, the monsters float away in bubbles, and you get one more try. Once per page. |
-| 1792 | drawKidRun |  |
-| 1801 | **arcadeBest** | The best arcade score saved on this device. |
-| 1805 | heroOf |  |
-| 1810 | **startArcade** | Starts an endless run with the chosen child: every move and drawing, three lives. |
-| 1820 | startArcadePageNow |  |
-| 1829 | nextArcadePage |  |
-| 1836 | arcadeScore | The score shown: points earned plus how far you got on this page. |
-| 1842 | arcadeHit | Losing a life in the arcade: a quick flash, then back on your feet at the last calm spot. |
-| 1865 | **skipHelp** | A tap after the first second skips the friends' help scene. |
-| 1872 | knownShapes | Which later drawings are known right now. |
-| 1882 | previewKind | While the finger is still drawing, guess what the line will turn into, so the child can see it (and fix it) before letting go. Rechecked every few points, not every frame. |
-| 1896 | noteFall | Each fall into a gap is counted where it happens. After three falls at the same gap (two for little ones) a dotted rainbow appears from edge to edge: just draw over it. |
-| 1935 | sceneMissing |  |
-| 1939 | holdForPainting |  |
-| 1945 | waitingForPainting |  |
-| 1949 | **filmLoading** | For the film's "loading" sign. |
+| 838 | updateEnemies |  |
+| 891 | setAnim |  |
+| 896 | updateHopper | Tinterito: patrols, and when it sees you it crouches and hops at you. |
+| 933 | updateMoth | Moth: flies in waves; when you pass underneath it dives at you, then flies back. |
+| 974 | updateBlot | Blot: walks slowly and spits balls of ink at you. A drawn line in the way stops them. |
+| 1016 | distToSegment |  |
+| 1023 | updateShots |  |
+| 1057 | knockBack |  |
+| 1088 | ringColor |  |
+| 1091 | sayQuality | A short banner with a friend's quality. |
+| 1096 | friendsArrive |  |
+| 1118 | rainbowBubble |  |
+| 1133 | updateFinale |  |
+| 1150 | die |  |
+| 1180 | rescueScene | Who comes, and where. One friend comes on their own: the child of this page (the brother on the last page). After a fall into a gap they walk to its edge and pull Garabato back up; otherwise they come to where he sat down. |
+| 1217 | getUp | After a fall, his brother gives Lucas his hand and he gets up at the last calm spot. |
+| 1240 | helpers | Joy: once on her page, when a monster comes close, her laugh makes the nearby ones float away. |
+| 1266 | drawHelpers | Drawn in the world, under the player: Courage's warnings, Imagination's glowing stars, Loyalty's chalk arrows. |
+| 1329 | sparkle |  |
+| 1337 | splat |  |
+| 1345 | dust |  |
+| 1353 | mote |  |
+| 1358 | updateParticles |  |
+| 1372 | **render** | Draws the whole game for the current state. |
+| 1405 | renderPlaying |  |
+| 1531 | sceneLights | Light sources in screen space: the wand, magic strokes, ink drops, the portal and moths. |
+| 1560 | drawHelp |  |
+| 1568 | **togglePause** | Pauses or resumes the page. |
+| 1574 | **restartPage** | Starts the current page again. |
+| 1599 | **knowsMove** | Does Garabato know this move here (learned on this page or an earlier one)? |
+| 1608 | **pageMove** | The move this page teaches, if any. |
+| 1615 | poundWave | Landing a star stomp sends a ring of light that lifts nearby monsters away in bubbles. |
+| 1639 | react |  |
+| 1644 | friendKind | Who taught the move, for the card: "a present from your friend / your brother". |
+| 1651 | updateColor | Colour comes back as you go further, and with a big wave when you meet your friend. |
+| 1663 | updateChispa | Chispa, the little spark, flies with Garabato. When a hidden star is near, she goes and waits by it, glowing, so little players can find them. |
+| 1692 | hitEnemy | One hit on an enemy: little bosses take three, and flash and jump back between them. |
+| 1718 | buzz | Phones buzz a little when you hit something (where the browser allows it). |
+| 1725 | calmCloud | A calmed storm cloud turns white and happy, and stays as a cloud you can stand on. |
+| 1735 | updateStorm | Storm cloud: drifts above, frowns, then rains ink for a moment. |
+| 1755 | updatePounce | Shadow cat: prowls, bristles when you come near, then pounces. |
+| 1790 | updateDragon | Waits hovering; touch it and it carries you along its path, then flies away. Returns true while you are riding, so the usual controls rest. |
+| 1844 | bezier |  |
+| 1861 | makeWind | A spiral becomes a little whirlwind: it lifts Garabato high and blows monsters away. |
+| 1870 | updateWinds |  |
+| 1899 | callFriends | A heart calls every friend met so far: they run across the page together, the monsters float away in bubbles, and you get one more try. Once per page. |
+| 1923 | drawKidRun |  |
+| 1932 | **arcadeBest** | The best arcade score saved on this device. |
+| 1936 | heroOf |  |
+| 1941 | **startArcade** | Starts an endless run with the chosen child: every move and drawing, three lives. |
+| 1951 | startArcadePageNow |  |
+| 1960 | nextArcadePage |  |
+| 1967 | arcadeScore | The score shown: points earned plus how far you got on this page. |
+| 1973 | arcadeHit | Losing a life in the arcade: a quick flash, then back on your feet at the last calm spot. |
+| 1996 | **skipHelp** | A tap after the first second skips the friends' help scene. |
+| 2003 | knownShapes | Which later drawings are known right now. |
+| 2013 | previewKind | While the finger is still drawing, guess what the line will turn into, so the child can see it (and fix it) before letting go. Rechecked every few points, not every frame. |
+| 2027 | noteFall | Each fall into a gap is counted where it happens. After three falls at the same gap (two for little ones) a dotted rainbow appears from edge to edge: just draw over it. |
+| 2066 | sceneMissing |  |
+| 2070 | holdForPainting |  |
+| 2076 | waitingForPainting |  |
+| 2080 | **filmLoading** | For the film's "loading" sign. |
 
 ## `js/game/hero.js` (42 lines)
 
@@ -315,7 +319,7 @@ Painted scenery. Each page's far layers are painted once into offscreen canvases
 | 387 | paintForeground | Out-of-focus plants (or clouds) at the bottom edge, in front of everything. |
 | 432 | **foregroundLayer** | Out-of-focus plants or clouds along the bottom edge, in front of everything. |
 
-## `js/render/draw.js` (2738 lines)
+## `js/render/draw.js` (2745 lines)
 
 | Line | Function | What it does |
 |---|---|---|
@@ -398,10 +402,10 @@ Painted scenery. Each page's far layers are painted once into offscreen canvases
 | 2535 | **dragon** | The rainbow dragon: hovers waiting with a soft glow, flaps faster while carrying you. |
 | 2549 | **chispa** | Chispa, the little spark that flies with Garabato. |
 | 2566 | **togetherNote** | "Playing together" note under the top bar, fading in and out. |
-| 2585 | **banner** | A big message across the screen. |
-| 2599 | **pageTurn** | The page curling over between pages (`t` from 0 to 1). |
-| 2630 | **titleScreen** | The cover: the painted picture, the title and the subtitle. |
-| 2708 | **endScreen** | Simple end screens (win or game over) used when there is no film. |
+| 2586 | **banner** | A big message across the screen. `top` moves it (the friends' quality banner sits under the move card); `color` adds a stripe. |
+| 2606 | **pageTurn** | The page curling over between pages (`t` from 0 to 1). |
+| 2637 | **titleScreen** | The cover: the painted picture, the title and the subtitle. |
+| 2715 | **endScreen** | Simple end screens (win or game over) used when there is no film. |
 
 ## `js/render/fx.js` (100 lines)
 

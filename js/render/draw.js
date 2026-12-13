@@ -2582,16 +2582,23 @@ export function togetherNote(ctx, viewW, t) {
 }
 
 // A big message across the screen.
-export function banner(ctx, viewW, msg, t) {
-  ctx.globalAlpha = Math.min(1, t * 4);
+// `top` moves it (the friends' quality banner sits under the move card); `color` adds a stripe.
+export function banner(ctx, viewW, msg, t, top = 210, color = null) {
+  ctx.globalAlpha = Math.max(0, Math.min(1, t * 4));
   const w = Math.min(viewW - 40, 560);
   ctx.fillStyle = 'rgba(253, 248, 236, 0.95)';
-  roundRect(ctx, viewW / 2 - w / 2, 210, w, 80, 16);
+  roundRect(ctx, viewW / 2 - w / 2, top, w, 80, 16);
   ctx.fill();
+  if (color) {
+    ctx.fillStyle = color;
+    roundRect(ctx, viewW / 2 - w / 2 + 14, top + 12, 10, 56, 5);
+    ctx.fill();
+  }
   ctx.strokeStyle = PEN;
   ctx.lineWidth = 2;
+  roundRect(ctx, viewW / 2 - w / 2, top, w, 80, 16);
   ctx.stroke();
-  text(ctx, msg, viewW / 2, 250, 26, '#3a2a6b');
+  text(ctx, msg, viewW / 2, top + 40, 26, '#3a2a6b');
   ctx.globalAlpha = 1;
 }
 
