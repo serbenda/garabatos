@@ -85,6 +85,14 @@ Spanish and English. The language follows the browser the first time and is reme
 |---|---|---|
 | 8 | **stepBody** | Moves a body one step and resolves it against the segments. Floors are one-way (you land on them from above); steep segments are walls. |
 
+## `js/engine/rainbow.js` (15 lines)
+
+Adds one rainbow to the shared "rainbows for Lucas" counter on garabatia.com when a player finishes the game and gives Lucas a drawing. Only from the real site: local copies and tests never touch the counter. The counter is anonymous: the request carries no data, and failures are ignored.
+
+| Line | Function | What it does |
+|---|---|---|
+| 8 | **countRainbow** |  |
+
 ## `js/game/arcade.js` (152 lines)
 
 Arcade: an endless run of storybook pages, made up as you go. Every page is one of the five worlds, a little harder than the one before, with every move and drawing already learned, and a little boss every third page.
@@ -115,7 +123,7 @@ Lucas's people. Each one waits somewhere in the story, says something kind and g
 | 342 | rainbowIcon |  |
 | 366 | **drawHelpScene** | Garabato has fallen. One friend comes on their own, walking calmly. Into a gap: they walk to its edge, kneel, reach down and pull him back up. Anywhere else: they walk to where he sits, give him their hand and he stands. scene: { x, y (where he will stand, top-left of his box), dir (+1 the drop is to the right), pit, who } |
 
-## `js/game/game.js` (1950 lines)
+## `js/game/game.js` (1952 lines)
 
 | Line | Function | What it does |
 |---|---|---|
@@ -160,64 +168,64 @@ Lucas's people. Each one waits somewhere in the story, says something kind and g
 | 518 | **undoStroke** | Removes the last drawing and gives back half its ink. |
 | 535 | **update** | Advances the whole game by `frameDt` seconds (called every frame). |
 | 593 | stepPlaying |  |
-| 829 | updateEnemies |  |
-| 882 | setAnim |  |
-| 887 | updateHopper | Tinterito: patrols, and when it sees you it crouches and hops at you. |
-| 924 | updateMoth | Moth: flies in waves; when you pass underneath it dives at you, then flies back. |
-| 965 | updateBlot | Blot: walks slowly and spits balls of ink at you. A drawn line in the way stops them. |
-| 1007 | distToSegment |  |
-| 1014 | updateShots |  |
-| 1048 | knockBack |  |
-| 1070 | friendsArrive |  |
-| 1092 | rainbowBubble |  |
-| 1107 | updateFinale |  |
-| 1124 | die |  |
-| 1144 | rescueScene | Who comes, and where. One friend comes on their own: the child of this page (the brother on the last page). After a fall into a gap they walk to its edge and pull Garabato back up; otherwise they come to where he sat down. |
-| 1181 | getUp | After a fall, his brother gives Lucas his hand and he gets up at the last calm spot. |
-| 1203 | sparkle |  |
-| 1211 | splat |  |
-| 1219 | dust |  |
-| 1227 | mote |  |
-| 1232 | updateParticles |  |
-| 1246 | **render** | Draws the whole game for the current state. |
-| 1279 | renderPlaying |  |
-| 1398 | sceneLights | Light sources in screen space: the wand, magic strokes, ink drops, the portal and moths. |
-| 1427 | drawHelp |  |
-| 1435 | **togglePause** | Pauses or resumes the page. |
-| 1441 | **restartPage** | Starts the current page again. |
-| 1466 | **knowsMove** | Does Garabato know this move here (learned on this page or an earlier one)? |
-| 1475 | **pageMove** | The move this page teaches, if any. |
-| 1482 | poundWave | Landing a star stomp sends a ring of light that lifts nearby monsters away in bubbles. |
-| 1506 | react |  |
-| 1511 | friendKind | Who taught the move, for the card: "a present from your friend / your brother". |
-| 1518 | updateColor | Colour comes back as you go further, and with a big wave when you meet your friend. |
-| 1530 | updateChispa | Chispa, the little spark, flies with Garabato. When a hidden star is near, she goes and waits by it, glowing, so little players can find them. |
-| 1559 | hitEnemy | One hit on an enemy: little bosses take three, and flash and jump back between them. |
-| 1585 | buzz | Phones buzz a little when you hit something (where the browser allows it). |
-| 1592 | calmCloud | A calmed storm cloud turns white and happy, and stays as a cloud you can stand on. |
-| 1602 | updateStorm | Storm cloud: drifts above, frowns, then rains ink for a moment. |
-| 1622 | updatePounce | Shadow cat: prowls, bristles when you come near, then pounces. |
-| 1657 | updateDragon | Waits hovering; touch it and it carries you along its path, then flies away. Returns true while you are riding, so the usual controls rest. |
-| 1711 | bezier |  |
-| 1728 | makeWind | A spiral becomes a little whirlwind: it lifts Garabato high and blows monsters away. |
-| 1737 | updateWinds |  |
-| 1766 | callFriends | A heart calls every friend met so far: they run across the page together, the monsters float away in bubbles, and you get one more try. Once per page. |
-| 1790 | drawKidRun |  |
-| 1799 | **arcadeBest** | The best arcade score saved on this device. |
-| 1803 | heroOf |  |
-| 1808 | **startArcade** | Starts an endless run with the chosen child: every move and drawing, three lives. |
-| 1818 | startArcadePageNow |  |
-| 1827 | nextArcadePage |  |
-| 1834 | arcadeScore | The score shown: points earned plus how far you got on this page. |
-| 1840 | arcadeHit | Losing a life in the arcade: a quick flash, then back on your feet at the last calm spot. |
-| 1863 | **skipHelp** | A tap after the first second skips the friends' help scene. |
-| 1870 | knownShapes | Which later drawings are known right now. |
-| 1880 | previewKind | While the finger is still drawing, guess what the line will turn into, so the child can see it (and fix it) before letting go. Rechecked every few points, not every frame. |
-| 1894 | noteFall | Each fall into a gap is counted where it happens. After three falls at the same gap (two for little ones) a dotted rainbow appears from edge to edge: just draw over it. |
-| 1933 | sceneMissing |  |
-| 1937 | holdForPainting |  |
-| 1943 | waitingForPainting |  |
-| 1947 | **filmLoading** | For the film's "loading" sign. |
+| 831 | updateEnemies |  |
+| 884 | setAnim |  |
+| 889 | updateHopper | Tinterito: patrols, and when it sees you it crouches and hops at you. |
+| 926 | updateMoth | Moth: flies in waves; when you pass underneath it dives at you, then flies back. |
+| 967 | updateBlot | Blot: walks slowly and spits balls of ink at you. A drawn line in the way stops them. |
+| 1009 | distToSegment |  |
+| 1016 | updateShots |  |
+| 1050 | knockBack |  |
+| 1072 | friendsArrive |  |
+| 1094 | rainbowBubble |  |
+| 1109 | updateFinale |  |
+| 1126 | die |  |
+| 1146 | rescueScene | Who comes, and where. One friend comes on their own: the child of this page (the brother on the last page). After a fall into a gap they walk to its edge and pull Garabato back up; otherwise they come to where he sat down. |
+| 1183 | getUp | After a fall, his brother gives Lucas his hand and he gets up at the last calm spot. |
+| 1205 | sparkle |  |
+| 1213 | splat |  |
+| 1221 | dust |  |
+| 1229 | mote |  |
+| 1234 | updateParticles |  |
+| 1248 | **render** | Draws the whole game for the current state. |
+| 1281 | renderPlaying |  |
+| 1400 | sceneLights | Light sources in screen space: the wand, magic strokes, ink drops, the portal and moths. |
+| 1429 | drawHelp |  |
+| 1437 | **togglePause** | Pauses or resumes the page. |
+| 1443 | **restartPage** | Starts the current page again. |
+| 1468 | **knowsMove** | Does Garabato know this move here (learned on this page or an earlier one)? |
+| 1477 | **pageMove** | The move this page teaches, if any. |
+| 1484 | poundWave | Landing a star stomp sends a ring of light that lifts nearby monsters away in bubbles. |
+| 1508 | react |  |
+| 1513 | friendKind | Who taught the move, for the card: "a present from your friend / your brother". |
+| 1520 | updateColor | Colour comes back as you go further, and with a big wave when you meet your friend. |
+| 1532 | updateChispa | Chispa, the little spark, flies with Garabato. When a hidden star is near, she goes and waits by it, glowing, so little players can find them. |
+| 1561 | hitEnemy | One hit on an enemy: little bosses take three, and flash and jump back between them. |
+| 1587 | buzz | Phones buzz a little when you hit something (where the browser allows it). |
+| 1594 | calmCloud | A calmed storm cloud turns white and happy, and stays as a cloud you can stand on. |
+| 1604 | updateStorm | Storm cloud: drifts above, frowns, then rains ink for a moment. |
+| 1624 | updatePounce | Shadow cat: prowls, bristles when you come near, then pounces. |
+| 1659 | updateDragon | Waits hovering; touch it and it carries you along its path, then flies away. Returns true while you are riding, so the usual controls rest. |
+| 1713 | bezier |  |
+| 1730 | makeWind | A spiral becomes a little whirlwind: it lifts Garabato high and blows monsters away. |
+| 1739 | updateWinds |  |
+| 1768 | callFriends | A heart calls every friend met so far: they run across the page together, the monsters float away in bubbles, and you get one more try. Once per page. |
+| 1792 | drawKidRun |  |
+| 1801 | **arcadeBest** | The best arcade score saved on this device. |
+| 1805 | heroOf |  |
+| 1810 | **startArcade** | Starts an endless run with the chosen child: every move and drawing, three lives. |
+| 1820 | startArcadePageNow |  |
+| 1829 | nextArcadePage |  |
+| 1836 | arcadeScore | The score shown: points earned plus how far you got on this page. |
+| 1842 | arcadeHit | Losing a life in the arcade: a quick flash, then back on your feet at the last calm spot. |
+| 1865 | **skipHelp** | A tap after the first second skips the friends' help scene. |
+| 1872 | knownShapes | Which later drawings are known right now. |
+| 1882 | previewKind | While the finger is still drawing, guess what the line will turn into, so the child can see it (and fix it) before letting go. Rechecked every few points, not every frame. |
+| 1896 | noteFall | Each fall into a gap is counted where it happens. After three falls at the same gap (two for little ones) a dotted rainbow appears from edge to edge: just draw over it. |
+| 1935 | sceneMissing |  |
+| 1939 | holdForPainting |  |
+| 1945 | waitingForPainting |  |
+| 1949 | **filmLoading** | For the film's "loading" sign. |
 
 ## `js/game/hero.js` (42 lines)
 
@@ -407,48 +415,48 @@ Screen effects: bloom, dynamic lights and colour grading. They work on whatever 
 | 68 | glows |  |
 | 89 | **grade** | Warm light from the top right, cooler shadows at the bottom left. |
 
-## `js/story/finale.js` (693 lines)
+## `js/story/finale.js` (695 lines)
 
 The ending: the Blot gets tired, the page goes blank, and the player draws it a new face. Nothing is recognised: whatever the player draws is kept exactly as drawn, shown on the Blot from then on, and printed on a keepsake page. Also the optional wordless story at the start (assets historia-1..3).
 
 | Line | Function | What it does |
 |---|---|---|
-| 21 | **savedFace** | The Blot's face drawn by the player last time, or null. |
-| 32 | **forgetFace** | Forgets the saved face (a new story begins). |
-| 37 | saveFace |  |
-| 45 | **drawFace** | face: array of strokes, each an array of [x, y] normalised to the patch radius. |
-| 80 | **friendBlot** | The Blot with the player's face. Returns the face circle used. |
-| 92 | hero |  |
-| 102 | **startRedraw** | mode 'face': a new face for the Blot. mode 'gift': a drawing for Lucas. |
-| 106 | redrawLayout |  |
-| 118 | **faceBegin** | Starts a line on the redraw/gift canvas. |
-| 127 | **faceExtend** | Adds a point to that line. |
-| 138 | **faceEnd** | Finishes that line. |
-| 143 | **faceClear** | Clears the redraw/gift canvas. |
-| 148 | compact | Rounds the numbers so the saved face stays small. |
-| 153 | **faceDone** | Accepts the drawing (saves the Blot's face, or keeps the gift for the keepsake). |
-| 167 | paper |  |
-| 174 | **renderRedraw** | The screen where the player draws the Blot a new face, or a picture for Lucas. |
-| 214 | **renderEnding** | Simple ending screen used when there is no film. |
-| 235 | **renderCredits** | The credits: the friends, one by one, walking through the valley. |
-| 279 | nightSky |  |
-| 290 | skyStars | Fixed positions for the stars Lucas draws, so they are the same every time. |
-| 299 | foundStars |  |
-| 314 | arcPoint | The big rainbow from the hill to the sky, as a quadratic curve. |
-| 320 | rainbowArc |  |
-| 342 | hill |  |
-| 354 | friendsOnHill |  |
-| 364 | skyFit |  |
-| 368 | paintedHillY |  |
-| 379 | **renderSky** | The night sky: a star for every one found, the watercolour rainbow, Lucas climbing it. |
-| 428 | **renderGift** | The screen for the drawing for Lucas. |
-| 450 | giftStrokes | Each stroke of the gift gets the next rainbow colour. |
-| 472 | **hasStory** | Are the pictures of the old wordless story present? (only used without the film) |
-| 477 | **storyPanels** | The pictures of the old wordless story. |
-| 482 | **renderStory** | Draws one panel of the old wordless story. |
-| 516 | **makeKeepsake** | A4 page at 150 dpi: Lucas on his rainbow in a sky full of stars, and the player's drawing for him. |
-| 596 | watercolourRainbow | A rainbow in watercolour: soft, see-through bands laid twice with a little blur, a pale glow along it, so it sits in the painting instead of on top of it. |
-| 635 | renderPaintedSky |  |
+| 22 | **savedFace** | The Blot's face drawn by the player last time, or null. |
+| 33 | **forgetFace** | Forgets the saved face (a new story begins). |
+| 38 | saveFace |  |
+| 46 | **drawFace** | face: array of strokes, each an array of [x, y] normalised to the patch radius. |
+| 81 | **friendBlot** | The Blot with the player's face. Returns the face circle used. |
+| 93 | hero |  |
+| 103 | **startRedraw** | mode 'face': a new face for the Blot. mode 'gift': a drawing for Lucas. |
+| 107 | redrawLayout |  |
+| 119 | **faceBegin** | Starts a line on the redraw/gift canvas. |
+| 128 | **faceExtend** | Adds a point to that line. |
+| 139 | **faceEnd** | Finishes that line. |
+| 144 | **faceClear** | Clears the redraw/gift canvas. |
+| 149 | compact | Rounds the numbers so the saved face stays small. |
+| 154 | **faceDone** | Accepts the drawing (saves the Blot's face, or keeps the gift for the keepsake). |
+| 169 | paper |  |
+| 176 | **renderRedraw** | The screen where the player draws the Blot a new face, or a picture for Lucas. |
+| 216 | **renderEnding** | Simple ending screen used when there is no film. |
+| 237 | **renderCredits** | The credits: the friends, one by one, walking through the valley. |
+| 281 | nightSky |  |
+| 292 | skyStars | Fixed positions for the stars Lucas draws, so they are the same every time. |
+| 301 | foundStars |  |
+| 316 | arcPoint | The big rainbow from the hill to the sky, as a quadratic curve. |
+| 322 | rainbowArc |  |
+| 344 | hill |  |
+| 356 | friendsOnHill |  |
+| 366 | skyFit |  |
+| 370 | paintedHillY |  |
+| 381 | **renderSky** | The night sky: a star for every one found, the watercolour rainbow, Lucas climbing it. |
+| 430 | **renderGift** | The screen for the drawing for Lucas. |
+| 452 | giftStrokes | Each stroke of the gift gets the next rainbow colour. |
+| 474 | **hasStory** | Are the pictures of the old wordless story present? (only used without the film) |
+| 479 | **storyPanels** | The pictures of the old wordless story. |
+| 484 | **renderStory** | Draws one panel of the old wordless story. |
+| 518 | **makeKeepsake** | A4 page at 150 dpi: Lucas on his rainbow in a sky full of stars, and the player's drawing for him. |
+| 598 | watercolourRainbow | A rainbow in watercolour: soft, see-through bands laid twice with a little blur, a pale glow along it, so it sits in the painting instead of on top of it. |
+| 637 | renderPaintedSky |  |
 
 ## `js/story/narrator.js` (126 lines)
 
@@ -463,21 +471,21 @@ The wizard who reads the story aloud: recorded lines generated on the Mac (tools
 | 67 | **narrate** | Reads one line of the film: `n` is the scene number, `text` its subtitle. |
 | 120 | **isNarrating** | Is the narrator reading right now? |
 
-## `js/story/scenes.js` (266 lines)
+## `js/story/scenes.js` (273 lines)
 
 The film between the pages: painted scenes (assets escena-01 … escena-39) with a slow camera, letterbox bars and one line of subtitle each, plus a title card for every chapter. The whole script lives here so the story can be read, and changed, in one place.
 
 | Line | Function | What it does |
 |---|---|---|
-| 70 | shot |  |
-| 84 | **hasFilm** | The film is there when its first painting is listed; a slow download is waited for, not skipped. |
-| 89 | **prologueScenes** | The film before page 1. |
-| 94 | **chapterIntro** | A title card for the chapter, laid over its first scene (or its painted world). |
-| 112 | **chapterOutro** | The film after page `index`: the colour comes back and the friend's scene. |
-| 118 | **finaleBattle** | 24: the brother's hand brings back the last colour, violet; 25: the heart, every colour. |
-| 121 | **finaleReborn** | The film after the Blot gets its new face: Garabatia reborn, the new guardian, the goodbye, the name. |
-| 123 | **finaleHome** | Home: the rainbow, the hill, the walk with the little one, and the wink from the book. |
-| 125 | **dedication** | The last picture: the dedication and the painted signature in the player's language. |
-| 131 | rainbowArc | A small rainbow arc: the colours already won are bright, the rest are faint. |
-| 151 | **renderScene** | Draws the current film card: the picture with a slow camera, letterbox bars, subtitle and chapter title. |
-| 250 | wrap | Centred text over as many lines as it needs. |
+| 76 | shot |  |
+| 90 | **hasFilm** | The film is there when its first painting is listed; a slow download is waited for, not skipped. |
+| 95 | **prologueScenes** | The film before page 1. |
+| 100 | **chapterIntro** | A title card for the chapter, laid over its first scene (or its painted world). |
+| 118 | **chapterOutro** | The film after page `index`: the colour comes back and the friend's scene. |
+| 125 | **finaleBattle** | 24: the brother's hand brings back the last colour, violet; 25: the heart, every colour. |
+| 128 | **finaleReborn** | The film after the Blot gets its new face: Garabatia reborn, the new guardian, the pencil for the brother, the goodbye, the name. |
+| 130 | **finaleHome** | Home: the rainbow, the hill, the walk with the little one, and the wink from the book. |
+| 132 | **dedication** | The last picture: the dedication and the painted signature in the player's language. |
+| 138 | rainbowArc | A small rainbow arc: the colours already won are bright, the rest are faint. |
+| 158 | **renderScene** | Draws the current film card: the picture with a slow camera, letterbox bars, subtitle and chapter title. |
+| 257 | wrap | Centred text over as many lines as it needs. |

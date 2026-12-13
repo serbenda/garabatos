@@ -34,7 +34,7 @@ heights). Keep them next to you when painting anything new.
 | Girl one, the brave one | long wavy dark-brown hair, red headband, cream sweater, denim dungarees, red backpack | tall |
 | Girl two, the funny one | dark-brown ponytail with a pink scrunchie, pink hoodie, denim shorts, teal backpack | tall |
 | Girl three, the dreamer | long dark-brown hair with a lilac flower clip, lilac floral dress | tall |
-| The blond boy, the light | short golden-blond hair, denim jacket over a cream hoodie, red backpack | tall |
+| The crayon boy, Generosity | golden-blond hair, denim jacket over a cream hoodie, red backpack, a big box of wax crayons | tall |
 | The brother | messy **dark-brown** hair, green dinosaur T-shirt, khaki shorts, green backpack | shorter |
 | The littlest girl | 3 years old, light-blonde bob with a clip, yellow dress with little stars | small |
 | The baby | her baby brother, about 1 year old, soft onesie with stars | smallest |
@@ -135,7 +135,6 @@ Names are what the code asks for; files live under `assets/` as listed in `asset
 | `hoja-amiga4-correr`, `-gestos` | 8 + 8 | girl three |
 | `hoja-amiga5-correr`, `-gestos` | 8 + 8 | the littlest girl |
 | `hoja-amigo2-correr`, `-gestos` | 8 + 8 | the blond boy |
-| `hoja-amigo2-farolillo` | 6 | runs in with a glowing drawing, raises it like a lantern, lowers it, opens his arms |
 | `hoja-hermano-correr`, `-gestos` | 8 + 8 | the brother (paint on magenta) |
 | `hoja-hermano-mano` | 6 | runs in, slows, bends, reaches a hand down, pulls up, proud smile |
 | `hoja-bebe` | 6 | sit and smile, clap, reach up, laugh, crawl, wave |

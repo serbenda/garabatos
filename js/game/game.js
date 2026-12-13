@@ -799,7 +799,9 @@ function stepPlaying(game, dt) {
   if (level.ink < INK_MAX * INK_FLOOR) level.ink += INK_REGEN * dt;
   else if (level.ink < INK_MAX && !game.drawing) {
     // Playing together, it comes back faster so the one who draws can always help.
-    level.ink = Math.min(INK_MAX, level.ink + (game.together ? 6 : INK_REFILL) * dt);
+    // From page 5 on, the crayon boy (Generosity) shares his crayons: it comes back a little faster too.
+    const shared = game.levelIndex >= HEART_PAGE ? 1.5 : 1;
+    level.ink = Math.min(INK_MAX, level.ink + (game.together ? 6 : INK_REFILL * shared) * dt);
   }
   // Garabato gets bored if you leave him alone: he waves at you.
   const still = pl.onGround && pl.vx === 0 && !input.left && !input.right && !game.drawing;
