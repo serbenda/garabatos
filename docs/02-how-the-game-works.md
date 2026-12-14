@@ -311,3 +311,14 @@ language follows the browser the first time and is then remembered.
 
 All music and effects are made with code (Web Audio), see [Sound and music](07-sound-and-music.md).
 The narrator's voice is recorded audio, see [Voice](05-voice.md).
+
+## Full screen on phones
+
+- **Android (and iPad):** the game asks for full screen when you start, and the Options menu has a
+  **Full screen** button.
+- **iPhone:** Safari does not let a page go full screen. The game plays full screen only when it is
+  opened from its home screen icon. The first time you start in Safari, and from the **Full screen**
+  button, the game shows the steps: Share → Add to Home Screen (with "Open as Web App" on) → open it
+  from the icon.
+- Installed from the home screen, the manifest asks for `fullscreen` (Android) and iOS uses the
+  `apple-mobile-web-app-capable` page settings, so there is no address bar.

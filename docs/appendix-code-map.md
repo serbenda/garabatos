@@ -63,21 +63,21 @@ Pure geometry helpers: no DOM, no canvas. Tested in tests/geometry.test.js.
 | 150 | **isHeart** | A heart: a closed shape with two bumps on top, a dip between them, and a point at the bottom. |
 | 174 | **guessStroke** | What a child most likely meant. Like classifyStroke, but kinder when a shape is almost there: a wobbly zigzag with only a few turns is still a mushroom, and a circle left a bit open is still a bubble. `opts` says which later drawings are already known (spiral, heart). |
 
-## `js/engine/i18n.js` (212 lines)
+## `js/engine/i18n.js` (238 lines)
 
 Spanish and English. The language follows the browser the first time and is remembered.
 
 | Line | Function | What it does |
 |---|---|---|
-| 166 | initial |  |
-| 178 | **getLang** | The current language: "es" or "en". |
-| 181 | **setLang** | Changes the language and remembers it. |
-| 186 | fill |  |
-| 191 | **setSwappedHands** | With the controls swapped, hints say "right thumb" instead of "left thumb". |
-| 192 | handed |  |
-| 197 | **t** | t('key', { name }) for strings; t('story') gives the array. |
-| 204 | **tr** | Level texts are either plain strings or { es, en }. |
-| 209 | **dateText** | A date written in words in the current language (for the keepsake page). |
+| 192 | initial |  |
+| 204 | **getLang** | The current language: "es" or "en". |
+| 207 | **setLang** | Changes the language and remembers it. |
+| 212 | fill |  |
+| 217 | **setSwappedHands** | With the controls swapped, hints say "right thumb" instead of "left thumb". |
+| 218 | handed |  |
+| 223 | **t** | t('key', { name }) for strings; t('story') gives the array. |
+| 230 | **tr** | Level texts are either plain strings or { es, en }. |
+| 235 | **dateText** | A date written in words in the current language (for the keepsake page). |
 
 ## `js/engine/physics.js` (58 lines)
 
@@ -258,44 +258,50 @@ Each level is one page of the storybook. The world is 540 units tall. terrain: p
 | 392 | page5 | ---------- Page 5: the star stomp, stone doors, brambles and shadows ---------- |
 | 474 | page6 | ---------- Last page: the super jump on the way up to the castle, then the Blot ---------- Against the Blot: block three ink balls with lines, then gather a colour from each friend and draw a circle round it together (see updateFinale in js/game/game.js). |
 
-## `js/main.js` (842 lines)
+## `js/main.js` (893 lines)
 
 | Line | Function | What it does |
 |---|---|---|
 | 32 | upright |  |
 | 36 | resize |  |
 | 62 | toWorld |  |
-| 71 | goFullscreen | On phones, try to play full screen and sideways (Android allows it; iPhone ignores it). |
-| 80 | startOrContinue |  |
-| 138 | cancelInput | Leaving the window, hiding the tab or turning the phone: let go of everything, so nothing stays pressed and no half-drawn line is left hanging. |
-| 155 | checkBuild |  |
-| 168 | reloadIfNewer |  |
-| 210 | stickZone |  |
-| 219 | placeStick |  |
-| 233 | moveStick |  |
-| 261 | releaseStick |  |
-| 272 | adoptStick | A finger still on the walking side takes the stick back, from where it first landed, as if it had never been let go. Only on a real move of that finger: a lift the phone forgot to report must never walk on its own. |
-| 283 | forgetFinger |  |
-| 353 | showSound |  |
-| 357 | toggleSound |  |
-| 371 | holdButton |  |
-| 409 | refreshKeepsake |  |
-| 418 | syncUi |  |
-| 474 | showHands |  |
-| 494 | showTogether |  |
-| 512 | setMenuOpen |  |
-| 529 | syncMenu |  |
-| 537 | confirmTap | Pause page: keep playing, start the page again (asks twice), back to the cover (asks twice). |
-| 582 | setOptions |  |
-| 593 | showMenuOptions |  |
-| 614 | showEasy |  |
-| 691 | showContinue |  |
-| 700 | startFromCover | The cover starts only from its buttons (or Enter), so a stray tap never begins the story. |
-| 720 | applyLang |  |
-| 753 | toggleLang |  |
-| 764 | frame |  |
-| 776 | step |  |
-| 805 | frameUpright |  |
+| 72 | installed | On phones, try to play full screen (Android and iPad allow it). An iPhone only plays full screen when the game is opened from its home screen icon, so there the menu explains how to add it. |
+| 74 | isFull |  |
+| 75 | canFull |  |
+| 76 | isIos |  |
+| 79 | goFullscreen |  |
+| 90 | showFullHelp |  |
+| 110 | showFullButton |  |
+| 122 | startOrContinue |  |
+| 180 | cancelInput | Leaving the window, hiding the tab or turning the phone: let go of everything, so nothing stays pressed and no half-drawn line is left hanging. |
+| 197 | checkBuild |  |
+| 210 | reloadIfNewer |  |
+| 252 | stickZone |  |
+| 261 | placeStick |  |
+| 275 | moveStick |  |
+| 303 | releaseStick |  |
+| 314 | adoptStick | A finger still on the walking side takes the stick back, from where it first landed, as if it had never been let go. Only on a real move of that finger: a lift the phone forgot to report must never walk on its own. |
+| 325 | forgetFinger |  |
+| 395 | showSound |  |
+| 399 | toggleSound |  |
+| 413 | holdButton |  |
+| 451 | refreshKeepsake |  |
+| 460 | syncUi |  |
+| 516 | showHands |  |
+| 536 | showTogether |  |
+| 554 | setMenuOpen |  |
+| 571 | syncMenu |  |
+| 579 | confirmTap | Pause page: keep playing, start the page again (asks twice), back to the cover (asks twice). |
+| 624 | setOptions |  |
+| 635 | showMenuOptions |  |
+| 656 | showEasy |  |
+| 733 | showContinue |  |
+| 742 | startFromCover | The cover starts only from its buttons (or Enter), so a stray tap never begins the story. |
+| 769 | applyLang |  |
+| 804 | toggleLang |  |
+| 815 | frame |  |
+| 827 | step |  |
+| 856 | frameUpright |  |
 
 ## `js/render/backdrop.js` (443 lines)
 

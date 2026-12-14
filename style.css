@@ -673,3 +673,33 @@ body[data-hands="swap"] .pad.right {
   body[data-hands="swap"] .pad.right { right: auto; left: max(22px, env(safe-area-inset-left)); }
   body[data-hands="swap"] #btn-undo { right: auto; left: 84px; }
 }
+
+/* Full screen help (iPhone: only from the home screen icon) */
+#full-help {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding: max(20px, env(safe-area-inset-top)) 24px max(20px, env(safe-area-inset-bottom));
+  background: rgba(38, 30, 70, 0.88);
+  color: #fbf6ea;
+  font: 20px/1.4 "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+  text-align: left;
+}
+#full-help[hidden] { display: none; }
+#full-help-title { margin: 0; font-size: 28px; text-align: center; }
+#full-help-steps { margin: 0; padding-left: 1.4em; max-width: 520px; }
+#full-help-steps li { margin: 6px 0; }
+#full-help-ok {
+  margin-top: 6px;
+  padding: 10px 26px;
+  border: 0;
+  border-radius: 999px;
+  background: #f7d04a;
+  color: #3a2a6b;
+  font: inherit;
+  cursor: pointer;
+}

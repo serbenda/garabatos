@@ -67,15 +67,57 @@ function toWorld(e) {
   return { x: sx / scale / z + game.camX, y: sy / scale / z + (game.viewY || 0) };
 }
 
-// On phones, try to play full screen and sideways (Android allows it; iPhone ignores it).
+// On phones, try to play full screen (Android and iPad allow it). An iPhone only plays full screen
+// when the game is opened from its home screen icon, so there the menu explains how to add it.
+const installed = () => window.matchMedia?.('(display-mode: fullscreen)').matches
+  || window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
+const isFull = () => Boolean(document.fullscreenElement || document.webkitFullscreenElement) || installed();
+const canFull = () => Boolean(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent)
+  || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
 function goFullscreen() {
-  if (!game.touch || document.fullscreenElement) return;
+  if (!game.touch || isFull()) return;
   const el = document.documentElement;
   const req = el.requestFullscreen || el.webkitRequestFullscreen;
   if (!req) return;
   // Both ways round are fine, so the screen is not locked.
   Promise.resolve(req.call(el, { navigationUI: 'hide' })).catch(() => {});
 }
+
+// The steps to add the game to the home screen, for phones that cannot go full screen from the page.
+const fullHelp = document.getElementById('full-help');
+function showFullHelp() {
+  const h = t('html');
+  document.getElementById('full-help-title').textContent = h.fullTitle;
+  document.getElementById('full-help-ok').textContent = h.fullOk;
+  const list = document.getElementById('full-help-steps');
+  list.replaceChildren(...(isIos() ? h.fullIos : h.fullAndroid).map((s) => {
+    const li = document.createElement('li');
+    li.textContent = s;
+    return li;
+  }));
+  fullHelp.hidden = false;
+}
+document.getElementById('full-help-ok').addEventListener('click', (e) => {
+  e.stopPropagation();
+  fullHelp.hidden = true;
+});
+fullHelp.addEventListener('pointerdown', (e) => e.stopPropagation());
+
+// The menu button: full screen where the page can do it, the steps where it cannot.
+const fullBtn = document.getElementById('btn-full');
+function showFullButton() {
+  fullBtn.hidden = !game.touch || isFull();
+}
+fullBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (canFull()) goFullscreen();
+  else showFullHelp();
+});
+fullBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+document.addEventListener('fullscreenchange', showFullButton);
+document.addEventListener('webkitfullscreenchange', showFullButton);
 
 function startOrContinue() {
   audio.initAudio();
@@ -701,6 +743,13 @@ function startFromCover() {
   if (game.state !== 'title') return;
   audio.initAudio();
   goFullscreen();
+  // An iPhone in Safari cannot go full screen from the page: the first time, say how to.
+  let seen = false;
+  try { seen = localStorage.getItem('garabatos-pantalla') === '1'; } catch { /* storage may be blocked */ }
+  if (game.touch && !isFull() && !canFull() && !seen) {
+    try { localStorage.setItem('garabatos-pantalla', '1'); } catch { /* not kept */ }
+    showFullHelp();
+  }
   startGame(game);
   audio.play('start');
 }
@@ -732,6 +781,8 @@ function applyLang() {
   set('btn-together', h.together);
   togetherBtn.title = h.togetherHint;
   set('btn-hands', h.hands);
+  set('btn-full', h.full);
+  showFullButton();
   handsBtn.title = h.handsHint;
   set('arcade-pick-title', h.pick);
   set('arcade-back', h.back);

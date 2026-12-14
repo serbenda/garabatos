@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-bGphSRmd2Gj59XyvQyyhzyXChQmKhlO1D5hmIRH1xP4='; style-src 'self'; img-src 'self' data:; connect-src 'self' https://api.garabatia.com; base-uri 'none'; form-action 'none'; object-src 'none'">
-  <meta name="build" content="41c4f6b2da">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-nfz7GUHsPY7vlvVlnzjC7dJoD6ucH0Zb7b3g6lctIjo='; style-src 'self'; img-src 'self' data:; connect-src 'self' https://api.garabatia.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="build" content="a1e4264ba6">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="Garabatos: un juego de plataformas de fantasía donde lo que dibujas se convierte en puentes, setas saltarinas y burbujas mágicas.">
   <meta name="theme-color" content="#f6eed9">
@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="stylesheet" href="style.css?v=cb6bc6db47">
+  <link rel="stylesheet" href="style.css?v=f1d9bcfd43">
 </head>
 <body>
   <canvas id="game" aria-label="Garabatos: juego de plataformas en el que dibujas para avanzar">
@@ -55,6 +55,7 @@
       <button id="btn-hands" class="menu-toggle" type="button" aria-pressed="false">Mandos al revés</button>
       <button id="menu-sound" class="menu-toggle" type="button" aria-pressed="true">Sonido</button>
       <button id="menu-lang" class="menu-toggle" type="button">English</button>
+      <button id="btn-full" class="menu-toggle" type="button" hidden>Pantalla completa</button>
       <button id="btn-from-start" class="menu-plain wide" type="button" hidden>Empezar desde el principio</button>
       <p id="menu-hint" class="menu-hint"></p>
     </div>
@@ -67,6 +68,12 @@
     <p id="arcade-pick-title">¿Quién corre?</p>
     <div id="arcade-kids"></div>
     <button id="arcade-back" type="button">Volver</button>
+  </div>
+
+  <div id="full-help" hidden role="dialog" aria-labelledby="full-help-title">
+    <p id="full-help-title">Jugar a pantalla completa</p>
+    <ol id="full-help-steps"></ol>
+    <button id="full-help-ok" type="button">Entendido</button>
   </div>
 
   <div id="finale-ui" hidden>
@@ -96,7 +103,7 @@
     "./js/engine/assets.js": "./js/engine/assets.js?v=5fe2c40a6a",
     "./js/engine/audio.js": "./js/engine/audio.js?v=4dc5b22647",
     "./js/engine/geometry.js": "./js/engine/geometry.js?v=89cdb2b4e1",
-    "./js/engine/i18n.js": "./js/engine/i18n.js?v=9edbb47df5",
+    "./js/engine/i18n.js": "./js/engine/i18n.js?v=2c4585c3b6",
     "./js/engine/physics.js": "./js/engine/physics.js?v=d5b8f45a9f",
     "./js/engine/rainbow.js": "./js/engine/rainbow.js?v=2fb0cccf38",
     "./js/game/arcade.js": "./js/game/arcade.js?v=900302c64a",
@@ -104,7 +111,7 @@
     "./js/game/game.js": "./js/game/game.js?v=7834d92ec3",
     "./js/game/hero.js": "./js/game/hero.js?v=addc9f0cdf",
     "./js/game/levels.js": "./js/game/levels.js?v=4fcf4704cf",
-    "./js/main.js": "./js/main.js?v=f367dcdf89",
+    "./js/main.js": "./js/main.js?v=44c261908f",
     "./js/render/backdrop.js": "./js/render/backdrop.js?v=c210ccd7e8",
     "./js/render/draw.js": "./js/render/draw.js?v=7d94c5be81",
     "./js/render/fx.js": "./js/render/fx.js?v=d573856206",
@@ -113,6 +120,6 @@
     "./js/story/scenes.js": "./js/story/scenes.js?v=3a5d6ba038"
   }
 }</script>
-  <script type="module" src="./js/main.js?v=f367dcdf89"></script>
+  <script type="module" src="./js/main.js?v=44c261908f"></script>
 </body>
 </html>
