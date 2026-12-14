@@ -28,7 +28,32 @@ SHEETS = {
     'hoja-borron': ('borron', 8), 'hoja-tinterito': ('tinterito', 6), 'hoja-goteron': ('goteron', 8),
     'hoja-polilla': ('polilla', 9), 'hoja-nubarron': ('nubarron', 6), 'hoja-sombrita': ('sombrita', 8),
 }
-SCALE = 0.45
+# Sheets are cut from 2172x724 pictures. Characters keep 85% of that, monsters all of it:
+# monsters are drawn by their box size, so their frames need every pixel to stay sharp on big screens.
+SCALE = 0.85
+MONSTERS = {'borron', 'tinterito', 'goteron', 'polilla', 'nubarron', 'sombrita'}
+
+
+def clean(frame, people):
+    """Drops what the green-screen cut leaves around a figure: specks of a few pixels and,
+    on people, pale marks drawn beside them on the sheet (arrows, labels)."""
+    from scipy import ndimage
+    px = np.array(frame)
+    solid = px[..., 3] > 20
+    lab, n = ndimage.label(solid)
+    if n < 2:
+        return frame
+    sizes = ndimage.sum(solid, lab, range(1, n + 1))
+    biggest = sizes.max()
+    for i, size in enumerate(sizes, 1):
+        drop = size < 12
+        if people and not drop and size < biggest * 0.03:
+            rgb = px[lab == i][:, :3].astype(int)
+            pale = (rgb.max(1) > 160).mean() > 0.6 and ((rgb.max(1) - rgb.min(1)) < 60).mean() > 0.6
+            drop = pale
+        if drop:
+            px[lab == i, 3] = 0
+    return Image.fromarray(px)
 
 
 def cut(sheet, count):
@@ -51,10 +76,11 @@ def main():
             continue
         sheet = pa.remove_background(Image.open(path))
         frames = cut(sheet, count)
-        # One fixed scale for every sheet: all sheets come from same-size images,
+        # One fixed scale for every character sheet: all sheets come from same-size images,
         # so a character keeps the same size from its running sheet to its gestures sheet.
-        scale = SCALE
+        scale = 1.0 if name in MONSTERS else SCALE
         for i, f in enumerate(frames, 1):
+            f = clean(f, people=name not in MONSTERS and name.split('-')[0] not in ('chispa', 'dragon'))
             if scale < 1:
                 f = f.resize((max(1, round(f.width * scale)), max(1, round(f.height * scale))), Image.LANCZOS)
             rel = f'sprites/{name}-{i}.png'
