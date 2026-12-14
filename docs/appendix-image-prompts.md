@@ -114,15 +114,13 @@ Sprite sheet of girl three: 8-frame smooth running cycle (contact, down, passing
 Sprite sheet of girl three, 8 frames: idle breathing 1, idle breathing 2, waving hand up, waving hand down, crouching before a jump, jumping up, falling, landing with knees bent. Flat pure green #00FF00 background, full body, side view facing right, all frames in ONE row, evenly spaced, NOT touching, same size and scale, feet on the same line, no floor shadow. Wide landscape image. Characters exactly as in the official lineup.
 ```
 
-### The blond boy: running → `hoja-amigo2-correr.png`
-```
-Sprite sheet of the blond boy: 8-frame smooth running cycle (contact, down, passing, up, contact other leg, down, passing, up), arms swing opposite to legs, hair and clothes bounce gently. Flat pure green #00FF00 background, full body, side view facing right, all frames in ONE row, evenly spaced, NOT touching, same size and scale, feet on the same line, no floor shadow. Wide landscape image. Characters exactly as in the official lineup.
-```
-
-### The crayon boy: gestures → `hoja-amigo2-gestos.png`
+### The crayon boy: running and gestures → `hoja-amigo2-correr.png`, `hoja-amigo2-gestos.png`
 Made in the Garabatia film's conversation (film lineup and cover attached), so he matches the film.
 ```
-SPRITE SHEET (not a scene): the crayon boy (curly golden-blond hair, freckles, denim jacket over a grey hoodie, red backpack, brown cargo trousers, red sneakers, a big wooden box of wax crayons), exactly as in the lineup, 8 frames in ONE row: 1 standing hugging his crayon box against his chest, 2 same with a small breath, 3 waving one hand up with the box under the other arm, 4 waving hand down, 5 crouching before a jump, 6 jumping up holding the box, 7 falling, 8 landing with knees bent. Flat pure green #00FF00 background, full body, side view facing right, evenly spaced, NOT touching, same size and scale, feet on the same line, no floor shadow, no scenery. Wide landscape image.
+SPRITE SHEET (not a scene): the crayon boy (curly golden-blond hair, freckles, denim jacket over a grey hoodie, red backpack, brown cargo trousers, red sneakers), exactly as in the lineup, holding his big wooden box of wax crayons under one arm, running cycle, 8 frames in ONE row. Strict SIDE VIEW in profile, facing right, like a classic platform game. Flat pure green #00FF00 background, full body, evenly spaced, NOT touching, same size and scale, feet on the same line, no floor shadow, no motion lines, no scenery. Wide landscape image.
+```
+```
+SPRITE SHEET (not a scene): the crayon boy (same description), exactly as in the lineup, with his big wooden box of wax crayons, 8 frames in ONE row, strict SIDE VIEW in profile facing right, like a classic platform game: 1 standing hugging the box, 2 same with a small breath, 3 waving one hand up with the box under the other arm, 4 waving hand down, 5 crouching before a jump, 6 jumping up holding the box, 7 falling, 8 landing with knees bent. Flat pure green #00FF00 background, full body, evenly spaced, NOT touching, same size and scale, feet on the same line, no floor shadow, no motion lines, no puffs, no scenery. Wide landscape image.
 ```
 
 ### The brother: running → `hoja-hermano-correr.png`

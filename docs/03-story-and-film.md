@@ -61,7 +61,7 @@ While a scene is on screen:
 
 ## 3.3 Every line, in film order
 
-The pictures and lines come from the Garabatia film (same scenes, same narrator), so the game and the film tell the story the same way. Two long film lines have a shorter game version: 13 (the tower) and 38 (the friends arrive).
+The pictures and lines come from the Garabatia film (same scenes, same narrator), so the game and the film tell the story the same way. Some lines have a game version: 13 (the tower) and 38 (the friends arrive) are shorter, and 21 says the crayon boy went with them to the shore, because in the game you meet him at the start of page 5.
 
 ### Prologue (before page 1)
 
@@ -141,7 +141,7 @@ The pictures and lines come from the Garabatia film (same scenes, same narrator)
 
 | # | Picture | Spanish | English |
 |---|---|---|---|
-| 21 | escena-21.jpg | En la orilla estaba el niño de las ceras, abrazado a su caja. Cuando llegó el Borrón, él había salvado todos los azules, y los cuidaba tanto que le daba miedo que se acabaran. | On the shore sat the boy with the crayons, hugging his box. When the Blot came, he had saved every blue, and he cared for them so much that he was afraid they would run out. |
+| 21 | escena-21.jpg | El niño de las ceras los acompañó hasta la orilla, abrazado a su caja. Cuando llegó el Borrón, él había salvado todos los azules, y los cuidaba tanto que le daba miedo que se acabaran. | The crayon boy went with them to the shore, hugging his box. When the Blot came, he had saved every blue, and he cared for them so much that he was afraid they would run out. |
 | 40 | escena-40.jpg | Un barquito pequeño lo miraba. Él dudó… y sacó una cera azul. Pintó una ola. Luego otra. Y otra más. | A little boat was looking at him. He hesitated… and took out a blue crayon. He drew a wave. Then another. And another. |
 | 22 | escena-22.jpg | Y pasó algo mágico: cuanto más pintaba, más ceras le quedaban en la caja. ¡El azul ha vuelto! | And something magical happened: the more he drew, the more crayons were left in his box. The blue is back! |
 | 41 | escena-41.jpg | Descubrió que lo que se comparte no se acaba. Desde ese día lo llaman Generosidad. | He found out that what you share never runs out. Ever since that day they call him Generosity. |
