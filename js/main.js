@@ -149,11 +149,21 @@ const KEYS = {
 };
 const DASH_KEYS = ['KeyX', 'KeyK', 'ShiftLeft', 'ShiftRight'];
 
+// Keys held right now: an action stays on while any of its keys is down (← and A both walk left),
+// so letting go of one key never stops a move another key is still holding.
+const keysDown = new Set();
+const heldButtons = [];   // the on-screen hold buttons (filled in under "touch buttons")
+function keyHeld(action) {
+  for (const code of keysDown) if (KEYS[code] === action) return true;
+  return false;
+}
+
 window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement) return;
   const action = KEYS[e.code];
   if (action) {
     e.preventDefault();
+    keysDown.add(e.code);
     if (action === 'jump' && !game.input.jump && !e.repeat) game.input.jumpPressed = true;
     if (action === 'down' && !game.input.down && !e.repeat) game.input.downPressed = true;
     game.input[action] = true;
@@ -172,13 +182,24 @@ window.addEventListener('keydown', (e) => {
 
 window.addEventListener('keyup', (e) => {
   const action = KEYS[e.code];
-  if (action) game.input[action] = false;
+  if (!action) return;
+  keysDown.delete(e.code);
+  // On a Mac, keys let go while ⌘ is held never send their keyup: with ⌘ up, nothing else is held.
+  if (e.key === 'Meta') keysDown.clear();
+  game.input[action] = keyHeld(action);
+});
+window.addEventListener('keyup', (e) => {
+  if (e.key !== 'Meta') return;
+  keysDown.clear();
+  Object.assign(game.input, { left: false, right: false, jump: false, down: false });
 });
 
 // Leaving the window, hiding the tab or turning the phone: let go of everything,
 // so nothing stays pressed and no half-drawn line is left hanging.
 function cancelInput() {
   releaseStick();
+  keysDown.clear();
+  for (const b of heldButtons) b.let();
   Object.assign(game.input, { left: false, right: false, jump: false, down: false, jumpPressed: false, downPressed: false, dashPressed: false });
   if (game.drawing && !game.drawing.face) game.drawing = null;
 }
@@ -374,6 +395,16 @@ canvas.addEventListener('lostpointercapture', (e) => forgetFinger(e.pointerId));
 // The phone's own count of fingers is the last word: none on the glass, nothing held.
 for (const type of ['touchend', 'touchcancel']) {
   window.addEventListener(type, (e) => {
+    // A held button with no finger left on it lets go, whatever the pointer events said.
+    for (const b of heldButtons) {
+      if (![...e.touches].some((t) => b.el.contains(t.target))) b.let();
+    }
+    // Same for the walking thumb: a stick finger with no touch left near where it last was has gone,
+    // even if its own "lift" never arrived (phones drop it when several fingers lift together).
+    for (const [id, f] of stickFingers) {
+      const near = [...e.touches].some((t) => t.target === canvas && Math.hypot(t.clientX - f.x, t.clientY - f.y) < 90);
+      if (!near) forgetFinger(id);
+    }
     if (e.touches.length > 0) return;
     stickFingers.clear();
     releaseStick();
@@ -410,24 +441,39 @@ canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
 // ---------- touch buttons ----------
 
+// A held button lets go on every way a finger can leave it, including the ones phones forget to
+// report: the button hiding under a film or a menu, the finger lifted with others at once, or the
+// page losing focus. Otherwise the button stays "down" and the next press does nothing.
 function holdButton(id, action) {
   const el = document.getElementById(id);
+  const held = {
+    el,
+    pointer: null,
+    let() {
+      if (held.pointer === null && !el.classList.contains('pressed')) return;
+      held.pointer = null;
+      game.input[action] = keyHeld(action);
+      el.classList.remove('pressed');
+    },
+  };
+  heldButtons.push(held);
   const press = (e) => {
     e.preventDefault();
     if (startOrContinue()) return;
-    if (action === 'jump' && !game.input.jump) game.input.jumpPressed = true;
+    // A press always starts fresh, even if the last lift was never reported.
+    if (action === 'jump') game.input.jumpPressed = true;
     game.input[action] = true;
+    held.pointer = e.pointerId;
+    try { el.setPointerCapture(e.pointerId); } catch { /* the finger may already be gone */ }
     el.classList.add('pressed');
   };
   const release = (e) => {
+    if (held.pointer !== null && e.pointerId !== held.pointer) return;
     e.preventDefault();
-    game.input[action] = false;
-    el.classList.remove('pressed');
+    held.let();
   };
   el.addEventListener('pointerdown', press);
-  el.addEventListener('pointerup', release);
-  el.addEventListener('pointercancel', release);
-  el.addEventListener('pointerleave', release);
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(type, release);
 }
 holdButton('btn-jump', 'jump');
 document.getElementById('btn-dash').addEventListener('pointerdown', (e) => {
@@ -830,7 +876,10 @@ function step(now) {
   update(game, dt);
   // A fall, a film or a pause lets go of the stick; a thumb still down takes it back as soon as
   // it moves again (adoptStick), so there is no need to lift it and put it down.
-  if (stick && game.state !== 'playing') releaseStick();
+  if (game.state !== 'playing') {
+    if (stick) releaseStick();
+    for (const b of heldButtons) b.let();
+  }
   const music = {
     title: 'lucas', story: 'title', film: 'title', win: 'clouds', gameover: 'lair', blank: 'title', redraw: 'title',
     ending: 'lucasFull', sky: 'lucasFull', credits: 'lucasFull', gift: 'lucas', keepsake: 'lucas',

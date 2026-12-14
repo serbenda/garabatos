@@ -231,6 +231,14 @@ Z/Backspace undo, P/Esc pause, R restart the page, M sound, L language, Enter st
 
 Leaving the window, hiding the tab or turning the phone releases everything and pauses the game.
 
+**Nothing stays stuck.** Phones sometimes forget to report a lifted finger, and then a button stays
+"down" and the next press does nothing. So a held button or the stick lets go on every way out:
+its own lift or cancel, losing the pointer, every `touchend` that has no finger left on it (several
+fingers lifted at once), and the game leaving play (film, menu, fall). A new press always starts
+fresh. Keys work the same way: a move stays on while any of its keys is held, and letting go of ⌘
+on a Mac frees keys whose lift the Mac swallowed. The iPhone long-press bubble is turned off on the
+buttons and the canvas. `tests/e2e/phone_checks.py` checks all of this.
+
 ## 2.10 The menu and HTML screens
 
 `nav#title-menu` in `index.html`:
