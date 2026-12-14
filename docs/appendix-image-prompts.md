@@ -228,6 +228,12 @@ Wide landscape side-scrolling game background, panorama, no characters, bottom f
 Wide landscape side-scrolling game background, panorama, no characters, bottom fifth is a flat strip of ground to walk on, open sky in the middle: floating islands with waterfalls and stone bridges in a pink-gold sky, green meadows, distant paper dragons. Same watercolour storybook style. Wide landscape image.
 ```
 
+### The grey shore (end of page 5) → `fondo-orilla.jpg`
+The last stretch of page 5 fades from the Forest of Shadows into this painting (`worldEnd` in `levels.js`).
+```
+Wide landscape side-scrolling game background, panorama 16:9, no characters, bottom fifth is a flat strip of ground to walk on, open sky in the middle. At night, the left side is the edge of a dark blue night forest with glowing blue crystals and will-o-wisps; towards the right the trees open onto a quiet beach where the sea has lost its colour: grey sand, still grey water, little white paper boats stranded on the sand, a big pale moon over the grey sea. Mysterious and a little sad but not scary. Traditional children's storybook illustration in watercolour and gouache, fine warm-brown ink outlines, soft paper texture. No text.
+```
+
 ### The Forest of Shadows → `fondo-sombras.jpg`
 ```
 Wide landscape side-scrolling game background, panorama, no characters, bottom fifth is a flat strip of ground to walk on, open sky in the middle: a dark blue night forest with glowing blue crystals, will-o-wisps and a big moon, mysterious but not scary. Same watercolour storybook style. Wide landscape image.

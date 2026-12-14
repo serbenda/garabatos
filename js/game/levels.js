@@ -463,6 +463,8 @@ function page5() {
     friends: [{ who: 'amigo2', x: 450, gift: 'colors' }],
   });
   def.portal = p(def.width - 140, 380);
+  // The forest opens onto the grey shore, where the crayon boy paints the sea (scenes 21, 40, 22, 41).
+  def.worldEnd = { world: 'orilla', from: def.width - 1500 };
   return def;
 }
 

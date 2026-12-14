@@ -267,6 +267,8 @@ function wantPage(index) {
   const world = LEVELS[index]?.world;
   if (!world) return;
   for (const n of [`fondo-${world}`, `plat-${world}-1`, `plat-${world}-2`, `plat-${world}-3`, `plat-${world}-4`]) want(n);
+  const end = LEVELS[index]?.worldEnd?.world;
+  if (end) want(`fondo-${end}`);
 }
 
 function playFilm(game, scenes, after) {
@@ -1429,7 +1431,7 @@ function renderPlaying(ctx, game, viewW) {
   ctx.scale(z, z);
   ctx.translate(0, -game.camY);
   if (game.shake > 0) ctx.translate((Math.random() - 0.5) * game.shake * 30, (Math.random() - 0.5) * game.shake * 30);
-  draw.background(ctx, level.def.theme, game.camX, vw, game.levelIndex, game.time, level.def.width, level.def.world);
+  draw.background(ctx, level.def.theme, game.camX, vw, game.levelIndex, game.time, level.def.width, level.def.world, level.def.worldEnd);
   ctx.save();
   ctx.translate(-game.camX, 0);
   // Castle hints belong to one part of the fight: once the friends come, they step aside.

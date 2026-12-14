@@ -54,6 +54,7 @@ export async function loadAssets() {
   const WORLDS = ['valle', 'torre', 'islas', 'sombras', 'castillo'];
   const pageOf = (name) => {
     const m = /^(?:fondo|plat)-([a-z]+)/.exec(name);
+    if (m && m[1] === 'orilla') return WORLDS.indexOf('sombras');
     if (m && WORLDS.includes(m[1])) return WORLDS.indexOf(m[1]);
     if (/^(zarza|puerta-piedra|runa)/.test(name)) return 0;
     return -1;

@@ -166,12 +166,23 @@ function paperFinish(ctx, viewW) {
 // ---------- background ----------
 
 // Draws the page background: the painted world picture with parallax, or the code-painted layers.
-export function background(ctx, theme, camX, viewW, seed = 0, time = 0, width = 4200, world = null) {
+// `end`: { world, from } — near the end of the page the painting fades into another one
+// (page 5: the Forest of Shadows opens onto the grey shore).
+export function background(ctx, theme, camX, viewW, seed = 0, time = 0, width = 4200, world = null, end = null) {
   const painted = img(`fondo-${world || THEME_NAME[theme]}`);
   if (painted) {
     // The painting is shown a bit larger so its own ground falls off the bottom,
     // and mist hides the rest: holes in the level must read as holes.
     tiled(ctx, painted, camX * 0.25, -10, H * 1.25, viewW);
+    const last = end && img(`fondo-${end.world}`);
+    if (last) {
+      const k = Math.max(0, Math.min(1, (camX + viewW * 0.5 - end.from) / 700));
+      if (k > 0) {
+        ctx.globalAlpha = k;
+        tiled(ctx, last, camX * 0.25, -10, H * 1.25, viewW);
+        ctx.globalAlpha = 1;
+      }
+    }
     const fog = ctx.createLinearGradient(0, H * 0.6, 0, H);
     fog.addColorStop(0, 'rgba(0,0,0,0)');
     fog.addColorStop(1, FOG[theme]);
