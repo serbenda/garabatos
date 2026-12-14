@@ -61,7 +61,7 @@ While a scene is on screen:
 
 ## 3.3 Every line, in film order
 
-Most pictures and lines come from the Garabatia film (same scenes, same narrator), so the game and the film tell the story the same way.
+The pictures and lines come from the Garabatia film (same scenes, same narrator), so the game and the film tell the story the same way. Two long film lines have a shorter game version: 13 (the tower) and 38 (the friends arrive).
 
 ### Prologue (before page 1)
 
@@ -71,7 +71,7 @@ Most pictures and lines come from the Garabatia film (same scenes, same narrator
 | 2 | escena-02.jpg | A Garabato le encantaban los cuentos. Una tarde de tormenta, buscando uno nuevo para leer con su hermano, entró en una librería muy antigua… y encontró un libro sin nombre que brillaba entre los demás. | Scribble loved stories. One stormy afternoon, looking for a new one to read with his brother, he stepped into a very old bookshop… and found a book with no name, glowing among the others. |
 | 3 | escena-03.jpg | Al abrirlo, los dibujos se levantaron de las páginas: era Garabatia, un reino hecho de dibujos. | When he opened it, the drawings rose from the pages: it was Garabatia, a kingdom made of drawings. |
 | 44 | escena-44.jpg | Corrió a buscar a todos sus amigos: «¡Venid, tenéis que ver esto!». | He ran to fetch all his friends: “Come quick, you have to see this!” |
-| 38 | escena-38.jpg | Fueron llegando todos. La niña de la diadema roja se quedó un momento en la puerta, porque dentro estaba muy oscuro. La niña de la coleta llegó empapada por la lluvia. La niña del vestido de flores traía un cuaderno, guardado como un tesoro. El niño de las ceras llegó con su caja enorme, cuidándola mucho. La más pequeña llegó de la mano de alguien, como siempre, con su hermanito escondido detrás. Y dentro, junto a Garabato, los esperaba su hermano, que no se separaba de él, como siempre. | One by one they all arrived. The girl with the red headband stayed at the door for a moment, because it was very dark inside. The girl with the ponytail arrived soaked by the rain. The girl in the flowery dress carried a notebook, kept like a treasure. The boy with the crayons arrived with his enormous box, taking great care of it. The littlest girl came holding someone's hand, as always, with her baby brother hiding behind her. And inside, right beside Scribble, his brother was waiting for them, never leaving his side, as always. |
+| 38 | escena-38.jpg | Fueron llegando todos sus amigos, empapados por la lluvia. Y su hermano, como siempre, ya estaba a su lado. | One by one his friends arrived, soaked by the rain. And his brother, as always, was already by his side. |
 | 4 | escena-04.jpg | Pero cuando se asomaron al libro, vieron que algo estaba borrando los colores: el Borrón. | But when they looked into the book, they saw that something was erasing the colours: the Blot. |
 | 5 | escena-05.jpg | Del arcoíris que Garabato había pintado con su hermano, y que siempre llevaba consigo, nació una lucecita: Chispa. | From the rainbow Scribble had painted with his brother, the one he always carried with him, a little light was born: Chispa. |
 | 6 | escena-06.jpg | De entre las páginas asomó un viejo mago, casi borrado: hacía tanto que nadie decía su nombre que ya nadie lo recordaba. Le dio a Garabato su capa de estrellas y su lápiz mágico: «Solo un niño que dibuja puede devolverle los colores». | From between the pages peeped an old wizard, almost erased: it had been so long since anyone said his name that nobody remembered it. He gave Scribble his starry cape and his magic pencil: “Only a child who draws can bring its colours back.” |
@@ -108,7 +108,7 @@ Most pictures and lines come from the Garabatia film (same scenes, same narrator
 
 | # | Picture | Spanish | English |
 |---|---|---|---|
-| 13 | escena-13.jpg | Siguiendo el camino del arcoíris llegaron a la torre de las estrellas, en lo alto de una colina. Allí se fabricaban las estrellas del cielo, pero el Borrón se había llevado el amarillo: estaban apagadas y nadie recordaba sus nombres. Y allí, sentada sola entre las estrellas apagadas, encontraron a la niña del vestido de flores. Dibujaba algo en su cuaderno… y al verlos llegar, lo cerró con cuidado. | Following the rainbow path, they reached the tower of the stars at the top of a hill. That was where the stars of the sky were made, but the Blot had taken the yellow: they had gone out and nobody remembered their names. And there, sitting all alone among the dark stars, they found the girl in the flowery dress. She was drawing something in her notebook… and when she saw them coming, she gently closed it. |
+| 13 | escena-13.jpg | Siguiendo el arcoíris llegaron a la torre de las estrellas. El Borrón se había llevado el amarillo, y las estrellas estaban apagadas. | Following the rainbow, they reached the tower of the stars. The Blot had taken the yellow, and the stars had gone out. |
 
 ### Page 3: outro (yellow)
 
