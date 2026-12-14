@@ -419,7 +419,7 @@ Screen effects: bloom, dynamic lights and colour grading. They work on whatever 
 | 68 | glows |  |
 | 89 | **grade** | Warm light from the top right, cooler shadows at the bottom left. |
 
-## `js/story/finale.js` (695 lines)
+## `js/story/finale.js` (737 lines)
 
 The ending: the Blot gets tired, the page goes blank, and the player draws it a new face. Nothing is recognised: whatever the player draws is kept exactly as drawn, shown on the Blot from then on, and printed on a keepsake page. Also the optional wordless story at the start (assets historia-1..3).
 
@@ -442,25 +442,27 @@ The ending: the Blot gets tired, the page goes blank, and the player draws it a 
 | 169 | paper |  |
 | 176 | **renderRedraw** | The screen where the player draws the Blot a new face, or a picture for Lucas. |
 | 216 | **renderEnding** | Simple ending screen used when there is no film. |
-| 237 | **renderCredits** | The credits: the friends, one by one, walking through the valley. |
-| 281 | nightSky |  |
-| 292 | skyStars | Fixed positions for the stars Lucas draws, so they are the same every time. |
-| 301 | foundStars |  |
-| 316 | arcPoint | The big rainbow from the hill to the sky, as a quadratic curve. |
-| 322 | rainbowArc |  |
-| 344 | hill |  |
-| 356 | friendsOnHill |  |
-| 366 | skyFit |  |
-| 370 | paintedHillY |  |
-| 381 | **renderSky** | The night sky: a star for every one found, the watercolour rainbow, Lucas climbing it. |
-| 430 | **renderGift** | The screen for the drawing for Lucas. |
-| 452 | giftStrokes | Each stroke of the gift gets the next rainbow colour. |
-| 474 | **hasStory** | Are the pictures of the old wordless story present? (only used without the film) |
-| 479 | **storyPanels** | The pictures of the old wordless story. |
-| 484 | **renderStory** | Draws one panel of the old wordless story. |
-| 518 | **makeKeepsake** | A4 page at 150 dpi: Lucas on his rainbow in a sky full of stars, and the player's drawing for him. |
-| 598 | watercolourRainbow | A rainbow in watercolour: soft, see-through bands laid twice with a little blur, a pale glow along it, so it sits in the painting instead of on top of it. |
-| 637 | renderPaintedSky |  |
+| 245 | qualityWord |  |
+| 248 | qualityLabel | One quality over a friend's head, fading in. |
+| 256 | **renderCredits** | The credits: the friends, one by one, walking through the valley. |
+| 304 | nightSky |  |
+| 315 | skyStars | Fixed positions for the stars Lucas draws, so they are the same every time. |
+| 324 | foundStars |  |
+| 339 | arcPoint | The big rainbow from the hill to the sky, as a quadratic curve. |
+| 345 | rainbowArc |  |
+| 367 | hill |  |
+| 379 | friendsOnHill |  |
+| 389 | skyFit |  |
+| 393 | paintedHillY |  |
+| 404 | **renderSky** | The night sky: a star for every one found, the watercolour rainbow, Lucas climbing it. |
+| 453 | **renderGift** | The screen for the drawing for Lucas. |
+| 475 | giftStrokes | Each stroke of the gift gets the next rainbow colour. |
+| 497 | **hasStory** | Are the pictures of the old wordless story present? (only used without the film) |
+| 502 | **storyPanels** | The pictures of the old wordless story. |
+| 507 | **renderStory** | Draws one panel of the old wordless story. |
+| 541 | **makeKeepsake** | A4 page at 150 dpi: Lucas on his rainbow in a sky full of stars, and the player's drawing for him. |
+| 640 | watercolourRainbow | A rainbow in watercolour: soft, see-through bands laid twice with a little blur, a pale glow along it, so it sits in the painting instead of on top of it. |
+| 679 | renderPaintedSky |  |
 
 ## `js/story/narrator.js` (126 lines)
 

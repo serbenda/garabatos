@@ -162,7 +162,9 @@ says it ("Courage joins you!") and, for the rest of that page, they help in thei
 | 5 | Generosity | shares his crayons: the ink comes back a little faster from this page on, and the heart calls everyone |
 | 6 | Loyalty | chalk arrows on the ground show the way, until the fight |
 
-In the final battle, each friend says the colour they give you ("Courage gives you red").
+In the final battle, each friend says the colour they give you ("Courage gives you red"). In the
+credits each quality appears over its friend's head, and the keepsake page lists the seven
+qualities in their colours.
 All of it lives in `js/game/game.js` (`QUALITY`, `helpers()`, `drawHelpers()`).
 
 ## 2.7 Enemies
