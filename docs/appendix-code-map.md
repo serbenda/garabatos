@@ -123,7 +123,7 @@ Lucas's people. Each one waits somewhere in the story, says something kind and g
 | 342 | rainbowIcon |  |
 | 366 | **drawHelpScene** | Garabato has fallen. One friend comes on their own, walking calmly. Into a gap: they walk to its edge, kneel, reach down and pull him back up. Anywhere else: they walk to where he sits, give him their hand and he stands. scene: { x, y (where he will stand, top-left of his box), dir (+1 the drop is to the right), pit, who } |
 
-## `js/game/game.js` (2085 lines)
+## `js/game/game.js` (2087 lines)
 
 | Line | Function | What it does |
 |---|---|---|
@@ -193,43 +193,43 @@ Lucas's people. Each one waits somewhere in the story, says something kind and g
 | 1360 | updateParticles |  |
 | 1374 | **render** | Draws the whole game for the current state. |
 | 1407 | renderPlaying |  |
-| 1533 | sceneLights | Light sources in screen space: the wand, magic strokes, ink drops, the portal and moths. |
-| 1562 | drawHelp |  |
-| 1570 | **togglePause** | Pauses or resumes the page. |
-| 1576 | **restartPage** | Starts the current page again. |
-| 1601 | **knowsMove** | Does Garabato know this move here (learned on this page or an earlier one)? |
-| 1610 | **pageMove** | The move this page teaches, if any. |
-| 1617 | poundWave | Landing a star stomp sends a ring of light that lifts nearby monsters away in bubbles. |
-| 1641 | react |  |
-| 1646 | friendKind | Who taught the move, for the card: "a present from your friend / your brother". |
-| 1653 | updateColor | Colour comes back as you go further, and with a big wave when you meet your friend. |
-| 1665 | updateChispa | Chispa, the little spark, flies with Garabato. When a hidden star is near, she goes and waits by it, glowing, so little players can find them. |
-| 1694 | hitEnemy | One hit on an enemy: little bosses take three, and flash and jump back between them. |
-| 1720 | buzz | Phones buzz a little when you hit something (where the browser allows it). |
-| 1727 | calmCloud | A calmed storm cloud turns white and happy, and stays as a cloud you can stand on. |
-| 1737 | updateStorm | Storm cloud: drifts above, frowns, then rains ink for a moment. |
-| 1757 | updatePounce | Shadow cat: prowls, bristles when you come near, then pounces. |
-| 1792 | updateDragon | Waits hovering; touch it and it carries you along its path, then flies away. Returns true while you are riding, so the usual controls rest. |
-| 1846 | bezier |  |
-| 1863 | makeWind | A spiral becomes a little whirlwind: it lifts Garabato high and blows monsters away. |
-| 1872 | updateWinds |  |
-| 1901 | callFriends | A heart calls every friend met so far: they run across the page together, the monsters float away in bubbles, and you get one more try. Once per page. |
-| 1925 | drawKidRun |  |
-| 1934 | **arcadeBest** | The best arcade score saved on this device. |
-| 1938 | heroOf |  |
-| 1943 | **startArcade** | Starts an endless run with the chosen child: every move and drawing, three lives. |
-| 1953 | startArcadePageNow |  |
-| 1962 | nextArcadePage |  |
-| 1969 | arcadeScore | The score shown: points earned plus how far you got on this page. |
-| 1975 | arcadeHit | Losing a life in the arcade: a quick flash, then back on your feet at the last calm spot. |
-| 1998 | **skipHelp** | A tap after the first second skips the friends' help scene. |
-| 2005 | knownShapes | Which later drawings are known right now. |
-| 2015 | previewKind | While the finger is still drawing, guess what the line will turn into, so the child can see it (and fix it) before letting go. Rechecked every few points, not every frame. |
-| 2029 | noteFall | Each fall into a gap is counted where it happens. After three falls at the same gap (two for little ones) a dotted rainbow appears from edge to edge: just draw over it. |
-| 2068 | sceneMissing |  |
-| 2072 | holdForPainting |  |
-| 2078 | waitingForPainting |  |
-| 2082 | **filmLoading** | For the film's "loading" sign. |
+| 1535 | sceneLights | Light sources in screen space: the wand, magic strokes, ink drops, the portal and moths. |
+| 1564 | drawHelp |  |
+| 1572 | **togglePause** | Pauses or resumes the page. |
+| 1578 | **restartPage** | Starts the current page again. |
+| 1603 | **knowsMove** | Does Garabato know this move here (learned on this page or an earlier one)? |
+| 1612 | **pageMove** | The move this page teaches, if any. |
+| 1619 | poundWave | Landing a star stomp sends a ring of light that lifts nearby monsters away in bubbles. |
+| 1643 | react |  |
+| 1648 | friendKind | Who taught the move, for the card: "a present from your friend / your brother". |
+| 1655 | updateColor | Colour comes back as you go further, and with a big wave when you meet your friend. |
+| 1667 | updateChispa | Chispa, the little spark, flies with Garabato. When a hidden star is near, she goes and waits by it, glowing, so little players can find them. |
+| 1696 | hitEnemy | One hit on an enemy: little bosses take three, and flash and jump back between them. |
+| 1722 | buzz | Phones buzz a little when you hit something (where the browser allows it). |
+| 1729 | calmCloud | A calmed storm cloud turns white and happy, and stays as a cloud you can stand on. |
+| 1739 | updateStorm | Storm cloud: drifts above, frowns, then rains ink for a moment. |
+| 1759 | updatePounce | Shadow cat: prowls, bristles when you come near, then pounces. |
+| 1794 | updateDragon | Waits hovering; touch it and it carries you along its path, then flies away. Returns true while you are riding, so the usual controls rest. |
+| 1848 | bezier |  |
+| 1865 | makeWind | A spiral becomes a little whirlwind: it lifts Garabato high and blows monsters away. |
+| 1874 | updateWinds |  |
+| 1903 | callFriends | A heart calls every friend met so far: they run across the page together, the monsters float away in bubbles, and you get one more try. Once per page. |
+| 1927 | drawKidRun |  |
+| 1936 | **arcadeBest** | The best arcade score saved on this device. |
+| 1940 | heroOf |  |
+| 1945 | **startArcade** | Starts an endless run with the chosen child: every move and drawing, three lives. |
+| 1955 | startArcadePageNow |  |
+| 1964 | nextArcadePage |  |
+| 1971 | arcadeScore | The score shown: points earned plus how far you got on this page. |
+| 1977 | arcadeHit | Losing a life in the arcade: a quick flash, then back on your feet at the last calm spot. |
+| 2000 | **skipHelp** | A tap after the first second skips the friends' help scene. |
+| 2007 | knownShapes | Which later drawings are known right now. |
+| 2017 | previewKind | While the finger is still drawing, guess what the line will turn into, so the child can see it (and fix it) before letting go. Rechecked every few points, not every frame. |
+| 2031 | noteFall | Each fall into a gap is counted where it happens. After three falls at the same gap (two for little ones) a dotted rainbow appears from edge to edge: just draw over it. |
+| 2070 | sceneMissing |  |
+| 2074 | holdForPainting |  |
+| 2080 | waitingForPainting |  |
+| 2084 | **filmLoading** | For the film's "loading" sign. |
 
 ## `js/game/hero.js` (42 lines)
 

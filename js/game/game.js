@@ -1517,7 +1517,9 @@ function renderPlaying(ctx, game, viewW) {
   const q = game.quality;
   if (q && game.state === 'playing' && game.time - q.t < 3) {
     const age = game.time - q.t;
-    draw.banner(ctx, viewW, q.text, Math.min(age, 3 - age), 240, q.color);
+    // Below the battle's own banner when that one is showing, so they never overlap.
+    const busyTop = fin && (fin.phase === 'friends' || fin.phase === 'circle') && fin.t < 4;
+    draw.banner(ctx, viewW, q.text, Math.min(age, 3 - age), busyTop ? 310 : 240, q.color);
   }
   // Paused: Chispa's page (HTML) says what you can do; the page just dims behind it.
   if (game.state === 'paused') { ctx.fillStyle = 'rgba(25, 18, 50, 0.35)'; ctx.fillRect(0, 0, viewW, WORLD_H); }
