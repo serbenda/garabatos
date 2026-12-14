@@ -78,6 +78,19 @@ const STRINGS = {
       togetherHint: 'Uno mueve a Garabato y otro dibuja',
       hands: 'Mandos al revés',
       handsHint: 'Andar con el pulgar derecho y saltar con el izquierdo',
+      full: 'Pantalla completa',
+      fullTitle: 'Jugar a pantalla completa',
+      fullIos: [
+        'Toca el botón Compartir de Safari (el cuadrado con una flecha hacia arriba).',
+        'Elige «Añadir a pantalla de inicio» y deja activado «Abrir como app web».',
+        'Abre Garabatos desde su icono: se verá a pantalla completa, sin la barra de la dirección.',
+      ],
+      fullAndroid: [
+        'Toca el menú del navegador (los tres puntos).',
+        'Elige «Añadir a pantalla de inicio» o «Instalar aplicación».',
+        'Abre Garabatos desde su icono: se verá a pantalla completa.',
+      ],
+      fullOk: 'Entendido',
     },
   },
   en: {
@@ -157,6 +170,19 @@ const STRINGS = {
       togetherHint: 'One moves Scribble, the other draws',
       hands: 'Swap controls',
       handsHint: 'Walk with your right thumb and jump with your left',
+      full: 'Full screen',
+      fullTitle: 'Play full screen',
+      fullIos: [
+        'Tap Safari\'s Share button (the square with an arrow pointing up).',
+        'Choose “Add to Home Screen” and keep “Open as Web App” switched on.',
+        'Open Scribbles from its icon: it fills the whole screen, with no address bar.',
+      ],
+      fullAndroid: [
+        'Tap the browser menu (the three dots).',
+        'Choose “Add to Home screen” or “Install app”.',
+        'Open Scribbles from its icon: it fills the whole screen.',
+      ],
+      fullOk: 'Got it',
     },
   },
 };
