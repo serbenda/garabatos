@@ -1483,7 +1483,9 @@ function renderPlaying(ctx, game, viewW) {
 
   const theme = level.def.theme;
   const lights = sceneLights(game, viewW);
-  if (theme === 'lair') fx.lighting(ctx, viewW, 0.5, '#0c0620', lights);
+  // Page 5: the night lifts a little on the grey shore, so the sea and the boats can be seen.
+  const shore = level.def.worldEnd ? Math.max(0, Math.min(1, (game.camX + vw * 0.5 - level.def.worldEnd.from) / 700)) : 0;
+  if (theme === 'lair') fx.lighting(ctx, viewW, 0.5 * (1 - 0.65 * shore), '#0c0620', lights);
   else fx.lighting(ctx, viewW, 0, '#000', lights);
   // Phones skip the two full-screen passes: the paintings already carry the colour.
   if (!game.touch) {
