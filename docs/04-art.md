@@ -117,7 +117,16 @@ coloured fringe, and trims. A PNG that is already transparent is kept as it is.
 
 `import_sheets.py` knows every animation sheet and its frame count (`SHEETS` at the top of the
 file): for example `hoja-lucas-correr.png` → `lucas-correr-1.png … lucas-correr-8.png`. It scales all
-frames of a character the same (`SCALE` 0.45).
+frames of a character the same (`SCALE` 0.85, so a child is about 400 px tall) and keeps monster frames
+at full size, because monsters are drawn from their box size and big ones are drawn large. It also
+drops the specks the green screen leaves and pale marks drawn beside a person (arrows, labels).
+Keep the sheets: re-running the import at another scale needs them.
+
+In the game every frame of a monster keeps one scale. For Goterón, Nubarrón and Sombrita one frame
+sets the size (`ref` in `FRAMED`, `js/render/draw.js`) and the rest grow or shrink with their own
+picture, so a crouch, a puddle or rain changes the shape and not the size. Nubarrón hangs from its
+top, so its rain falls below it. Tinterito, Polilla and the Blot's little ones use `POSES` the same
+way. Sombrita, Tinterito and the little Blots get a pale halo so they read on the night pages.
 
 ## 4.6 Every picture the game uses
 

@@ -1854,7 +1854,7 @@ export function enemy(ctx, e, time) {
 
 // Optional pose sheets (docs/04-art.md). `ref` is the pose drawn at the base size.
 const POSES = {
-  tinterito: { ref: 'tinterito-atacar' },
+  tinterito: { ref: 'tinterito' },
   polilla: { ref: 'polilla-arriba' },
   borron: { ref: 'borron-andar-1' },
 };
@@ -1868,7 +1868,8 @@ function poseName(e, time) {
   }
   if (e.kind === 'polilla') {
     if (e.anim === 'dive') return 'polilla-picado';
-    return Math.floor(time * 12) % 2 ? 'polilla-abajo' : 'polilla-arriba';
+    // The eight painted wing beats, one after another.
+    return `polilla-${1 + (Math.floor(time * 16 + e.baseX) % 8)}`;
   }
   if (e.state === 'bubble' || e.anim === 'hurt') return 'borron-herido';
   if (e.anim === 'spit') return 'borron-escupir';
@@ -1919,9 +1920,12 @@ export function inkShot(ctx, s, time) {
 }
 
 // Goterones, Nubarrones and Sombritas: painted 6–8 frame sheets, picked by what they are doing.
+// Every frame of a monster keeps one scale: `ref` is the frame that sets the size (h is its height
+// in boxes), and the others grow or shrink with their own picture, so crouching or raining changes
+// the shape, not the size.
 const FRAMED = {
   goteron: {
-    h: 1.55, flip: (e) => e.dir < 0,
+    h: 1.55, ref: 2, flip: (e) => e.dir < 0,
     frame(e, time) {
       if (e.state === 'squashed') return 8;
       if (e.hurt > 0) return 4;
@@ -1931,7 +1935,7 @@ const FRAMED = {
     },
   },
   nubarron: {
-    h: 1.35, flip: (e) => e.dir > 0, float: true,
+    h: 1.35, ref: 1, flip: (e) => e.dir > 0, float: true,
     frame(e) {
       if (e.hurt > 0) return 4;
       if (e.mode === 'warn') return 2;
@@ -1940,7 +1944,7 @@ const FRAMED = {
     },
   },
   sombrita: {
-    h: 1.75, flip: (e) => e.dir < 0,
+    h: 1.75, ref: 1, light: true, flip: (e) => e.dir < 0,
     frame(e, time) {
       if (e.state === 'squashed') return 8;
       if (e.mode === 'arch' || e.hurt > 0) return 7;
@@ -1959,12 +1963,17 @@ function framedEnemy(ctx, e, time) {
     ctx.fillRect(e.x, e.y, e.w, e.h);
     return;
   }
-  const h = e.h * def.h;
-  const bottom = def.float ? e.y + e.h * 1.15 : e.y + e.h + 2;
+  const ref = img(`${e.kind}-${def.ref}`) || im;
+  const base = e.h * def.h;
+  const h = base * (im.height / ref.height);
+  // Floating clouds hang from their top, so rain falls below them; the rest stand on their feet.
+  const bottom = def.float ? e.y + e.h * 1.15 - base + h : e.y + e.h + 2;
   ctx.save();
   if (e.state === 'squashed') ctx.globalAlpha = Math.max(0, 1 - e.t / 0.6);
   else if (e.hurt > 0 && Math.floor(time * 16) % 2) ctx.globalAlpha = 0.45;
   if (e.big) glow(ctx, cx, e.y + e.h / 2, e.w, 'rgba(120, 60, 180, 1)', 0.25);
+  // The shadow cat is grey on the dark pages: a soft moonlight behind it keeps it easy to see.
+  if (def.light) glow(ctx, cx, e.y + e.h * 0.4, base * 1.2, 'rgba(235, 225, 255, 1)', 0.55);
   const wob = e.state === 'alive' && !def.float ? Math.sin(time * 6 + e.baseX) * 0.03 : 0;
   sprite(ctx, im, cx, bottom, h, def.flip(e), 1 + wob, 1 - wob);
   ctx.restore();
@@ -1986,6 +1995,9 @@ function enemyBody(ctx, e, time) {
       glow(ctx, cx, e.y + e.h / 2, 34, 'rgba(200, 170, 255, 1)', 0.35);
       sprite(ctx, im, cx, e.y + e.h / 2 + h / 2, h, e.dir < 0, 1, flap, tilt);
     } else {
+      // The Blot's little ones and the ink drops are dark on the night pages: a pale halo keeps their outline readable.
+      if (e.kind === 'borron') glow(ctx, cx, e.y + e.h * 0.45, h * 0.75, 'rgba(235, 220, 255, 1)', 0.4);
+      else if (e.kind === 'tinterito') glow(ctx, cx, e.y + e.h * 0.4, h * 0.8, 'rgba(225, 235, 255, 1)', 0.35);
       // Without pose pictures, squash and stretch the base picture to act out each move.
       let sx = 1, sy = 1;
       const walking = !['crouch', 'spit', 'jump', 'land', 'hurt'].includes(e.anim) && e.state !== 'bubble';
