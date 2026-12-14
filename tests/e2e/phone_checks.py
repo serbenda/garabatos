@@ -107,6 +107,14 @@ def main():
                     break
             check('desktop: the story reaches page 1', state == 'playing', state)
             page.screenshot(path=f'{args.shots}/desktop-page1.png')
+            # Two keys for one move: letting go of one keeps walking while the other is held.
+            page.keyboard.down('ArrowRight'); page.keyboard.down('KeyD'); page.keyboard.up('KeyD')
+            page.wait_for_timeout(60)
+            still = page.evaluate('window.__garabatos.input.right')
+            page.keyboard.up('ArrowRight')
+            page.wait_for_timeout(60)
+            check('desktop: two keys for one move do not cut each other off',
+                  still and not page.evaluate('window.__garabatos.input.right'))
             check('desktop: no errors or missing files', not page.problems, page.problems[:3])
             ctx.close()
 
@@ -151,6 +159,49 @@ def main():
                 page.wait_for_timeout(150)
                 check(f'{name}: lifting the thumb stops', not page.evaluate('window.__garabatos.input.right'))
                 page.screenshot(path=f'{args.shots}/{name}-controls.png')
+
+                # 4b. Nothing stays stuck: buttons let go however the finger leaves.
+                G = 'window.__garabatos'
+                jx, jy = centre(page, '#btn-jump')
+                touch.down(3, jx, jy)
+                page.wait_for_timeout(100)
+                check(f'{name}: the jump button holds', page.evaluate(f'{G}.input.jump'))
+                touch.up(3)
+                page.wait_for_timeout(100)
+                check(f'{name}: the jump button lets go', not page.evaluate(f'{G}.input.jump'))
+                # Thumb on the stick and finger on jump, both lifted in the same instant.
+                touch.down(1, sx, sy)
+                touch.move(1, sx + 46, sy)
+                touch.down(3, jx, jy)
+                page.wait_for_timeout(100)
+                touch._send('touchEnd', [])
+                touch.points.clear()
+                page.wait_for_timeout(150)
+                held = page.evaluate(f'[{G}.input.left, {G}.input.right, {G}.input.jump]')
+                check(f'{name}: lifting all fingers at once lets go of everything', not any(held), held)
+                # A film starts while the jump button is held: on the way back it works at once.
+                touch.down(3, jx, jy)
+                page.wait_for_timeout(100)
+                page.evaluate(f"{G}.state = 'paused'")
+                page.wait_for_timeout(150)
+                page.evaluate(f"{G}.state = 'playing'")
+                page.wait_for_timeout(100)
+                stuck = page.evaluate(f"[{G}.input.jump, document.getElementById('btn-jump').classList.contains('pressed')]")
+                check(f'{name}: a film or menu lets go of a held button', not any(stuck), stuck)
+                touch.up(3)
+                page.wait_for_timeout(100)
+                touch.down(4, jx, jy)
+                page.wait_for_timeout(60)
+                pressed = page.evaluate(f'{G}.input.jump')
+                touch.up(4)
+                check(f'{name}: the next press jumps again', pressed)
+                # A lift the phone never reports for the button: the next touchend still frees it.
+                touch.down(5, jx, jy)
+                page.wait_for_timeout(60)
+                page.evaluate("window.dispatchEvent(new TouchEvent('touchend', { touches: [] }))")
+                page.wait_for_timeout(60)
+                check(f'{name}: a lost lift is caught by the next touch end', not page.evaluate(f'{G}.input.jump'))
+                touch.up(5)
 
                 # 5. Sound comes back after the phone stops it.
                 page.touchscreen.tap(vp['width'] // 2, 100)
