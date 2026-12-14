@@ -147,6 +147,26 @@ slower. The tests in `tests/geometry.test.js` check the recognition.
 back; undo (Z or ↶) returns half of the last stroke. When ink is low it refills quickly up to 30 %,
 then slowly up to full while not drawing. At most 24 strokes stay on a page; the oldest fades.
 
+
+## Friends and their qualities
+
+Each friend earns the name of a quality in the story. When you meet them on their page, a banner
+says it ("Courage joins you!") and, for the rest of that page, they help in their own way:
+
+| Page | Friend | How they help |
+|---|---|---|
+| 1 | Courage | goes first: a red **!** over every monster just ahead |
+| 2 | Joy | once, when a monster comes close, her laugh makes the nearby ones float away |
+| 3 | Imagination | the hidden stars glow so they can be found |
+| 4 | Kindness and Curiosity | once, Chispa the dragon catches you before you fall into a gap |
+| 5 | Generosity | shares his crayons: the ink comes back a little faster from this page on, and the heart calls everyone |
+| 6 | Loyalty | chalk arrows on the ground show the way, until the fight |
+
+In the final battle, each friend says the colour they give you ("Courage gives you red"). In the
+credits each quality appears over its friend's head, and the keepsake page lists the seven
+qualities in their colours.
+All of it lives in `js/game/game.js` (`QUALITY`, `helpers()`, `drawHelpers()`).
+
 ## 2.7 Enemies
 
 All are defined per page in `js/game/levels.js` and updated in `game.js`.

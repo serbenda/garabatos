@@ -436,7 +436,7 @@ function page5() {
   pg.gap(250, 440);
   pg.thorns.push({ x1: t, x2: pg.x, y: 520 });
   a = pg.ground(700, 18, 1);
-  pg.hint({ x: a + 40, y: 250, shape: 'heart', text: { es: 'Dibuja un corazón: ¡vienen tus amigos!', en: 'Draw a heart: your friends come running!' } });
+  pg.hint({ x: a + 40, y: 250, shape: 'heart', text: { es: 'Dibuja un corazón: ¡hay para todos, venimos todos!', en: 'Draw a heart: there\'s enough for everyone, we all come!' } });
   pg.enemy({ kind: 'sombrita', x: a + 400, y: 380, minX: a + 260, maxX: a + 560 });
   pg.enemy({ kind: 'tinterito', x: a + 560, y: 370, minX: a + 460, maxX: a + 660 });
   // Brambles, then the last door with its stone in a dip.
@@ -463,6 +463,8 @@ function page5() {
     friends: [{ who: 'amigo2', x: 450, gift: 'colors' }],
   });
   def.portal = p(def.width - 140, 380);
+  // The forest opens onto the grey shore, where the crayon boy paints the sea (scenes 21, 40, 22, 41).
+  def.worldEnd = { world: 'orilla', from: def.width - 1500 };
   return def;
 }
 

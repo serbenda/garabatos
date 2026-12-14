@@ -1,6 +1,6 @@
 # Appendix: the prompt for every picture
 
-**All the pictures in the game were generated with ChatGPT** (its image generation, in ordinary
+**All the pictures in the game were generated with ChatGPT**. Most film scenes now come from the Garabatia film itself, so the game and the film look the same (its image generation, in ordinary
 ChatGPT conversations, attaching reference pictures). These are the exact prompts used, kept so any
 picture can be made again the same way. **None of this is required**: every picture can be painted
 by hand instead, following [Art](04-art.md). Each prompt says what the picture must show, so it is
@@ -119,14 +119,10 @@ Sprite sheet of girl three, 8 frames: idle breathing 1, idle breathing 2, waving
 Sprite sheet of the blond boy: 8-frame smooth running cycle (contact, down, passing, up, contact other leg, down, passing, up), arms swing opposite to legs, hair and clothes bounce gently. Flat pure green #00FF00 background, full body, side view facing right, all frames in ONE row, evenly spaced, NOT touching, same size and scale, feet on the same line, no floor shadow. Wide landscape image. Characters exactly as in the official lineup.
 ```
 
-### The blond boy: gestures → `hoja-amigo2-gestos.png`
+### The crayon boy: gestures → `hoja-amigo2-gestos.png`
+Made in the Garabatia film's conversation (film lineup and cover attached), so he matches the film.
 ```
-Sprite sheet of the blond boy, 8 frames: idle breathing 1, idle breathing 2, waving hand up, waving hand down, crouching before a jump, jumping up, falling, landing with knees bent. Flat pure green #00FF00 background, full body, side view facing right, all frames in ONE row, evenly spaced, NOT touching, same size and scale, feet on the same line, no floor shadow. Wide landscape image. Characters exactly as in the official lineup.
-```
-
-### The blond boy: the lantern → `hoja-amigo2-farolillo.png`
-```
-Sprite sheet of the blond boy, 6 frames: running in holding a glowing drawing, stopping, raising the glowing drawing high like a lantern with warm golden light around him, holding it up proudly, lowering it and smiling, opening his arms for a hug. Flat pure green #00FF00 background, full body, side view facing right, all frames in ONE row, evenly spaced, NOT touching, same size and scale, feet on the same line, no floor shadow. Wide landscape image. Characters exactly as in the official lineup.
+SPRITE SHEET (not a scene): the crayon boy (curly golden-blond hair, freckles, denim jacket over a grey hoodie, red backpack, brown cargo trousers, red sneakers, a big wooden box of wax crayons), exactly as in the lineup, 8 frames in ONE row: 1 standing hugging his crayon box against his chest, 2 same with a small breath, 3 waving one hand up with the box under the other arm, 4 waving hand down, 5 crouching before a jump, 6 jumping up holding the box, 7 falling, 8 landing with knees bent. Flat pure green #00FF00 background, full body, side view facing right, evenly spaced, NOT touching, same size and scale, feet on the same line, no floor shadow, no scenery. Wide landscape image.
 ```
 
 ### The brother: running → `hoja-hermano-correr.png`
@@ -230,6 +226,12 @@ Wide landscape side-scrolling game background, panorama, no characters, bottom f
 ### The Sky Islands → `fondo-islas.jpg`
 ```
 Wide landscape side-scrolling game background, panorama, no characters, bottom fifth is a flat strip of ground to walk on, open sky in the middle: floating islands with waterfalls and stone bridges in a pink-gold sky, green meadows, distant paper dragons. Same watercolour storybook style. Wide landscape image.
+```
+
+### The grey shore (end of page 5) → `fondo-orilla.jpg`
+The last stretch of page 5 fades from the Forest of Shadows into this painting (`worldEnd` in `levels.js`).
+```
+Wide landscape side-scrolling game background, panorama 16:9, no characters, bottom fifth is a flat strip of ground to walk on, open sky in the middle. At night, the left side is the edge of a dark blue night forest with glowing blue crystals and will-o-wisps; towards the right the trees open onto a quiet beach where the sea has lost its colour: grey sand, still grey water, little white paper boats stranded on the sand, a big pale moon over the grey sea. Mysterious and a little sad but not scary. Traditional children's storybook illustration in watercolour and gouache, fine warm-brown ink outlines, soft paper texture. No text.
 ```
 
 ### The Forest of Shadows → `fondo-sombras.jpg`
@@ -425,15 +427,8 @@ Scene: the little girl and her baby brother sit together at the very front of th
 Scene: the hero alone in a dark blue forest; shadow kittens with glowing eyes circle him. Wide 16:9 cinematic storybook scene, emotional film lighting, depth of field. Characters exactly as in the official lineup, same watercolour style.
 ```
 
-### 21 · The blond boy and his lantern → `escena-21.jpg`
-```
-Scene: in the dark blue forest, the blond boy holds up a glowing drawing like a lantern; its warm light scares away the shadow kittens; the hero runs to him and they hug laughing as blue light returns. Wide 16:9 cinematic storybook scene, emotional film lighting, depth of field. Characters exactly as in the official lineup, same watercolour style.
-```
-
-### 22 · The light → `escena-22.jpg`
-```
-Scene: the hero and the blond boy sitting on a giant glowing blue mushroom under the big moon, drawing stars in the air with their pencils and laughing, Chispa fluttering between them. Wide 16:9 cinematic storybook scene, emotional film lighting, depth of field. Characters exactly as in the official lineup, same watercolour style.
-```
+### 21, 40, 22, 41 · The crayon boy on the grey shore → `escena-21/40/22/41.jpg`
+Taken from the Garabatia film (pictures `pel-34-a`, `pel-35-b`, `pel-36-a`, `pel-37-a`); their prompts are in the film's prompt list.
 
 ### 23 · The Blot → `escena-23.jpg`
 ```

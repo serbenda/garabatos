@@ -7,7 +7,7 @@ import { img } from '../engine/assets.js';
 import { countRainbow } from '../engine/rainbow.js';
 import { sprite, star, star5, glow, text, roundRect, paperFinish, FONT } from '../render/draw.js';
 import { HERO, storyLines, heroImg } from '../game/hero.js';
-import { t as tx, dateText } from '../engine/i18n.js';
+import { t as tx, tr, dateText } from '../engine/i18n.js';
 import { FRIEND_ORDER, drawKid } from '../game/friends.js';
 
 const H = 540;
@@ -233,6 +233,25 @@ export function renderEnding(ctx, game, viewW) {
   }
 }
 
+// The quality each friend earned in the story, with its colour (credits and keepsake).
+const QUALITIES = {
+  hermano: [{ es: 'Lealtad', en: 'Loyalty', c: '#8a5ad6' }],
+  amiga1: [{ es: 'Valentía', en: 'Courage', c: '#e8434b' }],
+  amigo2: [{ es: 'Generosidad', en: 'Generosity', c: '#3f8fe0' }],
+  amiga3: [{ es: 'Alegría', en: 'Joy', c: '#f3913a' }],
+  amiga4: [{ es: 'Imaginación', en: 'Imagination', c: '#d9a915' }],
+  amiga5: [{ es: 'Ternura', en: 'Kindness', c: '#4fae4c' }, { es: 'Curiosidad', en: 'Curiosity', c: '#7cc95e' }],
+};
+const qualityWord = (q) => tr({ es: q.es, en: q.en });
+
+// One quality over a friend's head, fading in.
+function qualityLabel(ctx, q, x, y, a) {
+  if (a <= 0) return;
+  ctx.globalAlpha = Math.min(1, a);
+  text(ctx, qualityWord(q), x, y, 20, q.c, 'center', 'rgba(255, 250, 238, 0.95)');
+  ctx.globalAlpha = 1;
+}
+
 // The credits: the friends, one by one, walking through the valley.
 export function renderCredits(ctx, game, viewW, background) {
   const t = game.stateTime;
@@ -251,7 +270,11 @@ export function renderCredits(ctx, game, viewW, background) {
     const wagon = img(`bebe-carrito-${(Math.floor(t * 5) % 4) + 1}`);
     const k = 100 / img('lucas-gestos-1').height;
     if (wagon) sprite(ctx, wagon, viewW * 0.1, 466, wagon.height * k * 0.92);
-    FRIEND_ORDER.filter((w) => w !== 'amiga5').forEach((who, i) => drawKid(ctx, who, viewW * 0.26 + i * 64, 462, 88, game.time + i * 0.3, { run: true }));
+    const walkers = FRIEND_ORDER.filter((w) => w !== 'amiga5');
+    walkers.forEach((who, i) => drawKid(ctx, who, viewW * 0.26 + i * 64, 462, 88, game.time + i * 0.3, { run: true }));
+    // Their qualities appear one by one over their heads (two rows, so the words never touch).
+    walkers.forEach((who, i) => qualityLabel(ctx, QUALITIES[who][0], viewW * 0.26 + i * 64, i % 2 ? 360 : 334, t - 1 - i * 0.8));
+    QUALITIES.amiga5.forEach((q, j) => qualityLabel(ctx, q, viewW * 0.1, 334 + j * 26, t - 1 - (walkers.length + j) * 0.8));
     const n = (Math.floor(t * 12) % 8) + 1;
     const run = img(`lucas-correr-${n}`);
     sprite(ctx, run, viewW * 0.26 + 5 * 64 + 40, 465, run.height * k);
@@ -562,6 +585,25 @@ export function makeKeepsake(game, name) {
   g.lineWidth = 4;
   roundRect(g, sx, sy, sw, sh, 36);
   g.stroke();
+
+  // The seven qualities of the friends, in their colours, under the sky.
+  g.font = `34px ${FONT}`;
+  g.textBaseline = 'middle';
+  const words = FRIEND_ORDER.flatMap((who) => QUALITIES[who]);
+  const gap = 26;
+  const total = words.reduce((s, q) => s + g.measureText(qualityWord(q)).width, 0) + gap * (words.length - 1);
+  const scale = Math.min(1, (W - 200) / total);
+  g.save();
+  g.translate(W / 2, 862);
+  g.scale(scale, scale);
+  let qx = -total / 2;
+  g.textAlign = 'left';
+  for (const q of words) {
+    g.fillStyle = q.c;
+    g.fillText(qualityWord(q), qx, 0);
+    qx += g.measureText(qualityWord(q)).width + gap;
+  }
+  g.restore();
 
   // The player's drawing on a card.
   const r = 230, cx = W / 2, cy = 1135;

@@ -267,6 +267,8 @@ function wantPage(index) {
   const world = LEVELS[index]?.world;
   if (!world) return;
   for (const n of [`fondo-${world}`, `plat-${world}-1`, `plat-${world}-2`, `plat-${world}-3`, `plat-${world}-4`]) want(n);
+  const end = LEVELS[index]?.worldEnd?.world;
+  if (end) want(`fondo-${end}`);
 }
 
 function playFilm(game, scenes, after) {
@@ -780,9 +782,15 @@ function stepPlaying(game, dt) {
       level.finale.colors.push(f.ring);
       sparkle(game, f.x, f.y - 60, f.ring, 26);
       react(pl, 'cheer', 1.2);
+      sayQuality(game, f.who, QUALITY[f.who]?.gives);
       return;
     }
     sparkle(game, f.x, f.y - 60, '#f7d04a', 22);
+    // From now on this friend helps on this page (see helpers()).
+    if (!game.arcade) {
+      level.helper = f.who;
+      sayQuality(game, f.who, QUALITY[f.who]);
+    }
     const move = pageMove(game);
     if (move && !level.learnedAt) {
       level.learnedAt = game.time;
@@ -791,6 +799,7 @@ function stepPlaying(game, dt) {
     }
     react(pl, 'wave', 1.6);
   });
+  helpers(game);
   updateColor(game, dt);
   updateChispa(game, dt);
   // The pencil's magic always comes back: quickly while it is low, then slowly up to full,
@@ -799,7 +808,9 @@ function stepPlaying(game, dt) {
   if (level.ink < INK_MAX * INK_FLOOR) level.ink += INK_REGEN * dt;
   else if (level.ink < INK_MAX && !game.drawing) {
     // Playing together, it comes back faster so the one who draws can always help.
-    level.ink = Math.min(INK_MAX, level.ink + (game.together ? 6 : INK_REFILL) * dt);
+    // From page 5 on, the crayon boy (Generosity) shares his crayons: it comes back a little faster too.
+    const shared = game.levelIndex >= HEART_PAGE ? 1.5 : 1;
+    level.ink = Math.min(INK_MAX, level.ink + (game.together ? 6 : INK_REFILL * shared) * dt);
   }
   // Garabato gets bored if you leave him alone: he waves at you.
   const still = pl.onGround && pl.vx === 0 && !input.left && !input.right && !game.drawing;
@@ -1067,6 +1078,23 @@ export const FRIEND_RING = [
   { who: 'amigo2', color: '#4a8fe0', dx: 1260, y: 250 },
 ];
 
+// Each friend earns the name of a quality in the story, and helps in their own way on their page.
+const QUALITY = {
+  amiga1: { es: '¡La Valentía se une!', en: 'Courage joins you!', gives: { es: 'La Valentía te da el rojo', en: 'Courage gives you red' } },
+  amiga3: { es: '¡La Alegría se une!', en: 'Joy joins you!', gives: { es: 'La Alegría te da el naranja', en: 'Joy gives you orange' } },
+  amiga4: { es: '¡La Imaginación se une!', en: 'Imagination joins you!', gives: { es: 'La Imaginación te da el amarillo', en: 'Imagination gives you yellow' } },
+  amiga5: { es: '¡La Ternura y la Curiosidad se unen!', en: 'Kindness and Curiosity join you!', gives: { es: 'La Ternura te da el verde', en: 'Kindness gives you green' } },
+  amigo2: { es: '¡La Generosidad se une!', en: 'Generosity joins you!', gives: { es: 'La Generosidad te da el azul', en: 'Generosity gives you blue' } },
+  hermano: { es: '¡La Lealtad se une!', en: 'Loyalty joins you!', gives: { es: 'La Lealtad te da el violeta', en: 'Loyalty gives you violet' } },
+};
+const ringColor = (who) => FRIEND_RING.find((r) => r.who === who)?.color;
+
+// A short banner with a friend's quality.
+function sayQuality(game, who, msg) {
+  if (!msg) return;
+  game.quality = { text: tr(msg), color: ringColor(who), t: game.time };
+}
+
 function friendsArrive(game) {
   const level = game.level;
   const f = level.finale;
@@ -1124,6 +1152,16 @@ function updateFinale(game, dt) {
 function die(game, message, pit = false) {
   buzz(game, 120);
   if (game.arcade) return arcadeHit(game);
+  // Kindness: once on her page, Chispa the dragon catches him before he falls.
+  const level0 = game.level;
+  if (pit && level0.helper === 'amiga5' && !level0.dragonCatch) {
+    level0.dragonCatch = true;
+    sayQuality(game, 'amiga5', { es: '¡Chispa te ha recogido!', en: 'Chispa caught you!' });
+    for (const c of ['#ff6b6b', '#f7d04a', '#5cc9a7', '#6b8cff']) sparkle(game, level0.safe.x + 20, level0.safe.y, c, 8);
+    game.help = { x: level0.safe.x, y: level0.safe.y, dir: 1 };
+    getUp(game);
+    return;
+  }
   game.sfx('die');
   game.deathMessage = message;
   const level = game.level;
@@ -1196,6 +1234,96 @@ function getUp(game) {
   }
   game.sfx('capture');
   setState(game, 'playing');
+}
+
+// ---------- what each friend does on their page ----------
+
+// Joy: once on her page, when a monster comes close, her laugh makes the nearby ones float away.
+function helpers(game) {
+  const level = game.level;
+  const pl = level.player;
+  if (level.helper === 'amiga3' && !level.laughUsed) {
+    const near = level.enemies.some((e) => e.state === 'alive' && !e.boss
+      && Math.abs(e.x + e.w / 2 - (pl.x + pl.w / 2)) < 220 && Math.abs(e.y - pl.y) < 260);
+    if (near) {
+      level.laughUsed = true;
+      for (const e of level.enemies) {
+        if (e.state !== 'alive' || e.boss) continue;
+        if (Math.abs(e.x - pl.x) > 700) continue;
+        if (e.kind === 'nubarron') { calmCloud(game, e); e.state = 'gone'; continue; }
+        if (e.hp > 1) { e.hurt = 0; hitEnemy(game, e, 'bubble'); continue; }
+        e.state = 'bubble';
+        e.t = 0;
+        sparkle(game, e.x + e.w / 2, e.y + e.h / 2, '#f39a2e', 8);
+      }
+      sayQuality(game, 'amiga3', { es: '¡La risa de la Alegría!', en: 'Joy\'s laugh!' });
+      game.sfx('capture');
+      react(pl, 'cheer', 1.2);
+    }
+  }
+}
+
+// Drawn in the world, under the player: Courage's warnings, Imagination's glowing stars,
+// Loyalty's chalk arrows.
+function drawHelpers(ctx, game) {
+  const level = game.level;
+  const pl = level.player;
+  const who = level.helper;
+  if (!who) return;
+  const t = game.time;
+  if (who === 'amiga1') {
+    // Courage goes first: a red sign over every monster just ahead.
+    for (const e of level.enemies) {
+      if (e.state !== 'alive' || e.boss) continue;
+      const dx = e.x - pl.x;
+      if (dx < 60 || dx > 720) continue;
+      const bob = Math.sin(t * 6 + e.x) * 4;
+      ctx.save();
+      ctx.font = 'bold 34px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = 'rgba(255, 250, 240, 0.95)';
+      ctx.fillStyle = '#e8505b';
+      ctx.strokeText('!', e.x + e.w / 2, e.y - 14 + bob);
+      ctx.fillText('!', e.x + e.w / 2, e.y - 14 + bob);
+      ctx.restore();
+    }
+  } else if (who === 'amiga4') {
+    // Imagination: the hidden stars glow so they can be found.
+    for (const st of level.stars) {
+      if (st.taken) continue;
+      const r = 46 + Math.sin(t * 3 + st.x) * 8;
+      const g = ctx.createRadialGradient(st.x, st.y, 4, st.x, st.y, r);
+      g.addColorStop(0, 'rgba(255, 228, 120, 0.55)');
+      g.addColorStop(1, 'rgba(255, 228, 120, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(st.x, st.y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (who === 'hermano') {
+    // Loyalty: chalk arrows on the ground show the way, until the fight begins.
+    const arena = level.def.arena ?? Infinity;
+    for (let k = 1; k <= 3; k++) {
+      const x = Math.round((pl.x + 60) / 240) * 240 + k * 240;
+      if (x > arena - 160 || x > level.def.width - 200) break;
+      const y = groundAt(level.terrainSegs, x, pl.y + pl.h);
+      if (Math.abs(y - (pl.y + pl.h)) > 220) continue;
+      ctx.save();
+      ctx.globalAlpha = 0.75;
+      ctx.strokeStyle = '#fdfbf3';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x - 30, y - 8);
+      ctx.lineTo(x + 26, y - 8);
+      ctx.moveTo(x + 10, y - 20);
+      ctx.lineTo(x + 28, y - 8);
+      ctx.lineTo(x + 10, y + 4);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
 }
 
 // ---------- particles ----------
@@ -1303,7 +1431,7 @@ function renderPlaying(ctx, game, viewW) {
   ctx.scale(z, z);
   ctx.translate(0, -game.camY);
   if (game.shake > 0) ctx.translate((Math.random() - 0.5) * game.shake * 30, (Math.random() - 0.5) * game.shake * 30);
-  draw.background(ctx, level.def.theme, game.camX, vw, game.levelIndex, game.time, level.def.width, level.def.world);
+  draw.background(ctx, level.def.theme, game.camX, vw, game.levelIndex, game.time, level.def.width, level.def.world, level.def.worldEnd);
   ctx.save();
   ctx.translate(-game.camX, 0);
   // Castle hints belong to one part of the fight: once the friends come, they step aside.
@@ -1337,6 +1465,7 @@ function renderPlaying(ctx, game, viewW) {
     if (level.wizard.woke !== undefined) draw.wizardSays(ctx, level.wizard, game.time - level.wizard.woke);
   }
   if (game.state !== 'help') drawFriends(ctx, game, game.time);
+  if (game.state === 'playing') drawHelpers(ctx, game);
   for (const e of level.enemies) draw.enemy(ctx, e, game.time);
   if (level.finale?.rainbow) {
     const boss = level.enemies.find((e) => e.boss);
@@ -1383,6 +1512,12 @@ function renderPlaying(ctx, game, viewW) {
         : tr({ es: '¡Todos juntos! Rodea al Borrón con un círculo', en: 'All together! Draw a circle round the Blot' });
       draw.banner(ctx, viewW, msg, Math.min(fin.t, 4 - fin.t));
     }
+  }
+  // A friend's quality: when they join, when they help, when they give their colour.
+  const q = game.quality;
+  if (q && game.state === 'playing' && game.time - q.t < 3) {
+    const age = game.time - q.t;
+    draw.banner(ctx, viewW, q.text, Math.min(age, 3 - age), 240, q.color);
   }
   // Paused: Chispa's page (HTML) says what you can do; the page just dims behind it.
   if (game.state === 'paused') { ctx.fillStyle = 'rgba(25, 18, 50, 0.35)'; ctx.fillRect(0, 0, viewW, WORLD_H); }

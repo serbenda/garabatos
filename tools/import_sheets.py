@@ -21,7 +21,6 @@ SHEETS = {
     'hoja-amiga4-correr': ('amiga4-correr', 8), 'hoja-amiga4-gestos': ('amiga4-gestos', 8),
     'hoja-amiga5-correr': ('amiga5-correr', 8), 'hoja-amiga5-gestos': ('amiga5-gestos', 8),
     'hoja-amigo2-correr': ('amigo2-correr', 8), 'hoja-amigo2-gestos': ('amigo2-gestos', 8),
-    'hoja-amigo2-farolillo': ('amigo2-farolillo', 6),
     'hoja-hermano-correr': ('hermano-correr', 8), 'hoja-hermano-gestos': ('hermano-gestos', 8),
     'hoja-hermano-mano': ('hermano-mano', 6),
     'hoja-bebe': ('bebe', 6), 'hoja-bebe-carrito': ('bebe-carrito', 4),

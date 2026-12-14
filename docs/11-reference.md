@@ -87,7 +87,7 @@ To reset everything, clear the site's data in the browser.
 | `fondo-<world>` | world background; worlds: `bosque`, `valle`, `torre`, `islas`, `sombras`, `castillo`, plus `colina` (final sky) |
 | `plat-<world>-N` | platform piece (1 long, 2 short); `plat-nubes-2/3` clouds |
 | `<who>-correr-1..8`, `<who>-gestos-1..8` | run and gesture frames; `who`: `lucas`, `hermano`, `amiga1`, `amigo2`, `amiga3`, `amiga4`, `amiga5` |
-| `lucas-caido-1..6`, `hermano-mano-1..6`, `amigo2-farolillo-1..6` | special animations |
+| `lucas-caido-1..6`, `hermano-mano-1..6` | special animations |
 | `amigo-<who>` | a friend's standing portrait |
 | `bebe-1..6`, `bebe-carrito-1..4`, `chispa-1..8`, `dragon-1..8`, `mago-1..4` | other characters |
 | `borron-*`, `tinterito-*`, `goteron-*`, `polilla-*`, `nubarron-*`, `sombrita-*`, `bola-tinta` | enemies |
